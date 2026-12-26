@@ -73,6 +73,23 @@ begin
     Check(Length(C) = 2, 'RIFX root and child chunk found');
     Check(C[0].ID = 'RIFX', 'RIFX root ID');
     Check(C[1].DataSize = 1, 'RIFX big-endian child length');
+    // Sound Quest library samples contain odd-length FORM records without
+    // the optional IFF pad byte. The following sibling must still be found.
+    S.Clear;
+    PutID(S, 'LIST');
+    PutBE32(S, 23);
+    PutID(S, '    ');
+    PutID(S, 'ODD!');
+    PutBE32(S, 3);
+    S.WriteByte($41); S.WriteByte($42); S.WriteByte($43);
+    PutID(S, 'NEXT');
+    PutBE32(S, 0);
+    ScanChunkContainers(S, C);
+    Check(Length(C) = 3, 'unpadded odd-length child and following sibling found');
+    Check(C[1].ID = 'ODD!', 'odd-length chunk ID');
+    Check(C[2].ID = 'NEXT', 'sibling after unpadded odd-length chunk');
+    Check(C[1].DataSize = 3, 'odd-length chunk payload size');
+
     WriteLn('All container tests passed.');
   finally
     S.Free;
