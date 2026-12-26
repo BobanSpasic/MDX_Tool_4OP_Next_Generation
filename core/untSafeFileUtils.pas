@@ -142,9 +142,11 @@ begin
           if (SR.Attr and faSymLink) = 0 then
             FindFilesRecursive(FullName, AMask, AFiles);
         end
-        else if (SR.Attr and faSymLink) = 0 and
-          WildcardMatch(SR.Name, AMask) then
-          AFiles.Add(FullName);
+        else if (SR.Attr and faSymLink) = 0 then
+        begin
+          if WildcardMatch(SR.Name, AMask) then
+            AFiles.Add(FullName);
+        end;
       end;
     until FindNext(SR) <> 0;
   finally
