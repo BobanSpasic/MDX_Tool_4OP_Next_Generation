@@ -75,6 +75,10 @@ begin
   begin
     WriteLn('MidiQuest_Extractor <input-file> <output-directory>');
     WriteLn('MidiQuest_Extractor --scan-only <input-file>');
+    WriteLn('MidiQuest_Extractor --zip-list <archive.zip>');
+    WriteLn('MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>');
+    WriteLn('MidiQuest_Extractor --sqz-list <module.sqz>');
+    WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
     Halt(2);
   end;
 
