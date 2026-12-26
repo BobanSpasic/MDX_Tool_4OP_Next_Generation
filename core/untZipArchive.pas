@@ -71,11 +71,16 @@ var
   Z: TUnZipper;
   I: Integer;
   E: TFullZipFileEntry;
+  Seen: TStringList;
+  NormalizedName: string;
 begin
   if not FileExists(AFileName) then
     raise Exception.Create('ZIP archive not found: ' + AFileName);
   Z := TUnZipper.Create;
+  Seen := TStringList.Create;
   try
+    Seen.Sorted := True;
+    Seen.CaseSensitive := False;
     Z.FileName := AFileName;
     Z.Examine;
     for I := 0 to Z.Entries.Count - 1 do
@@ -87,11 +92,18 @@ begin
       if E.IsLink then
         raise Exception.CreateFmt('ZIP symbolic link rejected: %s',
           [E.ArchiveFileName]);
+      NormalizedName := StringReplace(E.ArchiveFileName, #92, '/',
+        [rfReplaceAll]);
+      if Seen.IndexOf(NormalizedName) >= 0 then
+        raise Exception.CreateFmt('Duplicate ZIP entry path rejected: %s',
+          [E.ArchiveFileName]);
+      Seen.Add(NormalizedName);
     end;
     ForceDirectories(AOutputDir);
     Z.OutputPath := IncludeTrailingPathDelimiter(AOutputDir);
     Z.UnZipAllFiles;
   finally
+    Seen.Free;
     Z.Free;
   end;
 end;
