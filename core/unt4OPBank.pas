@@ -27,7 +27,7 @@ type
     destructor Destroy; override;
     function GetVoice(AVoiceNr: Integer; var AVoice: T4OPVoiceContainer): Boolean;
     function SetVoice(AVoiceNr: Integer; var AVoice: T4OPVoiceContainer): Boolean;
-    function TryLoadBankFromStream(AStream: TStream; APosition: Int64): Boolean;
+    function TryLoadBankFromStream(AStream: TMemoryStream; APosition: Int64): Boolean;
     procedure LoadBankFromStream(var AStream: TMemoryStream; APosition: Integer);
     function GetVoiceName(AVoiceNr: Integer): string;
     function SaveBankToSysExFile(const AFileName: string): Boolean;
@@ -77,7 +77,7 @@ begin
   Result := True;
 end;
 
-function T4OPBankContainer.TryLoadBankFromStream(AStream: TStream;
+function T4OPBankContainer.TryLoadBankFromStream(AStream: TMemoryStream;
   APosition: Int64): Boolean;
 var
   TempVoices: array[1..32] of T4OPVoiceContainer;
