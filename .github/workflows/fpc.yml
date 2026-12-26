@@ -77,6 +77,8 @@ jobs:
           grep -q 'Format=SYN9Channel' work/syn9-inspect.txt
           grep -q 'ID="SHDR"' work/syn9-inspect.txt
           grep -q 'ID="TRAN"' work/syn9-inspect.txt
+          grep -q 'CHNLHex=' work/syn9-inspect.txt
+          grep -q 'FILEPayloadASCII=VOICE' work/syn9-inspect.txt
           for model in DX100 DX11 V50; do
             ./bin/MidiQuest_Extractor --sqz-list "work/midiquest12/Yamaha ${model}.sqz" > "work/sqz-${model}-list.txt"
             grep -q 'SQZ members=183' "work/sqz-${model}-list.txt"
