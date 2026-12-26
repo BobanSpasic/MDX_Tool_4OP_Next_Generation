@@ -33,8 +33,8 @@ Implemented and under regression testing:
 * Ported Yamaha 4OP voice and bank records, with packed-layout checks and SHA-256 fingerprints.
 * Strict VCED/VMEM framing and checksum checks; explicit DX21, TX81Z, DX11 and V50 extension policies.
 * V50-only parameter range validation, deliberately kept separate from TX81Z/DX11 validation.
-* CLI commands for analysis, batch inspection, bank voice listing, model-aware split/join and voice hashing.
-* GUI workflows for analysis, bank listing, splitting and joining.
+* CLI commands for analysis, batch inspection, bank voice listing, model-aware split/join, voice hashing, pairwise comparison, duplicate detection, checksum-only repair and V50-only normalization.
+* GUI workflows for analysis, bank listing, splitting, joining, checksum repair and V50-only normalization.
 
 See the [format support matrix](docs/FORMAT_MATRIX.md) for the exact current coverage. This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
  
@@ -50,7 +50,7 @@ The GUI project requires the Lazarus LCL. The command-line projects do not.
 
 ## Command-line usage
 
-Inspection and validation commands are read-only; split and join write only to explicitly selected output paths:
+Inspection and validation commands are read-only. Every output-producing command requires a separate explicit output path or directory and preserves the input:
 
 \`\`\`text
 MDX4OP_CLI --info <file>
@@ -85,13 +85,13 @@ The output directory contains:
 
 ## Roadmap
 
-1. Harden the generic container parser and expand automated malformed-input tests.
-2. Add verified MidiQuest version/layout handlers from user-supplied historical and current sample files.
-3. Port and harden the Yamaha 4OP voice/bank model, with explicit size checks, model profiles and conversion tests.
-4. Add strict VCED/VMEM parsing, checksum and range diagnostics, and structured repair reports.
-5. Add safe conversions, voice/bank comparison and duplicate detection.
-6. Complete the GUI workflows and batch operations.
-7. Add regression fixtures for every supported format and document provenance/licensing.
+1. Expand malformed-input tests and fuzz the generic container and SMF parsers.
+2. Add verified native Sound Quest Set/Library/Collection and legacy container handlers from real sample files.
+3. Add PCED/PMEM performance-data parsing and model-specific conversion support.
+4. Add non-V50 parameter range tables and safe normalization profiles.
+5. Complete remaining legacy CLI operations (rename, crop, transcribe and richer recovery reports).
+6. Build-test and polish the Lazarus GUI, including batch workflows.
+7. Add regression fixtures for each supported generation and document provenance/licensing.
 
 ## Contributing test material
 
