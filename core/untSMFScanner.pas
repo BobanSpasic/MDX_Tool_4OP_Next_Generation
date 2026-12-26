@@ -135,18 +135,17 @@ begin
       if not ReadByteAt(AStream, P, AEnd, B) then Exit;
       Inc(P);
       if not ReadVLQ(AStream, P, AEnd, EventLength, VLQBytes) then Exit;
-      if (EventLength > LongWord(High(Int64))) or
-         (P > AEnd - Int64(EventLength)) then Exit;
+      if P > AEnd - Int64(EventLength) then Exit;
       Inc(P, EventLength);
       Continue;
     end;
 
     if (Status = $F0) or (Status = $F7) then
     begin
+      RunningStatus := 0;
       if not ReadVLQ(AStream, P, AEnd, EventLength, VLQBytes) then Exit;
       DataOffset := P;
-      if (EventLength > LongWord(High(Int64))) or
-         (P > AEnd - Int64(EventLength)) then Exit;
+      if P > AEnd - Int64(EventLength) then Exit;
       E.TrackIndex := ATrackIndex;
       E.Offset := StatusOffset;
       E.DataOffset := DataOffset;
@@ -198,7 +197,6 @@ var
   ID: array[0..3] of AnsiChar;
   HeaderLength, TrackLength: LongWord;
   TrackIndex: Integer;
-  B0, B1: Byte;
 begin
   FillChar(AInfo, SizeOf(AInfo), 0);
   SetLength(AEvents, 0);
