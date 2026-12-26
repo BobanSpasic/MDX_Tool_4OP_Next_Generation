@@ -66,6 +66,7 @@ MidiQuest_Extractor --scan-only <input-file>
 
 The output directory contains:
 * `manifest.txt` — container/chunk offsets, sizes, signatures and extraction notes.
+* `raw/original_container.bin` — byte-for-byte source copy, so unknown structures are never lost.
 * `chunks/` — raw payloads of recognized chunks, retained for forensic inspection.
 * `sysex/` — embedded standard SysEx messages, named by source offset.
 
