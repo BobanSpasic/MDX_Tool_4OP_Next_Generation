@@ -353,3 +353,30 @@ A separate read-only command, `--form-bank-profile <input-file>`, now profiles t
 The profiler does not alter or decode payloads. Printable runs are literal byte observations, not labels or field assignments. Hashes can establish exact payload identity when paired with equal lengths, but do not establish semantic equivalence. The 16 MiB limit prevents unbounded allocation for a single chunk. Larger payloads are not loaded wholesale: only their first/last 16 bytes are read, and both hashing and printable-run scanning are explicitly marked as skipped. The original FORM BANK extractor remains the byte-preserving path for all payload sizes.
 
 CI runs the profiler over the 20 supplied MidiQuest 6 `.VBK`, `.VCE` and `.SQG` samples and publishes one report per source file as the `midiquest6-form-bank-metadata-profiles` artifact. The next analysis step is to compare repeated IDs (especially `SHDR`, `COMM`, `FIND`, `FILE`, `TRAN`, `RECV`, `AUDI` and `XTRA`) across those reports. A repeated offset, byte pattern or printable string is not assigned a meaning until confirmed across independent samples.
+
+
+### Cross-file metadata and BODY comparison results (supplied 20-file corpus)
+
+The first set of per-file metadata profiles has now been compared across all 20 supplied bank-like files. The results below are fixture-specific and are intentionally recorded as byte-level observations rather than semantic field definitions.
+
+| Child ID | Corpus observation |
+|---|---|
+| `SHDR` | Present in all 20 files. Thirteen payloads are 262 bytes and seven are 286 bytes. All begin with the ASCII text `Yamaha DX7/TX7`; the common bank samples also contain `Voice Bank` at byte offset 16. The single VCE sample has `Voice` at that position and contains the printable string `DX/Patch.sqt` at offset 136. All 20 SHA-256 values differ, so the remainder is not a single constant header in this corpus. |
+| `COMM` | Present in all 20 files. Nineteen payloads are 128 bytes and one is 256 bytes; all 20 payloads are entirely zero-filled in the supplied samples. |
+| `FIND` | Present in all 20 files. Nineteen are byte-identical to the corresponding `COMM` payloads. The exception is `SINGLE~1.VCE`: its 128-byte `COMM` remains zero-filled, while `FIND` contains 15 non-zero bytes. |
+| `FILE` | Present in all 20 files. The payloads contain printable filename/label-like strings followed by zero padding. Thirteen are 64 bytes and begin with `New`; the remaining seven vary from 8 to 18 bytes and include names such as `DX.VBK`, `DX-Test.VBk`, and `Single Patch.Vce`. These are reported as literal strings only; their role is not yet defined. |
+| `TRAN` | Nineteen files have an identical 94-byte payload. `SINGLE~1.VCE` has a distinct 50-byte payload. The 94-byte common payload contains several embedded Yamaha SysEx-looking templates; it is not treated as one complete voice message. |
+| `RECV` | Present in all 20 files, always 22 bytes. Eighteen payloads are identical. `DX-TEST.VBK` differs in one visible SysEx template byte (`27` where the common sample has `20`); `SINGLE~1.VCE` has a separate pattern and different trailing bytes. No model meaning is assigned to these differences yet. |
+| `AUDI` | Present in 19 files, always 50 bytes, and byte-identical in all 19. It is absent from `SINGLE~1.VCE`. |
+| `XTRA` | Present in all 20 files, always 24 bytes. Every payload has a distinct SHA-256 fingerprint. |
+| `BODY` | Nineteen payloads are 4,104 bytes and one (`SINGLE~1.VCE`) is 164 bytes. Across all 20, there are 17 distinct payload fingerprints. |
+
+Three pairs of BODY payloads were found to be byte-identical after comparing the extracted payload files directly (not merely comparing hashes):
+
+* `DX.VBK` and `DX1.VBK` — 4,104 bytes each; these are the two matching non-frame BODY payloads with the eight-byte zero-prefixed representation noted above.
+* `DXGOWAN.SQG` and `DXGOWAN.VBK` — 4,104 bytes each; both are among the samples containing a complete 4,104-byte Yamaha bulk frame.
+* `DXMIKE1.VBK` and `DXMIKES1.SQG` — 4,104 bytes each; both are among the samples containing a complete 4,104-byte Yamaha bulk frame.
+
+The CI workflow now verifies those three pairs with direct `cmp` comparisons. It also verifies that `COMM` and `FIND` are byte-identical in 19 files and intentionally different in the VCE sample. These checks are pinned to the current fixture corpus; they are not generic format rules.
+
+The immediate next reverse-engineering target should be the variable portions of `SHDR` and `XTRA`, followed by the distinct `FIND` payload in the VCE file. The identical `TRAN`/`RECV`/`AUDI` payloads provide stable baselines, but their internal bytes should remain opaque until another independent instrument or version sample demonstrates which values are fields and which are embedded protocol templates.
