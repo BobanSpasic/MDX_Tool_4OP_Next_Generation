@@ -92,6 +92,13 @@ jobs:
           grep -q 'DuplicateDriverIDEntries=1' work/v50-ini-inspect.txt
           grep -q 'DUPLICATE ID10 line=22 value="PCTx11"' work/v50-ini-inspect.txt
           grep -q 'resource_match="PCTX11"' work/v50-ini-inspect.txt
+          mkdir -p work/midiquest-version-comparison
+          ./bin/MidiQuest_Extractor --directory-compare work/midiquest6/DX work/sqz-check/TX81Z > work/midiquest-version-comparison/midiquest6-vs-12.2-tx81z.txt
+          grep -q 'Format=GenericDirectoryComparison' work/midiquest-version-comparison/midiquest6-vs-12.2-tx81z.txt
+          grep -q 'ComparisonComplete=True' work/midiquest-version-comparison/midiquest6-vs-12.2-tx81z.txt
+          ./bin/MidiQuest_Extractor --directory-compare work/sqz-check/TX81Z work/sqz-DX11/TX81Z > work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
+          grep -q 'SamePathIdentical=182' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
+          grep -q 'SamePathBytesChanged=1' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
@@ -207,6 +214,13 @@ jobs:
           path: work/sqz-check/
           if-no-files-found: error
           retention-days: 7
+      - name: Publish cross-version comparison reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest-cross-version-comparison
+          path: work/midiquest-version-comparison/
+          if-no-files-found: error
+          retention-days: 7
       - name: Build MDX4OP CLI
         run: fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
       - name: Build and run tests
@@ -239,3 +253,5 @@ jobs:
           ./bin/test_form_bank_profile
           fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_compare.lpr
           ./bin/test_form_bank_compare
+          fpc -Fu./core -FE./bin -FU./lib tests/test_mq_directory_compare.lpr
+          ./bin/test_mq_directory_compare
