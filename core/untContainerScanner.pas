@@ -48,7 +48,8 @@ end;
 
 function IsContainerID(const S: AnsiString): Boolean;
 begin
-  Result := (S = 'FORM') or (S = 'LIST') or (S = 'CAT ') or (S = 'RIFF');
+  Result := (S = 'FORM') or (S = 'LIST') or (S = 'CAT ') or
+    (S = 'RIFF') or (S = 'RIFX');
 end;
 
 procedure AddChunk(var AChunks: TContainerChunks; const AChunk: TContainerChunk);
@@ -143,7 +144,7 @@ begin
   // First inspect a conventional file-level IFF/RIFF container.
   if ReadFourCC(AStream, 0, ID) and IsContainerID(ID) then
   begin
-    BigEndian := ID <> 'RIFF';
+    BigEndian := (ID <> 'RIFF');
     if ReadU32(AStream, 4, BigEndian, RootSize) and
        (RootSize >= 4) and (RootSize <= QWord(High(Int64)-8)) then
     begin
@@ -167,7 +168,7 @@ begin
   while P <= AStream.Size - 8 do
   begin
     if ReadFourCC(AStream, P, ID) and
-       ((ID = 'FORM') or (ID = 'RIFF') or (ID = 'BODY')) and
+       ((ID = 'FORM') or (ID = 'RIFF') or (ID = 'RIFX') or (ID = 'BODY')) and
        (FindChunkAtOffset(AChunks, P) < 0) then
     begin
       BigEndian := ID <> 'RIFF';
