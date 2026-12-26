@@ -197,7 +197,8 @@ begin
          Dumps[I].DeclaredDataLength,
          GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
          Dumps[I].Detail]));
-      if (Dumps[I].Kind = ydkVCED) and (Dumps[I].Status = ypsValid) then
+      if (SelectedModel = ymV50) and (Dumps[I].Kind = ydkVCED) and
+         (Dumps[I].Status = ypsValid) then
       begin
         Report.Clear;
         if ValidateV50VCEDStream(S, Dumps[I].Offset, Report) then
