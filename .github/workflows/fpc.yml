@@ -31,3 +31,5 @@ jobs:
           ./bin/test_yamaha_validation
           fpc -Fu./core -FE./bin -FU./lib tests/test_sha256.lpr
           ./bin/test_sha256
+          fpc -Fu./core -FE./bin -FU./lib tests/test_voice_data.lpr
+          ./bin/test_voice_data
