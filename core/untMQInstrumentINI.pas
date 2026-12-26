@@ -10,7 +10,7 @@ procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 
 implementation
 
-uses IniFiles;
+uses IniFiles, StrUtils;
 
 procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 var
