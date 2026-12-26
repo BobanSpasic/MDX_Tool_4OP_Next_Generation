@@ -28,6 +28,7 @@ This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanS
 The initial foundation provides:
 * A bounded binary chunk walker for IFF/FORM-style and RIFF/LIST-style containers, including embedded FORM/RIFF/BODY candidates inside opaque wrappers.
 * Generic extraction of embedded `F0 ... F7` SysEx frames.
+* Structural parsing of Standard MIDI Files and extraction of their SysEx events, regardless of manufacturer.
 * Raw chunk payload extraction and a machine-readable text manifest.
 * A standalone MidiQuest extractor CLI.
 * A basic shared SysEx stream scanner, CLI and Lazarus GUI shells.
