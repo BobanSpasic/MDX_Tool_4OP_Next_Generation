@@ -56,10 +56,12 @@ jobs:
           grep -q 'Format=MQInstrumentINI' work/tx81z-ini-inspect.txt
           grep -q 'NumDrivers=10' work/tx81z-ini-inspect.txt
           grep -q 'DRIVER 9 name="System.b44"' work/tx81z-ini-inspect.txt
+          grep -q 'resource_match="System.b44"' work/tx81z-ini-inspect.txt
           ./bin/MidiQuest_Extractor --mq-ini-inspect "work/sqz-V50/Yamaha V50.ini" > work/v50-ini-inspect.txt
           grep -q 'NumDrivers=19' work/v50-ini-inspect.txt
           grep -q 'DuplicateDriverIDEntries=1' work/v50-ini-inspect.txt
           grep -q 'DUPLICATE ID10 line=22 value="PCTx11"' work/v50-ini-inspect.txt
+          grep -q 'resource_match="PCTX11"' work/v50-ini-inspect.txt
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/VOICE > work/syn9-inspect.txt
           grep -q 'Format=SYN9Channel' work/syn9-inspect.txt
           grep -q 'ID="SHDR"' work/syn9-inspect.txt
