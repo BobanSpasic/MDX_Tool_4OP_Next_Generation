@@ -53,6 +53,7 @@ jobs:
           grep -q 'DATA_RECORD 0 ' work/sysxmap-inspect.txt
           grep -q 'SelectorCount=6' work/sysxmap-inspect.txt
           grep -q 'TemplateHex=F0 43 03 00 5D F7' work/sysxmap-inspect.txt
+          grep -q 'TemplateASCII=.*8976AE' work/sysxmap-inspect.txt
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/SysXMap.ID235.bin > work/sysxmap-multi-inspect.txt
           grep -q 'DescriptorDataRecordCount=5' work/sysxmap-multi-inspect.txt
           grep -q 'SelectorCount=15' work/sysxmap-multi-inspect.txt
