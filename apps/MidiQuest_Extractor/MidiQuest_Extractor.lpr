@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -82,6 +82,7 @@ begin
     Manifest.Add('MidiQuest/container forensic extraction report');
     Manifest.Add('Input=' + ExpandFileName(InputName));
     Manifest.Add('Size=' + IntToStr(Input.Size));
+    Manifest.Add('SHA256=' + SHA256StreamHex(Input));
     Manifest.Add('ContainerChunks=' + IntToStr(Length(Chunks)));
     Manifest.Add('SysExFrames=' + IntToStr(Length(Frames)));
     Manifest.Add('StandardMIDI=' + BoolToStr(MIDIInfo.IsStandardMIDI, True));
