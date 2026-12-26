@@ -129,7 +129,23 @@ jobs:
           test "$(find work/native-form-bank -path '*/chunks/*.bin' | wc -l)" -eq 179
           test "$(find work/native-form-bank -path '*/payloads/*.payload.bin' | wc -l)" -eq 179
           test "$bulk_frame_count" -eq 16
-          echo "Standalone/legacy native bank-like samples scanned: $index; FORM BANK records exported: 20; 4104-byte BODY frame candidates: $bulk_frame_count"
+          # Corpus-specific comparisons: hashes are followed by direct byte comparisons.
+          for pair in "2 3" "4 5" "7 8"; do
+            set -- $pair
+            cmp "work/native-form-bank/sample_$(printf '%04d' "$1")/bank_0000/payloads/chunk_0008_BODY.payload.bin" \
+                "work/native-form-bank/sample_$(printf '%04d' "$2")/bank_0000/payloads/chunk_0008_BODY.payload.bin"
+          done
+          for sample_index in $(seq 0 19); do
+            sample_id="$(printf '%04d' "$sample_index")"
+            comm_file="work/native-form-bank/sample_$sample_id/bank_0000/payloads/chunk_0001_COMM.payload.bin"
+            find_file="work/native-form-bank/sample_$sample_id/bank_0000/payloads/chunk_0002_FIND.payload.bin"
+            if [ "$sample_index" -eq 13 ]; then
+              ! cmp -s "$comm_file" "$find_file"
+            else
+              cmp "$comm_file" "$find_file"
+            fi
+          done
+          echo "Standalone/legacy native bank-like samples scanned: $index; FORM BANK records exported: 20; 4104-byte BODY frame candidates: $bulk_frame_count; verified BODY duplicate pairs: 3; COMM/FIND identical pairs: 19"
           mkdir -p work/sqg-chunk-inventory
           sqg_index=0
           while IFS= read -r sample; do
