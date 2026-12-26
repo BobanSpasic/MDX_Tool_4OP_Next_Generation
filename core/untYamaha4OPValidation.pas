@@ -4,12 +4,78 @@ unit untYamaha4OPValidation;
 
 interface
 
-uses Classes, SysUtils, untYamaha4OPProfiles;
+uses Classes, SysUtils, untYamaha4OPProfiles, unt4OPVoice;
 
 function ValidateV50VoiceBlocks(const VCED, ACED, ACED2, ACED3: array of Byte;
   AHasACED, AHasACED2, AHasACED3: Boolean; AReport: TStrings): Boolean;
+procedure ClampBlock(var AValues: array of Byte; AType: TTypeMatrix;
+  const ANames: array of string; const ALabel: string; AReport: TStrings);
+var
+  MinValues, MaxValues: array of Byte;
+  I: Integer;
+  OldValue: Byte;
+begin
+  SetLength(MinValues, Length(AValues));
+  SetLength(MaxValues, Length(AValues));
+  if not GetDefinedValues(AType, fMin, MinValues) or
+     not GetDefinedValues(AType, fMax, MaxValues) then
+    raise Exception.Create(ALabel + ': parameter range table unavailable');
+  for I := 0 to High(AValues) do
+  begin
+    OldValue := AValues[I];
+    if AValues[I] < MinValues[I] then AValues[I] := MinValues[I];
+    if AValues[I] > MaxValues[I] then AValues[I] := MaxValues[I];
+    if (OldValue <> AValues[I]) and Assigned(AReport) then
+      if I <= High(ANames) then
+        AReport.Add(Format('%s %s[%d]: %d -> %d',
+          [ALabel, ANames[I], I, OldValue, AValues[I]]))
+      else
+        AReport.Add(Format('%s[%d]: %d -> %d',
+          [ALabel, I, OldValue, AValues[I]]));
+  end;
+end;
+
+function NormalizeV50Voice(AVoice: T4OPVoiceContainer;
+  AReport: TStrings): Boolean;
+var
+  P: T4OP_V50_VCED_Params;
+  Names: array of string;
+  I: Integer;
+begin
+  Result := False;
+  if not Assigned(AVoice) then Exit;
+  if AVoice.Model <> ymV50 then
+  begin
+    if Assigned(AReport) then
+      AReport.Add('V50 normalization refused: selected model is not V50');
+    Exit;
+  end;
+  P := AVoice.Get_VCED_Params;
+
+  SetLength(Names, 93);
+  for I := 0 to 92 do Names[I] := V50_VCED_NAMES[I, 0];
+  ClampBlock(P.VCED.params, V50VCED, Names, 'VCED', AReport);
+
+  SetLength(Names, 23);
+  for I := 0 to 22 do Names[I] := V50_ACED_NAMES[I, 0];
+  ClampBlock(P.ACED.params, V50ACED, Names, 'ACED', AReport);
+
+  SetLength(Names, 10);
+  for I := 0 to 9 do Names[I] := V50_ACED2_NAMES[I, 0];
+  ClampBlock(P.ACED2.params, V50ACED2, Names, 'ACED2', AReport);
+
+  SetLength(Names, 20);
+  for I := 0 to 19 do Names[I] := V50_ACED3_NAMES[I, 0];
+  ClampBlock(P.ACED3.params, V50ACED3, Names, 'ACED3', AReport);
+
+  // Deliberately do not touch P.DELAY or P.EFEDS. They are not V50 voice
+  // extension blocks and belong to other Yamaha product families.
+  Result := AVoice.Set_VCED_Params(P);
+end;
+
 function ValidateV50VCEDStream(AStream: TStream; AFrameOffset: Int64;
   AReport: TStrings): Boolean;
+function NormalizeV50Voice(AVoice: T4OPVoiceContainer; AReport: TStrings): Boolean;
 
 implementation
 
