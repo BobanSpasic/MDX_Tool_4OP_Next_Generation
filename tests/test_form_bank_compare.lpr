@@ -29,13 +29,18 @@ begin
     WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0000_BODY.payload.bin', 1, 2, 3);
     WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0001_BODY.payload.bin', 1, 9, 3);
     WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0002_BODY.payload.bin', 1, 2, 3);
+    WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0003_BODY.payload.bin', 7, 9, 3);
+    WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0004_BODY.payload.bin', 7, 9, 3);
     CompareFormBankPayloadDirectory(Dir, Report);
-    Check(Pos('GROUP id="BODY" size=3 files=3 invariant_positions=2 variable_positions=1', Report.Text) > 0,
+    Check(Pos('GROUP id="BODY" size=3 files=5 invariant_positions=1 variable_positions=2', Report.Text) > 0,
       'same-length group byte-position comparison');
     Check(Pos('VARIABLE id="BODY" size=3 offset=1 values="$02 $09"', Report.Text) > 0,
       'variable position values reported');
     Check(Pos('DUPLICATE id="BODY" size=3', Report.Text) > 0,
       'duplicate payloads detected by byte comparison');
+    Check(Pos('chunk_0003_BODY.payload.bin" file2="' +
+      IncludeTrailingPathDelimiter(Dir) + 'chunk_0004_BODY.payload.bin', Report.Text) > 0,
+      'duplicate pair not involving the first group member is detected');
     Check(Pos('ComparisonComplete=True', Report.Text) > 0,
       'comparison completion marker');
     WriteLn('All FORM BANK corpus comparison tests passed.');
@@ -44,6 +49,8 @@ begin
     DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0000_BODY.payload.bin');
     DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0001_BODY.payload.bin');
     DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0002_BODY.payload.bin');
+    DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0003_BODY.payload.bin');
+    DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0004_BODY.payload.bin');
     RemoveDir(Dir);
   end;
 end.
