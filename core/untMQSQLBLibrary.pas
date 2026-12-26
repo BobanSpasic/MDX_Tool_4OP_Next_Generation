@@ -207,7 +207,8 @@ begin
 end;
 
 procedure AnalyzeBody(AStream: TStream; AOffset, ASize: Int64;
-  out AFrameCount, ASevenBitFrames, AIncompleteStarts: Integer);
+  out AFrameCount, ASevenBitFrames, AIncompleteStarts: Integer;
+  out ALastF7Offset, ATrailingAfterLastF7: Int64);
 var
   I: Int64;
   B: Byte;
@@ -216,6 +217,8 @@ begin
   AFrameCount := 0;
   ASevenBitFrames := 0;
   AIncompleteStarts := 0;
+  ALastF7Offset := -1;
+  ATrailingAfterLastF7 := -1;
   InFrame := False;
   SevenBit := True;
   AStream.Position := AOffset;
@@ -232,6 +235,7 @@ begin
     end
     else if B = $F7 then
     begin
+      ALastF7Offset := I;
       Inc(AFrameCount);
       if SevenBit then Inc(ASevenBitFrames);
       InFrame := False;
@@ -240,6 +244,8 @@ begin
       SevenBit := False;
   end;
   if InFrame then Inc(AIncompleteStarts);
+  if ALastF7Offset >= 0 then
+    ATrailingAfterLastF7 := ASize - ALastF7Offset - 1;
 end;
 
 
@@ -298,12 +304,13 @@ var
   BankDir, FileName: string;
   BankBodyCount: Integer;
   FrameCount, SevenBitFrames, IncompleteStarts: Integer;
+  LastF7Offset, TrailingAfterLastF7: Int64;
   TotalCompleteFrames, TotalSevenBitFrames, TotalIncompleteStarts: Int64;
   BodiesWithFrames, BodiesWithoutFrames: Integer;
   TotalBodyBytes, MinBodySize, MaxBodySize: Int64;
   BodyRefs: TSQLBBodyRefs;
   BodyPositionStats: TBodySizeStatsArray;
-  BodySizes, FirstByteCounts, LastByteCounts: TStringList;
+  BodySizes, FirstByteCounts, LastByteCounts, FrameTrailingCounts: TStringList;
   K, L, DuplicatePairs, PrefixMatches, SuffixMatches: Integer;
   SizeKey: string;
 begin
@@ -342,9 +349,11 @@ begin
   BodySizes := TStringList.Create;
   FirstByteCounts := TStringList.Create;
   LastByteCounts := TStringList.Create;
+  FrameTrailingCounts := TStringList.Create;
   BodySizes.Sorted := False;
   FirstByteCounts.Sorted := False;
   LastByteCounts.Sorted := False;
+  FrameTrailingCounts.Sorted := False;
   try
   ADest.Add('Format=MidiQuestSQLBLibrary');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
@@ -413,7 +422,8 @@ begin
           CopyRange(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
             FileName);
           AnalyzeBody(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
-            FrameCount, SevenBitFrames, IncompleteStarts);
+            FrameCount, SevenBitFrames, IncompleteStarts,
+            LastF7Offset, TrailingAfterLastF7);
           Inc(TotalCompleteFrames, FrameCount);
           Inc(TotalSevenBitFrames, SevenBitFrames);
           Inc(TotalIncompleteStarts, IncompleteStarts);
@@ -424,6 +434,18 @@ begin
           else Inc(BodiesWithoutFrames);
           ADest.Add(Format('BODY_ANALYSIS bank=%d index=%d complete_sysex=%d seven_bit_complete=%d incomplete_f0=%d',
             [BankIndex, BodyIndex, FrameCount, SevenBitFrames, IncompleteStarts]));
+          if FrameCount > 0 then
+          begin
+            ADest.Add(Format('BODY_FRAME_BOUNDARY bank=%d index=%d size=%d last_f7_offset=%d trailing_bytes=%d',
+              [BankIndex, BodyIndex, Chunks[J].DataSize,
+               LastF7Offset, TrailingAfterLastF7]));
+            SizeKey := IntToStr(Chunks[J].DataSize) + ':' +
+              IntToStr(TrailingAfterLastF7);
+            K := FrameTrailingCounts.IndexOfName(SizeKey);
+            if K < 0 then FrameTrailingCounts.Add(SizeKey + '=1')
+            else FrameTrailingCounts.ValueFromIndex[K] :=
+              IntToStr(StrToInt(FrameTrailingCounts.ValueFromIndex[K]) + 1);
+          end;
           ADest.Add(Format('BODY bank=%d index=%d offset=%d size=%d file="banks/%s/%s"',
             [BankIndex, BodyIndex, Chunks[J].DataOffset, Chunks[J].DataSize,
              ExtractFileName(BankDir), ExtractFileName(FileName)]));
@@ -468,6 +490,12 @@ begin
         Pos(':', LastByteCounts.Names[K]) - 1),
        Copy(LastByteCounts.Names[K], Pos(':', LastByteCounts.Names[K]) + 1,
         MaxInt), LastByteCounts.ValueFromIndex[K]]));
+  for K := 0 to FrameTrailingCounts.Count - 1 do
+    ADest.Add(Format('BODY_FRAME_TRAILING size=%s trailing=%s count=%s',
+      [Copy(FrameTrailingCounts.Names[K], 1,
+        Pos(':', FrameTrailingCounts.Names[K]) - 1),
+       Copy(FrameTrailingCounts.Names[K], Pos(':', FrameTrailingCounts.Names[K]) + 1,
+        MaxInt), FrameTrailingCounts.ValueFromIndex[K]]));
   ReportBodyPositionStats(BodyPositionStats, ADest);
   DuplicatePairs := 0;
   PrefixMatches := 0;
@@ -544,6 +572,7 @@ begin
   if BankCount = 0 then
     ADest.Add('Warning=No direct FORM BANK records found under LIST SQLB');
   finally
+    FrameTrailingCounts.Free;
     LastByteCounts.Free;
     FirstByteCounts.Free;
     BodySizes.Free;
