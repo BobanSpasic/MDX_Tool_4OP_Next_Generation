@@ -1,0 +1,25 @@
+name: Free Pascal core build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Free Pascal
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fp-compiler fp-units-fcl
+      - name: Prepare output directories
+        run: mkdir -p bin lib
+      - name: Build MidiQuest extractor
+        run: fpc -Fu./core -FE./bin -FU./lib apps/MidiQuest_Extractor/MidiQuest_Extractor.lpr
+      - name: Build MDX4OP CLI
+        run: fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
+      - name: Build and run tests
+        run: |
+          fpc -Fu./core -FE./bin -FU./lib tests/test_scanner.lpr
+          ./bin/test_scanner
