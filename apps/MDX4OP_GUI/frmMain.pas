@@ -5,7 +5,7 @@ unit frmMain;
 interface
 
 uses Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ComCtrls, ExtCtrls, untSysExScanner;
+  ComCtrls, ExtCtrls, TypInfo, untSysExScanner, untYamaha4OPSysEx;
 
 type
   TMainForm = class(TForm)
@@ -71,7 +71,7 @@ begin
 end;
 
 procedure TMainForm.AnalyzeClick(Sender: TObject);
-var S: TFileStream; Frames: TSysExFrames; I: Integer;
+var S: TFileStream; Frames: TSysExFrames; Dumps: TYamaha4OPDumps; I: Integer;
 begin
   FLog.Clear;
   if not FileExists(FPath.Text) then begin FLog.Lines.Add('Select an existing file first.'); Exit; end;
