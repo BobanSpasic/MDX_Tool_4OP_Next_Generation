@@ -1351,6 +1351,12 @@ begin
     Result := False;
 end;
 
+procedure WriteRawASCII(AStream: TStream; const AText: RawByteString);
+begin
+  if Length(AText) > 0 then
+    AStream.WriteBuffer(AText[1], Length(AText));
+end;
+
 procedure T4OPVoiceContainer.SysExVoiceToStream(aCh: integer;
   var aStream: TMemoryStream);
 var
@@ -1404,12 +1410,6 @@ begin
 
   // DELAY and EFEDS are deliberately not emitted as TX81Z/DX11/V50
   // voice extensions. They belong to separate Yamaha product families.
-end;
-
-procedure WriteRawASCII(AStream: TStream; const AText: RawByteString);
-begin
-  if Length(AText) > 0 then
-    AStream.WriteBuffer(AText[1], Length(AText));
 end;
 
 function StreamChecksum(AStream: TStream): Byte;
