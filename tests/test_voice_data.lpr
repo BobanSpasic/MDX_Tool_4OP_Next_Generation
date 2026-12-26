@@ -72,12 +72,13 @@ begin
     Voice.Model := ymDX11;
     Voice.SysExVoiceToStream(1, S2);
     ScanSysEx(S2, Frames);
-    Check(Length(Frames) = 2, 'DX11 emits VCED and ACED2 only');
+    Check(Length(Frames) = 3, 'DX11 emits ACED2, ACED and VCED');
     ScanYamaha4OP(S2, Dumps, True);
-    Check(Length(Dumps) = 2, 'DX11 extension structure count');
+    Check(Length(Dumps) = 3, 'DX11 extension structure count');
     Check(Dumps[0].ExtensionID = 'LM  8023AE', 'DX11 ACED2 identifier is raw 10-byte ASCII');
     Check(Dumps[0].DeclaredDataLength = 20, 'DX11 ACED2 length includes identifier and 10 data bytes');
-    Check(Dumps[1].Kind = ydkVCED, 'DX11 VCED follows ACED2');
+    Check(Dumps[1].ExtensionID = 'LM  8976AE', 'DX11 retains TX81Z ACED');
+    Check(Dumps[2].Kind = ydkVCED, 'DX11 VCED follows ACED2 and ACED');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
