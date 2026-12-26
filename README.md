@@ -82,6 +82,7 @@ MidiQuest_Extractor --mq-inspect <driver-resource-file>
 MidiQuest_Extractor --mq-ini-inspect <instrument.ini>
 MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>
 MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>
+MidiQuest_Extractor --form-bank-profile <input-file>
 MidiQuest_Extractor --chunk-list <input-file>
 ```
 
