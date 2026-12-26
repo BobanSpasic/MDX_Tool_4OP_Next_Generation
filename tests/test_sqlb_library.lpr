@@ -77,6 +77,7 @@ begin
     PutChunk(S, 'BODY', [$F0, $43, $F7]);
     PutChunk(S, 'BODY', [$11, $22]);
     PutChunk(S, 'BODY', [$F0, $43, $F7]); // exact duplicate of BODY 0
+    PutChunk(S, 'BODY', [$F0, $43, $F7, $00]); // one-byte extension
     PatchBE32(S, BankStart + 4, S.Position - BankStart - 8);
 
     RootStart := S.Position;
@@ -90,9 +91,9 @@ begin
       'one library property record');
     Check(Pos('BankRecords=1', Report.Text) > 0,
       'one bank record');
-    Check(Pos('BodyPayloads=3', Report.Text) > 0,
+    Check(Pos('BodyPayloads=4', Report.Text) > 0,
       'three BODY payloads');
-    Check(Pos('BodyTotalBytes=8', Report.Text) > 0,
+    Check(Pos('BodyTotalBytes=12', Report.Text) > 0,
       'aggregate BODY byte count');
     Check(Pos('BODY_SIZE bytes=3 count=2', Report.Text) > 0,
       'BODY size histogram');
@@ -100,11 +101,15 @@ begin
       'exact duplicate BODY payload reported');
     Check(Pos('BodyDuplicatePairs=1', Report.Text) > 0,
       'exact duplicate pair count');
-    Check(Pos('BodiesWithCompleteSysEx=2', Report.Text) > 0,
+    Check(Pos('BodyOneByteExtensionPrefixMatches=2', Report.Text) > 0,
+      'one-byte extension prefix relationship');
+    Check(Pos('BodyOneByteExtensionSuffixMatches=0', Report.Text) > 0,
+      'no suffix-only relationship');
+    Check(Pos('BodiesWithCompleteSysEx=3', Report.Text) > 0,
       'aggregate count of BODYs containing complete SysEx');
     Check(Pos('BodiesWithoutCompleteSysEx=1', Report.Text) > 0,
       'aggregate count of BODYs without complete SysEx');
-    Check(Pos('CompleteSysExFrames=2', Report.Text) > 0,
+    Check(Pos('CompleteSysExFrames=3', Report.Text) > 0,
       'aggregate complete SysEx frame count');
     Check(Pos('SevenBitCompleteSysExFrames=2', Report.Text) > 0,
       'aggregate seven-bit frame count');
@@ -133,6 +138,9 @@ begin
       'bank_0000' + PathDelim + 'body_0002.bin');
     Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and
       (B[2] = $F7), 'duplicate BODY extracted byte-for-byte');
+
+    Check(Pos('BODY_PREFIX_MATCH shorter_bank=0 index=0 longer_bank=0 index=3 shorter_size=3 extra_length=1', Report.Text) > 0,
+      'prefix match details include both BODY locations');
 
     WriteLn('All SQLB library extraction tests passed.');
   finally
