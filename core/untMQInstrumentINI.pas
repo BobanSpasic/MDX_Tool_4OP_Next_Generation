@@ -6,6 +6,26 @@ interface
 
 uses Classes, SysUtils;
 
+function FindResourceCaseInsensitive(const ADirectory, AFileName: string): string;
+var
+  Search: TSearchRec;
+begin
+  Result := '';
+  if (ADirectory = '') or (AFileName = '') or not DirectoryExists(ADirectory) then
+    Exit;
+  if FindFirst(IncludeTrailingPathDelimiter(ADirectory) + '*', faAnyFile, Search) = 0 then
+  begin
+    repeat
+      if ((Search.Attr and faDirectory) = 0) and SameText(Search.Name, AFileName) then
+      begin
+        Result := Search.Name;
+        Break;
+      end;
+    until FindNext(Search) <> 0;
+    FindClose(Search);
+  end;
+end;
+
 procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 
 implementation
@@ -24,7 +44,7 @@ procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 var
   Ini: TMemIniFile;
   Lines, SeenIDs, Duplicates: TStringList;
-  ModelName, DriverName, LineText, KeyText, ValueText: string;
+  ModelName, DriverName, LineText, KeyText, ValueText: string;\n  ResourceDir, ResourceMatch: string;
   DriverCount, I, PresentIDs, MissingIDs, EqPos, LineNo, DuplicateCount: Integer;
   InInstrument: Boolean;
 begin
@@ -47,7 +67,7 @@ begin
     ADest.Add('Directory=' + Ini.ReadString('Instrument', 'Dir', ''));
     ADest.Add('NumDrivers=' + IntToStr(DriverCount));
     ADest.Add('Memory=' + Ini.ReadString('Instrument', 'Memory', ''));
-    ADest.Add('FreeMem=' + Ini.ReadString('Instrument', 'FreeMem', ''));
+    ADest.Add('FreeMem=' + Ini.ReadString('Instrument', 'FreeMem', ''));\n    ResourceDir := ExpandFileName(IncludeTrailingPathDelimiter(ExtractFileDir(AFileName)) +\n      Ini.ReadString('Instrument', 'Dir', ''));\n    if DirectoryExists(ResourceDir) then\n      ADest.Add('ResourceDirectory=' + ResourceDir)\n    else\n      ADest.Add('ResourceDirectoryMissing=' + ResourceDir);
 
     PresentIDs := 0;
     MissingIDs := 0;
