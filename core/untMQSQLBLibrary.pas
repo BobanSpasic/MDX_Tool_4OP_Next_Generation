@@ -31,19 +31,28 @@ begin
   end;
 end;
 
+function ReadBE32(AStream: TStream; AOffset: Int64; out AValue: LongWord): Boolean;
+var
+  B: array[0..3] of Byte;
+begin
+  Result := False;
+  AValue := 0;
+  if not IsRangeValid(AOffset, 4, AStream.Size) then Exit;
+  AStream.Position := AOffset;
+  if AStream.Read(B, SizeOf(B)) <> SizeOf(B) then Exit;
+  AValue := (LongWord(B[0]) shl 24) or (LongWord(B[1]) shl 16) or
+    (LongWord(B[2]) shl 8) or LongWord(B[3]);
+  Result := True;
+end;
+
 function IsSQLBRoot(AStream: TStream): Boolean;
 var
   ID: AnsiString;
-  Size: LongWord;
 begin
   Result := False;
   if AStream.Size < 12 then Exit;
   if not ReadFourCC(AStream, 0, ID) or (ID <> 'LIST') then Exit;
   if not ReadFourCC(AStream, 8, ID) or (ID <> 'SQLB') then Exit;
-  AStream.Position := 4;
-  if AStream.Read(Size, 4) <> 4 then Exit;
-  // The generic scanner validates the big-endian LIST boundary. This local
-  // check only identifies the list type; the declared size is checked below.
   Result := True;
 end;
 
@@ -63,13 +72,8 @@ begin
     raise Exception.Create('Not a LIST SQLB MidiQuest library');
   if not ReadFourCC(AStream, 0, ID) or (ID <> 'LIST') then
     raise Exception.Create('Invalid SQLB LIST header');
-  AStream.Position := 4;
-  if AStream.Read(RootSize, 4) <> 4 then
+  if not ReadBE32(AStream, 4, RootSize) then
     raise Exception.Create('Missing SQLB LIST size');
-  RootSize := ((RootSize and $000000FF) shl 24) or
-    ((RootSize and $0000FF00) shl 8) or
-    ((RootSize and $00FF0000) shr 8) or
-    ((RootSize and $FF000000) shr 24);
   RootEnd := 8 + Int64(RootSize);
   if (RootSize < 4) or (RootEnd > AStream.Size) then
     raise Exception.Create('SQLB LIST size exceeds file boundary');
