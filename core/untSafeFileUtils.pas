@@ -4,7 +4,7 @@ unit untSafeFileUtils;
 
 interface
 
-uses Classes, SysUtils;
+uses Classes, SysUtils, Masks;
 
 function SameByteArrays(const A1, A2: array of Byte): Boolean;
 function PosBytes(const ABytes: array of Byte; AStream: TStream;
