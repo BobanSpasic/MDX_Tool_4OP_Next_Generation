@@ -256,6 +256,21 @@ The SQLB inventory now compares byte values at each offset within each equal-len
 
 The synthetic regression fixture includes three 3-byte records with two distinct values at offset 1 and invariant values at offsets 0 and 2. The test checks the summary, variable values, and fixed values. CI also prints the position reports and boundary histograms from the supplied DX7.SQL fixture for direct inspection.
 
+#### Observed DX7.SQL BODY boundary and position statistics
+
+The first/last-byte histograms from the supplied DX7.SQL fixture show:
+
+| Boundary byte | 163-byte BODYs (64 records) | 164-byte BODYs (5,633 records) |
+|---|---:|---:|
+| First byte 00 | 60 | 5,527 |
+| First byte F0 | 4 | 106 |
+| Last byte 00 | 60 | 5,633 |
+| Last byte F7 | 4 | 0 |
+
+The byte-position comparison reports two invariant positions in each length cohort. For 163-byte records, offsets 3 and 118 are always 00; for 164-byte records, offsets 3 and 163 are always 00. All other positions vary somewhere within their respective cohort. This is a description of the 64 and 5,633 records in this one library, not evidence that these offsets have the same meaning in another instrument's data or another MidiQuest generation.
+
+The combination of 106 164-byte records beginning with F0 and all 164-byte records ending in 00 is particularly worth examining alongside the 110 complete SysEx-looking frames found by the independent byte-pattern scan. The boundary histograms alone do not show where the F7 occurs inside those records; the next analysis should record the last F7 offset and number of bytes following it before assigning any role to the final zero.
+
 #### One-byte relationship in the DX7.SQL BODY records
 
 The 5,697-record DX7.SQL inventory contains 14 exact prefix relationships between 163-byte and 164-byte BODY payloads; no corresponding suffix relationships were found. In every one of the 14 cases, the 164-byte record consists of the complete 163-byte record followed by `00`. The matched bank pairs (shorter 163-byte record → longer 164-byte record) are: 131→85, 212→183, 538→523, 1594→1473, 1593→1476, 5656→2320, 5662→2391, 5661→2654, 5666→3862, 5670→3871, 5669→3880, 5665→3881, 5664→4424, and 5654→4582 (all BODY index 0). This is evidence for an optional trailing zero in these particular records, but it does not establish whether the byte is padding, a terminator, a field, or a serialization artifact. The remaining 163/164-byte records do not have this exact one-byte relationship.
