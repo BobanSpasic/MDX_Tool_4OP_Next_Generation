@@ -467,3 +467,17 @@ The first CI comparison reports confirm:
 * The reports include a SHA-256 line for every readable file. SHA-256 is an index/fingerprint, not a replacement for the byte comparison used to confirm identical content.
 
 These results show that the four supplied MidiQuest 12.2 modules reuse a common 182-file resource tree in this sample set while carrying distinct root INI files. No claim is made that the INI files differ only in a particular field; their content remains available for further structured comparison.
+
+## MidiQuest 12.2 instrument INI comparison
+
+Compare two or more module INIs with:
+
+```text
+MidiQuest_Extractor --mq-ini-compare "Yamaha TX81Z.ini" "Yamaha DX11.ini" "Yamaha DX100.ini" "Yamaha V50.ini"
+```
+
+The comparison is generic over `[Instrument]` INI sections. It reports setting-level differences, effective `IDn`/`Insn`/`Auton` driver slots, case-insensitive resource-file presence under each configured `Dir`, duplicate source keys, and missing slots within `NumDrivers`. Duplicate entries are retained in the report; the effective setting reflects the last occurrence, matching the INI reader's normal behavior. This is read-only analysis and does not repair the INI.
+
+CI runs this comparison over all four extracted MidiQuest 12.2 module roots and stores `instrument-ini-comparison.txt` in the `midiquest-cross-version-comparison` artifact. The test covers duplicate-key retention, effective-value selection, missing driver slots, setting differences, and resource lookup.
+
+The V50 fixture contains a notable source-file anomaly: `ID10=RHYTHM.SYS` is followed by a second `ID10=PCTx11`, and there is no `ID11` entry even though `NumDrivers=19`. The effective value at slot 10 is therefore `PCTx11`; `RHYTHM.SYS` is retained only as the earlier duplicate occurrence in the raw INI. The likely intended numbering is `ID10=RHYTHM.SYS` and `ID11=PCTx11`, but the tool reports rather than changes this source data. The full comparison report also records resource lookup results and model-specific settings.
