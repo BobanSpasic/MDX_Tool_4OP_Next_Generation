@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -49,7 +49,7 @@ begin
   end;
 end;
 
-procedure RunMQInspect(const AFileName: string);
+procedure RunMQINIInspect(const AFileName: string);\nvar\n  L: TStringList;\nbegin\n  L := TStringList.Create;\n  try\n    InspectMQInstrumentINI(AFileName, L);\n    WriteLn(L.Text);\n  finally\n    L.Free;\n  end;\nend;\n\nprocedure RunMQInspect(const AFileName: string);
 var
   Input: TFileStream;
   L: TStringList;
@@ -95,7 +95,7 @@ begin
     WriteLn('MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>');
     WriteLn('MidiQuest_Extractor --sqz-list <module.sqz>');
     WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
-    WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
+    WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');\n    WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
     Halt(2);
   end;
 
