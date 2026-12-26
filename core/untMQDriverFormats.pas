@@ -8,69 +8,11 @@ uses Classes, SysUtils;
 
 procedure InspectMQTMGLBL(AStream: TStream; ADest: TStrings);
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
-var
-  Frames: TSysExFrames;
-  P, FormEnd, DataEnd: Int64;
-  FormSize, DataSize: LongWord;
-  FormType, ChunkID: AnsiString;
-  I, ChunkCount: Integer;
-begin
-  ADest.Clear;
-  if AStream.Size < 16 then
-    raise Exception.Create('Truncated SysXDesc FORM header');
-  if not ReadFourCC(AStream, 0, ChunkID) or (ChunkID <> 'FORM') then
-    raise Exception.Create('Not a FORM resource');
-  if not ReadBE32(AStream, 4, FormSize) or (FormSize < 8) or
-     not IsRangeValid(8, FormSize, AStream.Size) then
-    raise Exception.Create('Invalid SysXDesc FORM size');
-  // Unlike conventional four-byte IFF form types, these Sound Quest resources
-  // use the eight-byte identifier "SYSXDESC" before their DATA records.
-  SetLength(FormType, 8);
-  AStream.Position := 8;
-  if AStream.Read(FormType[1], 8) <> 8 then
-    raise Exception.Create('Truncated SysXDesc form type');;
-  if FormType <> 'SYSXDESC' then
-    raise Exception.CreateFmt('Unexpected FORM type: "%s"', [String(FormType)]);
-
-  FormEnd := 8 + FormSize;
-  P := 16;
-  ChunkCount := 0;
-  ADest.Add('Format=SysXDesc');
-  ADest.Add('FileSize=' + IntToStr(AStream.Size));
-  ADest.Add('FormType=' + String(FormType));
-  ADest.Add('FormSize=' + IntToStr(FormSize));
-  while IsRangeValid(P, 8, FormEnd) do
-  begin
-    if not ReadFourCC(AStream, P, ChunkID) then Break;
-    if not IsPrintableFourCC(ChunkID) then Break;
-    if not ReadBE32(AStream, P + 4, DataSize) then Break;
-    if not IsRangeValid(P + 8, DataSize, FormEnd) then
-    begin
-      ADest.Add(Format('WARNING chunk at %d exceeds FORM boundary', [P]));
-      Break;
-    end;
-    DataEnd := P + 8 + DataSize;
-    ADest.Add(Format('CHUNK %d ID="%s" offset=%d size=%d',
-      [ChunkCount, String(ChunkID), P, DataSize]));
-    Inc(ChunkCount);
-    if DataEnd <= P then Break;
-    P := DataEnd;
-  end;
-  ADest.Add('ChunkCount=' + IntToStr(ChunkCount));
-  ScanSysEx(AStream, Frames, True);
-  ADest.Add('SysExFrames=' + IntToStr(Length(Frames)));
-  for I := 0 to High(Frames) do
-    ADest.Add(Format('SYSEX %d offset=%d length=%d terminated=%s seven_bit=%s',
-      [I, Frames[I].Offset, Frames[I].Length,
-       BoolToStr(Frames[I].Terminated, True),
-       BoolToStr(Frames[I].SevenBitData, True)]));
-end;
-
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
 
 implementation
 
-uses untBinaryUtils, untContainerScanner, untSysExScanner;
+uses untBinaryUtils, untSysExScanner;
 
 function ReadBE32(AStream: TStream; AOffset: Int64; out AValue: LongWord): Boolean;
 var
@@ -112,16 +54,13 @@ end;
 
 procedure InspectMQTMGLBL(AStream: TStream; ADest: TStrings);
 var
-  HeaderSize, Version: LongWord;
-  P, DataEnd, ChunkCount: Int64;
+  HeaderSize, Version, ChunkSize: LongWord;
+  P, DataEnd, ChunkCount, TailSize: Int64;
   ID: AnsiString;
-  ChunkSize: LongWord;
-  TailSize: Int64;
 begin
   ADest.Clear;
   if AStream.Size < 16 then
     raise Exception.Create('Truncated MQTMGLBL header');
-  AStream.Position := 0;
   if not ReadFourCC(AStream, 0, ID) or (ID <> 'MQTM') then
     raise Exception.Create('Not an MQTMGLBL file');
   if not ReadFourCC(AStream, 4, ID) or (ID <> 'GLBL') then
@@ -142,9 +81,8 @@ begin
   ADest.Add('RecordsOffset=' + IntToStr(P));
   ChunkCount := 0;
 
-  // These records are FourCC + big-endian length + opaque payload. Do not
-  // interpret their payloads here; several later bytes in SQT files are
-  // driver/UI-specific binary tables and are intentionally left untouched.
+  // Record payloads are deliberately opaque. The SQT samples contain a
+  // sizeable driver/UI-specific binary tail after this typed record directory.
   while IsRangeValid(P, 8, AStream.Size) do
   begin
     if not ReadFourCC(AStream, P, ID) or not IsPrintableFourCC(ID) then Break;
@@ -168,23 +106,57 @@ end;
 
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
 var
-  Chunks: TContainerChunks;
   Frames: TSysExFrames;
-  I: Integer;
-  FormType: AnsiString;
+  P, FormEnd, DataEnd: Int64;
+  FormSize, DataSize: LongWord;
+  FormType, ChunkID: AnsiString;
+  I, ChunkCount: Integer;
 begin
   ADest.Clear;
-  ScanChunkContainers(AStream, Chunks);
-  ScanSysEx(AStream, Frames, True);
-  ADest.Add('Format=SysXDesc candidate');
+  if AStream.Size < 16 then
+    raise Exception.Create('Truncated SysXDesc FORM header');
+  if not ReadFourCC(AStream, 0, ChunkID) or (ChunkID <> 'FORM') then
+    raise Exception.Create('Not a FORM resource');
+  if not ReadBE32(AStream, 4, FormSize) or (FormSize < 8) or
+     not IsRangeValid(8, FormSize, AStream.Size) then
+    raise Exception.Create('Invalid SysXDesc FORM size');
+
+  // These Sound Quest resources use an eight-byte form type, SYSXDESC,
+  // rather than the conventional four-byte IFF form type.
+  SetLength(FormType, 8);
+  AStream.Position := 8;
+  if AStream.Read(FormType[1], 8) <> 8 then
+    raise Exception.Create('Truncated SysXDesc form type');
+  if FormType <> 'SYSXDESC' then
+    raise Exception.CreateFmt('Unexpected FORM type: "%s"', [String(FormType)]);
+
+  FormEnd := 8 + FormSize;
+  P := 16;
+  ChunkCount := 0;
+  ADest.Add('Format=SysXDesc');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
-  FormType := '';
-  if (AStream.Size >= 12) and ReadFourCC(AStream, 8, FormType) then
-    ADest.Add('FormType=' + String(FormType));
-  for I := 0 to High(Chunks) do
-    ADest.Add(Format('CHUNK %d ID="%s" offset=%d size=%d parent=%d depth=%d',
-      [I, String(Chunks[I].ID), Chunks[I].Offset, Chunks[I].DataSize,
-       Chunks[I].ParentIndex, Chunks[I].Depth]));
+  ADest.Add('FormType=' + String(FormType));
+  ADest.Add('FormSize=' + IntToStr(FormSize));
+  while IsRangeValid(P, 8, FormEnd) do
+  begin
+    if not ReadFourCC(AStream, P, ChunkID) then Break;
+    if not IsPrintableFourCC(ChunkID) then Break;
+    if not ReadBE32(AStream, P + 4, DataSize) then Break;
+    if not IsRangeValid(P + 8, DataSize, FormEnd) then
+    begin
+      ADest.Add(Format('WARNING chunk at %d exceeds FORM boundary', [P]));
+      Break;
+    end;
+    DataEnd := P + 8 + DataSize;
+    ADest.Add(Format('CHUNK %d ID="%s" offset=%d size=%d',
+      [ChunkCount, String(ChunkID), P, DataSize]));
+    Inc(ChunkCount);
+    if DataEnd <= P then Break;
+    P := DataEnd;
+  end;
+  ADest.Add('ChunkCount=' + IntToStr(ChunkCount));
+
+  ScanSysEx(AStream, Frames, True);
   ADest.Add('SysExFrames=' + IntToStr(Length(Frames)));
   for I := 0 to High(Frames) do
     ADest.Add(Format('SYSEX %d offset=%d length=%d terminated=%s seven_bit=%s',
