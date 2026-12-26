@@ -22,6 +22,12 @@ begin
   S.WriteByte(V and $FF);
 end;
 
+procedure PutBE16(S: TStream; V: Word);
+begin
+  S.WriteByte((V shr 8) and $FF);
+  S.WriteByte(V and $FF);
+end;
+
 procedure PutLE32(S: TStream; V: LongWord);
 begin
   S.WriteByte(V and $FF);
@@ -71,6 +77,41 @@ begin
     Check(Pos('FormType=SYSX', L.Text) > 0, 'SysXDesc form type detected');
     Check(Pos('ID="DATA"', L.Text) > 0, 'SysXDesc DATA record detected');
     Check(Pos('SysExFrames=1', L.Text) > 0, 'embedded Yamaha SysEx found');
+
+    S.Clear;
+    PutID(S, 'FORM');
+    PutBE32(S, 66);
+    PutID(S, 'SYSX');
+    PutID(S, 'DESC');
+    PutBE32(S, 4);
+    PutBE32(S, 1);
+    PutID(S, 'DATA');
+    PutBE32(S, 42);
+    FillChar(Header, SizeOf(Header), 0);
+    S.WriteBuffer(Header, 20);
+    PutBE16(S, 2);
+    PutBE16(S, 0);
+    PutBE32(S, 0);
+    PutBE32(S, $00010000);
+    PutBE16(S, 6);
+    S.WriteByte($F0);
+    S.WriteByte($43);
+    S.WriteByte($03);
+    S.WriteByte($00);
+    S.WriteByte($5D);
+    S.WriteByte($F7);
+    S.Position := 0;
+    InspectMQDriverFile(S, L);
+    Check(Pos('DescriptorDataRecordCount=1', L.Text) > 0,
+      'SysXMap DESC count decoded');
+    Check(Pos('SelectorCount=2', L.Text) > 0,
+      'SysXMap selector count decoded');
+    Check(Pos('raw=0x00010000 fixed16_16_integer=1 fraction=0', L.Text) > 0,
+      'SysXMap selector fixed-point candidate reported');
+    Check(Pos('TemplateHex=F0 43 03 00 5D F7', L.Text) > 0,
+      'SysXMap bounded template decoded');
+    Check(Pos('DescriptorCountMatchesDataChunks=True', L.Text) > 0,
+      'SysXMap DESC count matches DATA records');
 
     S.Clear;
     PutID(S, 'FORM');
