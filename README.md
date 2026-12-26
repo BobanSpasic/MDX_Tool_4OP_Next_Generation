@@ -76,7 +76,11 @@ MidiQuest_Extractor <input-file> <output-directory>
 MidiQuest_Extractor --scan-only <input-file>
 MidiQuest_Extractor --zip-list <archive.zip>
 MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>
+MidiQuest_Extractor --sqz-list <module.sqz>
+MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>
 ```
+
+SQZ module inspection is separate from native MidiQuest patch/library parsing. The four supplied MidiQuest 12.2 modules have a verified `SQZ ` header, a little-endian member count, and length-prefixed names plus gzip-compressed member payloads. `--sqz-list` reports those members; `--sqz-extract` decompresses them and rejects unsafe paths and duplicate names. The parser validates member boundaries and requires the declared member sequence to consume the entire file. This is a sample-verified SQZ layout, not a claim that every historical SQZ revision is identical.
 
 ZIP inspection is separate from native MidiQuest parsing. `--zip-list` reports archive entry names, sizes, compression methods and CRC values. `--zip-extract` decompresses the archive using Free Pascal's FCL Zipper unit, rejects traversal paths and symbolic links, and writes entries beneath the requested output directory. Run the normal extractor on individual extracted files to inspect their contents; a ZIP entry's extension is not treated as proof of its internal format.
 
