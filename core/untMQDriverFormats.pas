@@ -344,6 +344,7 @@ var
   Remaining, ToRead, I, Distinct: Int64;
   N: LongInt;
   Entropy, Probability: Double;
+  PrefixLength: Int64;
 begin
   FillChar(Counts, SizeOf(Counts), 0);
   Distinct := 0;
@@ -374,8 +375,10 @@ begin
     end;
   ADest.Add(Format('  OpaqueStats bytes=%d distinct_byte_values=%d entropy_bits_per_byte=%.4f',
     [AChunk.DataSize, Distinct, Entropy]));
+  PrefixLength := AChunk.DataSize;
+  if PrefixLength > 24 then PrefixLength := 24;
   ADest.Add('  OpaquePrefixHex=' + ReadHexBytes(AStream,
-    AChunk.DataOffset, Min(AChunk.DataSize, 24)));
+    AChunk.DataOffset, PrefixLength));
 end;
 
 procedure InspectSYN9Channel(AStream: TStream; ADest: TStrings);
