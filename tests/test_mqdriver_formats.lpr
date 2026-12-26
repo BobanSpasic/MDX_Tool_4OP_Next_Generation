@@ -83,6 +83,21 @@ begin
     Check(Pos('Format=SQD3STRG', L.Text) > 0, 'SQD3 string resource detected');
     Check(Pos('ID="STRG"', L.Text) > 0, 'SQD3 STRG chunk detected');
 
+    S.Clear;
+    PutID(S, 'FORM');
+    PutBE32(S, 16);
+    PutID(S, 'SYN9');
+    PutID(S, 'CHNL');
+    PutBE32(S, 4);
+    S.WriteByte($08);
+    S.WriteByte($0D);
+    S.WriteByte($0B);
+    S.WriteByte($0B);
+    S.Position := 0;
+    InspectMQDriverFile(S, L);
+    Check(Pos('Format=SYN9Channel', L.Text) > 0, 'SYN9 channel resource detected');
+    Check(Pos('ID="CHNL"', L.Text) > 0, 'SYN9 CHNL record detected');
+
     WriteLn('All MQ driver format tests passed.');
   finally
     L.Free;
