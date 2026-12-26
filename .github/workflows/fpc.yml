@@ -49,6 +49,14 @@ jobs:
           grep -q 'FormType=SYSX' work/sysxmap-inspect.txt
           grep -q 'ID="DATA"' work/sysxmap-inspect.txt
           grep -q 'SysExFrames=3' work/sysxmap-inspect.txt
+          grep -q 'DescriptorDataRecordCount=3' work/sysxmap-inspect.txt
+          grep -q 'DATA_RECORD 0 ' work/sysxmap-inspect.txt
+          grep -q 'SelectorCount=6' work/sysxmap-inspect.txt
+          grep -q 'TemplateHex=F0 43 03 00 5D F7' work/sysxmap-inspect.txt
+          ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/SysXMap.ID235.bin > work/sysxmap-multi-inspect.txt
+          grep -q 'DescriptorDataRecordCount=5' work/sysxmap-multi-inspect.txt
+          grep -q 'SelectorCount=15' work/sysxmap-multi-inspect.txt
+          grep -q 'TrailingMetadataSize=7' work/sysxmap-multi-inspect.txt
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/MicroKbd.v7.sqt > work/sqd3-inspect.txt
           grep -q 'Format=SQD3STRG' work/sqd3-inspect.txt
           grep -q 'ID="GADG"' work/sqd3-inspect.txt
