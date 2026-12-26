@@ -62,8 +62,11 @@ begin
   Manifest := TStringList.Create;
   try
     ScanChunkContainers(Input, Chunks);
-    ScanSysEx(Input, Frames, True);
     ScanStandardMIDI(Input, MIDIInfo, MIDIEvents);
+    if MIDIInfo.IsStandardMIDI then
+      SetLength(Frames, 0) // SMF track events are extracted by their length fields below.
+    else
+      ScanSysEx(Input, Frames, True);
     if not ScanOnly then
     begin
       ForceDirectories(IncludeTrailingPathDelimiter(OutputDir) + 'raw');
@@ -83,11 +86,9 @@ begin
     Manifest.Add('SysExFrames=' + IntToStr(Length(Frames)));
     Manifest.Add('StandardMIDI=' + BoolToStr(MIDIInfo.IsStandardMIDI, True));
     if MIDIInfo.IsStandardMIDI then
-    begin
       Manifest.Add(Format('SMF header_offset=%d format=%d tracks=%d division=%d',
         [MIDIInfo.HeaderOffset, MIDIInfo.FormatType, MIDIInfo.TrackCount, MIDIInfo.Division]));
-      if MIDIInfo.Warning <> '' then Manifest.Add('SMF warning=' + MIDIInfo.Warning);
-    end;
+    if MIDIInfo.Warning <> '' then Manifest.Add('SMF warning=' + MIDIInfo.Warning);
     if not ScanOnly then Manifest.Add('OriginalCopy=raw/original_container.bin');
     Manifest.Add('');
     for I := 0 to High(Chunks) do
