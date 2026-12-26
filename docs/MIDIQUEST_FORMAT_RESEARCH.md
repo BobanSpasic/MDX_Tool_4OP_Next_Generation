@@ -304,3 +304,18 @@ For each detected record, the command exports:
 This is a structural extraction layer, not a semantic decoder. Child chunks are not assumed to be BODY, SysEx, voice data, or any particular instrument's patch format. The original FORM record remains the authoritative preserved copy; separately exported children are convenience views. The SQLB handler remains distinct because it understands the observed LIST SQLB library root, exports PROP records and BODY payloads, and performs the BODY-specific inventory and frame-candidate analysis.
 
 A synthetic regression fixture builds a FORM BANK with a BODY child and checks the exported record length plus exact child header/payload bytes. CI also invokes this generic command on the supplied MidiQuest 6 `.VBK`, `.VCE` and `.SQG` files to ensure those real samples pass through the same bounded scanner/extractor without relying on their filename extensions. The real-file smoke test verifies successful manifest creation; it does not yet assert that every file contains a FORM BANK or claim that the resulting child payloads have been semantically understood.
+
+
+## MidiQuest 6 `.SQG` set-file survey
+
+The supplied MidiQuest 6 ZIP contains 14 `.SQG` files under the DX folder. The generic chunk inventory finds the same outer shape in all 14 samples:
+
+* A file-level `LIST` chunk at offset 0, whose four-byte list type is four spaces (`20 20 20 20`).
+* One nested `FORM` record, whose form type is `BANK`.
+* Nine direct child chunks inside that `FORM BANK`: `SHDR`, `COMM`, `FIND`, `FILE`, `TRAN`, `RECV`, `AUDI`, `XTRA` and `BODY`.
+
+This means the observed `.SQG` examples are not a wholly separate opaque set container: structurally, each is a `LIST` wrapper around one `FORM BANK`. The generic `--form-bank-extract` handler can therefore preserve and export the bank record without a separate SQG-specific binary parser. This is only a statement about these 14 supplied files; it does not establish the meaning of the blank LIST type or all possible `.SQG` revisions.
+
+Thirteen files are 4,972 bytes and share the same child chunk sizes: `SHDR=262`, `COMM=128`, `FIND=128`, `FILE=64`, `TRAN=94`, `RECV=22`, `AUDI=50`, `XTRA=24`, `BODY=4104`. `DX-1.SQG` is 5,196 bytes and differs in several metadata chunk lengths: `SHDR=286`, `COMM=256`, `FIND=256`, `FILE=8`; the other five chunk sizes remain as in the 13-file group. All 14 BODY payloads are 4,104 bytes and have distinct SHA-256 fingerprints in this sample set. No BODY payloads are therefore exact duplicates within these 14 files, although the fingerprints alone are not a semantic comparison.
+
+CI now publishes both the chunk inventories and the generic FORM BANK extraction outputs for these supplied files. The inventory exposes offsets and lengths; the extraction artifact preserves each full `FORM BANK` record and the individual child chunks. Payload semantics remain open: in particular, `BODY` is not yet assumed to be raw SysEx or a fixed number of voices, and `SHDR`/`COMM`/`FIND`/`FILE` have not been decoded.
