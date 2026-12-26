@@ -53,7 +53,7 @@ begin
       'repaired frame passes independent verification');
 
     BuildBadVCED(BadInput);
-    BadInput.Position := 5;
+    BadInput.Position := 7;
     BadInput.WriteByte($5C); // corrupt declared length
     BadInput.Position := 0;
     Report.Clear;
