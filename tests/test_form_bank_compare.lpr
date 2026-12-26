@@ -54,6 +54,9 @@ begin
       'duplicate pair not involving the first group member is detected');
     Check(Pos('GROUP id="BODY" size=4 files=1 invariant_positions=4 variable_positions=0', Report.Text) > 0,
       'singleton size group is retained in the report');
+    Check(Pos('MEMBER id="BODY" size=3 file="' +
+      IncludeTrailingPathDelimiter(Dir) + 'chunk_0003_BODY.payload.bin"', Report.Text) > 0,
+      'comparison cohort lists its source payload files');
     Check(Pos('ComparisonComplete=True', Report.Text) > 0,
       'comparison completion marker');
 
