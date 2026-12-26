@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <General><Title Value="MidiQuest_Extractor"/></General>
+    <CompilerOptions>
+      <SearchPaths><OtherUnitFiles Value="../../core"/></SearchPaths>
+      <Target><Filename Value="../../bin/MidiQuest_Extractor"/></Target>
+    </CompilerOptions>
+    <Units><Unit><Filename Value="../../apps/MidiQuest_Extractor/MidiQuest_Extractor.lpr"/><IsPartOfProject Value="True"/></Unit></Units>
+  </ProjectOptions>
+</CONFIG>
