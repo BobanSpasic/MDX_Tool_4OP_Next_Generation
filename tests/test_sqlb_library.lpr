@@ -139,7 +139,7 @@ begin
     Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and
       (B[2] = $F7), 'duplicate BODY extracted byte-for-byte');
 
-    Check(Pos('BODY_PREFIX_MATCH shorter_bank=0 index=0 longer_bank=0 index=3 shorter_size=3 extra_length=1', Report.Text) > 0,
+    Check(Pos('BODY_PREFIX_MATCH shorter_bank=0 index=0 longer_bank=0 index=3 shorter_size=3 extra_length=1 extra_value=$00', Report.Text) > 0,
       'prefix match details include both BODY locations');
 
     WriteLn('All SQLB library extraction tests passed.');
