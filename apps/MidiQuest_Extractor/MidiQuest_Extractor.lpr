@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -171,7 +171,23 @@ end;
 
 begin
   try
-    Run;
+    if (ParamCount = 2) and (ParamStr(1) = '--zip-list') then
+    begin
+      Manifest := TStringList.Create;
+      try
+        ListZipArchive(ParamStr(2), Manifest);
+        Write(Manifest.Text);
+      finally
+        Manifest.Free;
+      end;
+    end
+    else if (ParamCount = 3) and (ParamStr(1) = '--zip-extract') then
+    begin
+      ExtractZipArchive(ParamStr(2), ParamStr(3));
+      WriteLn('ZIP archive extracted to ', ExpandFileName(ParamStr(3)));
+    end
+    else
+      Run;
   except
     on E: Exception do
     begin
