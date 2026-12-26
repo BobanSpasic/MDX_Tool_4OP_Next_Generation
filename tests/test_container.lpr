@@ -1,0 +1,66 @@
+program test_container;
+
+{$mode ObjFPC}{$H+}
+
+uses Classes, SysUtils, untContainerScanner;
+
+procedure Check(ACondition: Boolean; const AMessage: string);
+begin
+  if not ACondition then raise Exception.Create('FAIL: ' + AMessage);
+end;
+
+procedure PutBE32(S: TStream; V: LongWord);
+begin
+  S.WriteByte((V shr 24) and $FF);
+  S.WriteByte((V shr 16) and $FF);
+  S.WriteByte((V shr 8) and $FF);
+  S.WriteByte(V and $FF);
+end;
+
+procedure PutID(S: TStream; const ID: AnsiString);
+begin
+  S.WriteBuffer(ID[1], 4);
+end;
+
+var
+  S: TMemoryStream;
+  C: TContainerChunks;
+begin
+  S := TMemoryStream.Create;
+  try
+    PutID(S, 'FORM');
+    PutBE32(S, 16);
+    PutID(S, 'TEST');
+    PutID(S, 'BODY');
+    PutBE32(S, 3);
+    S.WriteByte($11);
+    S.WriteByte($22);
+    S.WriteByte($33);
+    S.WriteByte(0); // IFF even-byte padding
+    ScanChunkContainers(S, C);
+    Check(Length(C) = 2, 'FORM root and BODY child found');
+    Check(C[0].ID = 'FORM', 'root form ID');
+    Check(C[1].ID = 'BODY', 'body chunk ID');
+    Check(C[1].DataSize = 3, 'body payload length');
+    Check(C[1].ParentIndex = 0, 'body parent relationship');
+
+    S.Clear;
+    S.WriteBuffer('WRAP', 4);
+    PutID(S, 'FORM');
+    PutBE32(S, 16);
+    PutID(S, 'TEST');
+    PutID(S, 'BODY');
+    PutBE32(S, 3);
+    S.WriteByte($11);
+    S.WriteByte($22);
+    S.WriteByte($33);
+    S.WriteByte(0);
+    ScanChunkContainers(S, C);
+    Check(Length(C) = 2, 'embedded FORM and BODY found in opaque wrapper');
+    Check(C[0].Offset = 4, 'embedded FORM offset');
+    Check(C[1].ID = 'BODY', 'embedded BODY payload found');
+    WriteLn('All container tests passed.');
+  finally
+    S.Free;
+  end;
+end.
