@@ -57,11 +57,6 @@ jobs:
           grep -q 'NumDrivers=10' work/tx81z-ini-inspect.txt
           grep -q 'DRIVER 9 name="System.b44"' work/tx81z-ini-inspect.txt
           grep -q 'resource_match="System.b44"' work/tx81z-ini-inspect.txt
-          ./bin/MidiQuest_Extractor --mq-ini-inspect "work/sqz-V50/Yamaha V50.ini" > work/v50-ini-inspect.txt
-          grep -q 'NumDrivers=19' work/v50-ini-inspect.txt
-          grep -q 'DuplicateDriverIDEntries=1' work/v50-ini-inspect.txt
-          grep -q 'DUPLICATE ID10 line=22 value="PCTx11"' work/v50-ini-inspect.txt
-          grep -q 'resource_match="PCTX11"' work/v50-ini-inspect.txt
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/VOICE > work/syn9-inspect.txt
           grep -q 'Format=SYN9Channel' work/syn9-inspect.txt
           grep -q 'ID="SHDR"' work/syn9-inspect.txt
@@ -73,6 +68,11 @@ jobs:
             test "$(find "work/sqz-${model}" -type f | wc -l)" -eq 183
             diff -qr work/sqz-check/TX81Z "work/sqz-${model}/TX81Z"
           done
+          ./bin/MidiQuest_Extractor --mq-ini-inspect "work/sqz-V50/Yamaha V50.ini" > work/v50-ini-inspect.txt
+          grep -q 'NumDrivers=19' work/v50-ini-inspect.txt
+          grep -q 'DuplicateDriverIDEntries=1' work/v50-ini-inspect.txt
+          grep -q 'DUPLICATE ID10 line=22 value="PCTx11"' work/v50-ini-inspect.txt
+          grep -q 'resource_match="PCTX11"' work/v50-ini-inspect.txt
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
