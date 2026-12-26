@@ -1,0 +1,76 @@
+# MDX_Tool_4OP_Next_Generation
+
+A Lazarus / Free Pascal toolkit for inspecting, validating, repairing and converting Yamaha 4-operator SysEx data, plus a separate, format-oriented MidiQuest container extractor.
+
+This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanSpasic/MDX_Tool). The original project remains separate and is not modified by this repository.
+
+## Applications
+
+| Application | Purpose |
+|---|---|
+| `MDX4OP_CLI` | Command-line SysEx inspection and, as the Yamaha modules mature, validation, repair, conversion and batch processing. |
+| `MDX4OP_GUI` | Lazarus desktop front end. It is intended to call the same core units as the CLI. |
+| `MidiQuest_Extractor` | Standalone, instrument-independent MidiQuest container inspector and extractor. |
+
+## Important design decisions
+
+* MidiQuest container parsing is independent of Yamaha and independent of any particular synth.
+* Known container structures are parsed conservatively. Unknown chunks and records are retained as raw data and described in the manifest.
+* Embedded standard MIDI SysEx messages are extracted without interpreting their manufacturer or instrument.
+* Instrument-specific interpretation is a later, optional layer (for example Yamaha 4OP VCED/VMEM).
+* Parsing and extraction must never silently modify the source file.
+* Repair operations must be explicit, report every change, and preserve an untouched source copy.
+* Model-specific parameter rules must not be mixed. In particular, DELAY and EFEDS are not TX81Z/DX11 sections.
+* The CLI and GUI share core units; there must not be two separate implementations of file parsing.
+
+## Current status
+
+The initial foundation provides:
+* A bounded binary chunk walker for IFF/FORM-style and RIFF/LIST-style containers.
+* Generic extraction of embedded `F0 ... F7` SysEx frames.
+* Raw chunk payload extraction and a machine-readable text manifest.
+* A standalone MidiQuest extractor CLI.
+* A basic shared SysEx stream scanner, CLI and Lazarus GUI shells.
+* Initial tests for byte scanning and basic SysEx extraction.
+
+This is a foundation, not a claim that every historical MidiQuest version has been reverse-engineered. MidiQuest has used different container layouts over time. Real old/new sample files are required to add and verify format-specific handlers. Unknown data is preserved rather than guessed.
+
+## Build
+
+Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the project unit paths.
+
+* `projects/MidiQuest_Extractor/MidiQuest_Extractor.lpi`
+* `projects/MDX4OP_CLI/MDX4OP_CLI.lpi`
+* `projects/MDX4OP_GUI/MDX4OP_GUI.lpi`
+
+The GUI project requires the Lazarus LCL. The command-line projects do not.
+
+## MidiQuest extractor usage
+
+```text
+MidiQuest_Extractor <input-file> <output-directory>
+MidiQuest_Extractor --scan-only <input-file>
+```
+
+The output directory contains:
+* `manifest.txt` — container/chunk offsets, sizes, signatures and extraction notes.
+* `chunks/` — raw payloads of recognized chunks, retained for forensic inspection.
+* `sysex/` — embedded standard SysEx messages, named by source offset.
+
+## Roadmap
+
+1. Harden the generic container parser and expand automated malformed-input tests.
+2. Add verified MidiQuest version/layout handlers from user-supplied historical and current sample files.
+3. Port the existing Yamaha 4OP voice/bank model into clean core units, with explicit size checks and model profiles.
+4. Add strict VCED/VMEM parsing, checksum and range diagnostics, and structured repair reports.
+5. Add safe conversions, voice/bank comparison and duplicate detection.
+6. Complete the GUI workflows and batch operations.
+7. Add regression fixtures for every supported format and document provenance/licensing.
+
+## Contributing test material
+
+For each MidiQuest sample, record the MidiQuest version, operating system if known, instrument/plugin name, and whether the file is an untouched original. Do not publish copyrighted commercial libraries without permission. Small synthetic fixtures and user-owned test containers are preferred.
+
+## License
+
+The project license and any third-party component notices must be finalized before distributing binaries. Existing source modules retain their original notices when ported.
