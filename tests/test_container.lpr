@@ -60,6 +60,18 @@ begin
     Check(Length(C) = 2, 'embedded FORM and BODY found in opaque wrapper');
     Check(C[0].Offset = 4, 'embedded FORM offset');
     Check(C[1].ID = 'BODY', 'embedded BODY payload found');
+
+    S.Clear;
+    PutID(S, 'RIFX');
+    PutBE32(S, 14);
+    PutID(S, 'TEST');
+    S.WriteByte(0); S.WriteByte(0); S.WriteByte(0); S.WriteByte(1);
+    S.WriteByte($55);
+    S.WriteByte(0); // even-byte padding
+    ScanChunkContainers(S, C);
+    Check(Length(C) = 2, 'RIFX root and child chunk found');
+    Check(C[0].ID = 'RIFX', 'RIFX root ID');
+    Check(C[1].DataSize = 1, 'RIFX big-endian child length');
     WriteLn('All container tests passed.');
   finally
     S.Free;
