@@ -17,3 +17,20 @@ The new shared `untSafeFileUtils` unit implements corrected byte comparison, exa
 ## Compatibility policy
 
 The new CLI will preserve recognizable operations such as information, voice listing, split/join and repair as they are migrated. It must not report success for an operation that has not yet been ported. Destructive operations will require an explicit output path or backup policy.
+
+
+## Ported into the successor CLI
+
+The new CLI now includes:
+* `--info` and `--yamaha4op` for generic frame and Yamaha 4OP structure reporting.
+* `--validate-v50` for explicitly selected V50 VCED range checks.
+* `--voices` for listing the names in a validated 32-voice VMEM bank.
+* `--split` for splitting a validated bank into 32 single-voice SysEx files, with an explicit model profile.
+* `--join` for combining single-voice SysEx files into a VMEM bank.
+* `--hash` for SHA-256 voice fingerprints at the original parameter levels.
+
+The split serializer now follows the selected model profile. TX81Z emits ACED, DX11 emits ACED2, V50 emits ACED/ACED2/ACED3, and DX21 emits the base VCED only. DELAY and EFEDS are not emitted as TX81Z/DX11/V50 voice extensions.
+
+## Remaining migration
+
+The original repair heuristics, normalization output, filename renaming, crop/transcribe operations and legacy MidiQuest-specific recovery still need dedicated implementations and regression fixtures. They should not be ported as blind byte-copy routines. Each operation must report which frames and parameter blocks it acted on, preserve the original input, and write to a separate output path.
