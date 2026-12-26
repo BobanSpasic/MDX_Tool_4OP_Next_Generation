@@ -9,6 +9,7 @@ uses Classes, SysUtils;
 procedure InspectMQTMGLBL(AStream: TStream; ADest: TStrings);
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
 procedure InspectSQD3STRG(AStream: TStream; ADest: TStrings);
+procedure InspectSYN9Channel(AStream: TStream; ADest: TStrings);
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
 
 implementation
@@ -156,6 +157,13 @@ begin
   InspectIFFResource(AStream, ADest, 'SQD3', 'SQD3STRG', False);
 end;
 
+procedure InspectSYN9Channel(AStream: TStream; ADest: TStrings);
+begin
+  // Instrument channel/driver resources use FORM SYN9 with CHNL, SHDR, FILE,
+  // TRAN, RECV and optional AUDI/XTRA chunks. The binary payloads are opaque.
+  InspectIFFResource(AStream, ADest, 'SYN9', 'SYN9Channel', False);
+end;
+
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
 var
   Sig, FormType: AnsiString;
@@ -174,6 +182,8 @@ begin
       InspectSysXDesc(AStream, ADest)
     else if FormType = 'SQD3' then
       InspectSQD3STRG(AStream, ADest)
+    else if FormType = 'SYN9' then
+      InspectSYN9Channel(AStream, ADest)
     else
       raise Exception.CreateFmt('Unsupported FORM resource type: "%s"',
         [String(FormType)]);
