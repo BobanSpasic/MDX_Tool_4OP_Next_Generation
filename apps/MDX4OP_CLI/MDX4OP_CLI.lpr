@@ -2,7 +2,7 @@ program MDX4OP_CLI;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untSysExScanner, untSafeFileUtils;
+uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils, untYamaha4OPSysEx;
 
 procedure Help;
 begin
@@ -13,11 +13,13 @@ begin
   WriteLn('  MDX4OP_CLI --info <file>');
   WriteLn('  MDX4OP_CLI --scan-sysex <file>');
   WriteLn('  MDX4OP_CLI --batch <directory>');
+  WriteLn('  MDX4OP_CLI --yamaha4op <file>');
   WriteLn;
   WriteLn('Options:');
   WriteLn('  --info           Inspect a file and list embedded SysEx frames.');
   WriteLn('  --scan-sysex     Alias for --info (explicitly names the scan).');
   WriteLn('  --batch          Scan .syx, .mid and .midi files recursively.');
+  WriteLn('  --yamaha4op      Inspect Yamaha 4-OP VCED/VMEM and known extensions.');
   WriteLn('  --help, -h       Show this help.');
   WriteLn;
   WriteLn('All commands are read-only. Yamaha-specific VCED/VMEM validation,');
