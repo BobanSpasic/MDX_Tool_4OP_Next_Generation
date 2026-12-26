@@ -80,13 +80,13 @@ begin
 
     S.Clear;
     PutID(S, 'FORM');
-    PutBE32(S, 66);
+    PutBE32(S, 64);
     PutID(S, 'SYSX');
     PutID(S, 'DESC');
     PutBE32(S, 4);
     PutBE32(S, 1);
     PutID(S, 'DATA');
-    PutBE32(S, 42);
+    PutBE32(S, 40);
     FillChar(Header, SizeOf(Header), 0);
     S.WriteBuffer(Header, 20);
     PutBE16(S, 2);
