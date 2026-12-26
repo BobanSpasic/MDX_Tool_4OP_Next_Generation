@@ -230,6 +230,8 @@ The `--sqlb-extract <library.sql> <output-directory>` command now:
 
 The manifest links each extracted BODY file to its containing bank index. The complete bank record is retained alongside its extracted BODY files, so metadata and any unknown chunks remain recoverable. The handler does not interpret the bank metadata, assume one BODY per bank, or assume BODY contents are SysEx. Those semantic steps require further sample comparison and instrument-specific validation.
 
+Complete `F0...F7` byte-pattern candidates found inside a BODY are now also exported as separate raw `.bin` sidecar files under that bank's `frames/` directory. Each manifest entry records the BODY index, frame index, offset within the BODY, exact frame length, and output path. The extracted frame excludes bytes before its `F0` and after its matching `F7`; the original BODY payload and complete FORM BANK record remain unchanged. These are generic framing candidates, not yet validated patch files or assigned to a particular instrument format.
+
 CI runs the extractor against the supplied DX7.SQL and checks that all 5,697 bank records are preserved and that BODY extraction is non-empty. A synthetic regression fixture verifies multiple BODY chunks in one bank, exact payload bytes, preservation of the complete FORM BANK record and preservation of the PROP record.
 
 #### BODY payload framing classification
