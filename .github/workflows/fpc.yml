@@ -326,7 +326,7 @@ jobs:
           fpc -Fu./core -FE./bin -FU./lib tests/test_mq_instrument_ini_compare.lpr
           ./bin/test_mq_instrument_ini_compare
       - name: Create CLI binary checksums
-        run: sha256sum bin/MidiQuest_Extractor bin/MDX4OP_CLI > bin/SHA256SUMS
+        run: (cd bin && sha256sum MidiQuest_Extractor MDX4OP_CLI > SHA256SUMS)
       - name: Publish tested Linux x86-64 CLI binaries
         uses: actions/upload-artifact@v4
         with:
