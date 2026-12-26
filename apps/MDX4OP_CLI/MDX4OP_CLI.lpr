@@ -2,7 +2,8 @@ program MDX4OP_CLI;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils, untYamaha4OPSysEx;
+uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
+  untYamaha4OPSysEx;
 
 procedure Help;
 begin
@@ -12,25 +13,18 @@ begin
   WriteLn('  MDX4OP_CLI --help');
   WriteLn('  MDX4OP_CLI --info <file>');
   WriteLn('  MDX4OP_CLI --scan-sysex <file>');
-  WriteLn('  MDX4OP_CLI --batch <directory>');
   WriteLn('  MDX4OP_CLI --yamaha4op <file>');
+  WriteLn('  MDX4OP_CLI --batch <directory>');
   WriteLn;
-  WriteLn('Options:');
-  WriteLn('  --info           Inspect a file and list embedded SysEx frames.');
-  WriteLn('  --scan-sysex     Alias for --info (explicitly names the scan).');
-  WriteLn('  --batch          Scan .syx, .mid and .midi files recursively.');
-  WriteLn('  --yamaha4op      Inspect Yamaha 4-OP VCED/VMEM and known extensions.');
-  WriteLn('  --help, -h       Show this help.');
-  WriteLn;
-  WriteLn('All commands are read-only. Yamaha-specific VCED/VMEM validation,');
-  WriteLn('repair, conversion and batch operations will be added to this CLI');
-  WriteLn('through the shared domain layer; they are not silently approximated.');
+  WriteLn('The tool is read-only. Yamaha-specific repair and conversion will');
+  WriteLn('be enabled only after the corresponding safe core operations exist.');
 end;
 
-procedure AnalyzeFile(const FileName: string);
+procedure AnalyzeFile(const FileName: string; AYamahaOnly: Boolean);
 var
   Stream: TFileStream;
   Frames: TSysExFrames;
+  Dumps: TYamaha4OPDumps;
   I: Integer;
   Status: string;
 begin
@@ -42,14 +36,24 @@ begin
     WriteLn('File: ', ExpandFileName(FileName));
     WriteLn('Size: ', Stream.Size);
     WriteLn('SysEx frames: ', Length(Frames));
-    for I := 0 to High(Frames) do
-    begin
-      if not Frames[I].Terminated then Status := 'unterminated'
-      else if not Frames[I].SevenBitData then Status := 'terminated; non-7-bit payload'
-      else Status := 'valid frame boundaries; 7-bit payload';
-      WriteLn(Format('  #%d offset=%d length=%d status=%s',
-        [I + 1, Frames[I].Offset, Frames[I].Length, Status]));
-    end;
+    if not AYamahaOnly then
+      for I := 0 to High(Frames) do
+      begin
+        if not Frames[I].Terminated then Status := 'unterminated'
+        else if not Frames[I].SevenBitData then Status := 'non-7-bit data'
+        else Status := 'terminated';
+        WriteLn(Format('  Frame #%d offset=%d length=%d: %s',
+          [I + 1, Frames[I].Offset, Frames[I].Length, Status]));
+      end;
+
+    ScanYamaha4OP(Stream, Dumps, True);
+    WriteLn('Recognized Yamaha 4-OP / extension structures: ', Length(Dumps));
+    for I := 0 to High(Dumps) do
+      WriteLn(Format('  offset=%d format=$%.2x channel=%d declared=%d actual=%d status=%s; %s',
+        [Dumps[I].Offset, Dumps[I].FormatByte, Dumps[I].Channel,
+         Dumps[I].DeclaredDataLength, Dumps[I].ActualDataLength,
+         GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
+         Dumps[I].Detail]));
   finally
     Stream.Free;
   end;
@@ -66,10 +70,10 @@ begin
     Help;
     Exit;
   end;
-  if ((ParamStr(1) = '--info') or (ParamStr(1) = '--scan-sysex')) and
-     (ParamCount = 2) then
+  if ((ParamStr(1) = '--info') or (ParamStr(1) = '--scan-sysex') or
+      (ParamStr(1) = '--yamaha4op')) and (ParamCount = 2) then
   begin
-    AnalyzeFile(ParamStr(2));
+    AnalyzeFile(ParamStr(2), ParamStr(1) = '--yamaha4op');
     Exit;
   end;
   if (ParamStr(1) = '--batch') and (ParamCount = 2) then
@@ -79,16 +83,13 @@ begin
     Files := TStringList.Create;
     try
       FindFilesRecursive(ParamStr(2), '*.syx', Files);
-      FindFilesRecursive(ParamStr(2), '*.SYX', Files);
       FindFilesRecursive(ParamStr(2), '*.mid', Files);
-      FindFilesRecursive(ParamStr(2), '*.MID', Files);
       FindFilesRecursive(ParamStr(2), '*.midi', Files);
-      FindFilesRecursive(ParamStr(2), '*.MIDI', Files);
       WriteLn('Files found: ', Files.Count);
       for I := 0 to Files.Count - 1 do
       begin
         WriteLn;
-        AnalyzeFile(Files[I]);
+        AnalyzeFile(Files[I], False);
       end;
     finally
       Files.Free;
