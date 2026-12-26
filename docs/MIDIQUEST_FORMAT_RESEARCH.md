@@ -140,3 +140,13 @@ The CLI now provides `--mq-inspect <driver-resource-file>`. For MQTMGLBL files i
 * Do not assume that all `BODY` records are Yamaha 4OP data. The sample archive includes DX7/TX7 six-operator content as well as TX-family-labelled sets; instrument identity must come from the record metadata and actual payload.
 
 The four SQZ packages also share exactly 182 of their 183 member paths, and those 182 common members have identical SHA-256 content across all four samples. The only package-specific member is the root-level model INI (`Yamaha DX100.ini`, `Yamaha DX11.ini`, `Yamaha TX81Z.ini`, or `Yamaha V50.ini`). These INI files describe different driver sets: 4 drivers for DX100, 13 for DX11, 10 for TX81Z, and 19 for V50. For example, the DX11 configuration names performance, voice, effect, micro-keyboard, micro-octave, PCT and system drivers; the V50 configuration additionally names rhythm, sequencer and song-related drivers. This is package configuration metadata, not a statement that all those files have been reverse-engineered.
+
+### SQD3 string/layout resources
+
+Three of the .SQT-named resources are not MQTMGLBL files. They are FORM SQD3 resources, including MicroKbd.v7.sqt, MicroOct.v7.sqt and PCTV50.SQT. Their chunk sequence includes STRG, ITXT, BDAT, BORD, IDAT, IMAG, EDAT, EDIT, GADG, XTRA, WNDO, MACR and BMAP. The chunk boundaries are structurally valid in all three supplied samples. The payloads are still treated as opaque; these appear to be serialized UI/string/layout resources rather than patch data.
+
+### Resource inventory across the four instrument modules
+
+The four model modules each contain 183 files. Their shared TX81Z resource directory has identical common assets; the package-specific root INI selects the model's drivers. Each package contains 37 .bin SysXMap resources, 19 .sqt resources (16 MQTMGLBL and 3 SQD3), 8 .bnk resources, 20 .hls help files, 11 .hlt help-text files, 37 PNGs, 7 JPEGs, and platform helper libraries (two Windows DLLs and one macOS dylib). The four .ini files per package consist of the model INI plus shared editor/driver INIs such as Patch.ini, PERFORM.ini and PCTV50.ini.
+
+The SysXMap.ID*.bin inventory contains 37 descriptors: 33 have one or more DATA records and four short descriptors (IDs 5332–5335 in this sample set) contain only their descriptor header. The IDs are preserved literally in the filenames and have not been assigned undocumented semantic meanings.
