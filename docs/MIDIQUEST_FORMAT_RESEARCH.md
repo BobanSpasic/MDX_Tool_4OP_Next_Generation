@@ -334,7 +334,7 @@ The BODY-specific comparison therefore finds one 4,104-byte SysEx frame in 13 BO
 
 ### `.VBK` and `.VCE` samples and cross-file BODY comparison
 
-The same generic scan was run over the five supplied `.VBK` files and the one `.VCE` file. All six are direct top-level `FORM BANK` records. Together with the 14 `.SQG` files, the 20 supplied bank-like files each contain exactly one FORM BANK record, and the extracted full FORM BANK record has been byte-compared against its original source range.
+The same generic scan was run over the five supplied `.VBK` files and the one `.VCE` file. All six are direct top-level `FORM BANK` records. Together with the 14 `.SQG` files, the 20 supplied bank-like files each contain exactly one FORM BANK record, and the extracted full FORM BANK record has been byte-compared against its original source range. Across these 20 records the extractor exports 179 immediate child chunks and 179 corresponding headerless payload sidecars; CI checks both counts.
 
 Three of the five `.VBK` BODY chunks contain a complete 4,104-byte SysEx frame with a valid Yamaha-style checksum. The other two `.VBK` BODY chunks are 4,104 bytes but do not contain an F0...F7 frame; both begin with `00 00 00 00 00 00 48 19`. The single `.VCE` sample has a 164-byte BODY with no complete F0...F7 frame. Together with the 13 framed `.SQG` BODY chunks, this gives 16 files with a 4,104-byte bulk frame and four files with non-frame BODY payloads: `DX-1.SQG`, `DX.VBK`, `DX1.VBK` and `SINGLE~1.VCE`.
 
