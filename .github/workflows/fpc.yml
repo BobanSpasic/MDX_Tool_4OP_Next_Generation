@@ -35,3 +35,5 @@ jobs:
           ./bin/test_voice_data
           fpc -Fu./core -FE./bin -FU./lib tests/test_bank_data.lpr
           ./bin/test_bank_data
+          fpc -Fu./core -FE./bin -FU./lib tests/test_smf.lpr
+          ./bin/test_smf
