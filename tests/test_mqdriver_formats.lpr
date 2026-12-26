@@ -1,0 +1,80 @@
+program test_mqdriver_formats;
+
+{$mode ObjFPC}{$H+}
+
+uses Classes, SysUtils, untMQDriverFormats;
+
+procedure Check(ACondition: Boolean; const AMessage: string);
+begin
+  if not ACondition then raise Exception.Create('FAIL: ' + AMessage);
+end;
+
+procedure PutID(S: TStream; const ID: AnsiString);
+begin
+  S.WriteBuffer(ID[1], Length(ID));
+end;
+
+procedure PutBE32(S: TStream; V: LongWord);
+begin
+  S.WriteByte((V shr 24) and $FF);
+  S.WriteByte((V shr 16) and $FF);
+  S.WriteByte((V shr 8) and $FF);
+  S.WriteByte(V and $FF);
+end;
+
+procedure PutLE32(S: TStream; V: LongWord);
+begin
+  S.WriteByte(V and $FF);
+  S.WriteByte((V shr 8) and $FF);
+  S.WriteByte((V shr 16) and $FF);
+  S.WriteByte((V shr 24) and $FF);
+end;
+
+var
+  S: TMemoryStream;
+  L: TStringList;
+  I: Integer;
+  Header: array[0..247] of Byte;
+begin
+  S := TMemoryStream.Create;
+  L := TStringList.Create;
+  try
+    FillChar(Header, SizeOf(Header), 0);
+    PutID(S, 'MQTMGLBL');
+    PutBE32(S, 248);
+    PutLE32(S, 4);
+    S.WriteBuffer(Header, SizeOf(Header));
+    PutID(S, 'CVER');
+    PutBE32(S, 3);
+    PutID(S, 'abc');
+    PutID(S, '!');
+    S.Position := 0;
+    InspectMQDriverFile(S, L);
+    Check(Pos('Format=MQTMGLBL', L.Text) > 0, 'MQTMGLBL signature detected');
+    Check(Pos('VersionFieldLE=4', L.Text) > 0, 'little-endian version field');
+    Check(Pos('RECORD 0 ID="CVER" offset=260 size=3', L.Text) > 0,
+      'first typed record recognized');
+    Check(Pos('OpaqueTailSize=4', L.Text) > 0, 'opaque tail preserved and reported');
+
+    S.Clear;
+    PutID(S, 'FORM');
+    PutBE32(S, 16);
+    PutID(S, 'SYSXDESC');
+    PutID(S, 'DATA');
+    PutBE32(S, 4);
+    S.WriteByte($F0);
+    S.WriteByte($43);
+    S.WriteByte($01);
+    S.WriteByte($F7);
+    S.Position := 0;
+    InspectMQDriverFile(S, L);
+    Check(Pos('FormType=SYSXDESC', L.Text) > 0, 'SysXDesc form type detected');
+    Check(Pos('ID="DATA"', L.Text) > 0, 'SysXDesc DATA record detected');
+    Check(Pos('SysExFrames=1', L.Text) > 0, 'embedded Yamaha SysEx found');
+
+    WriteLn('All MQ driver format tests passed.');
+  finally
+    L.Free;
+    S.Free;
+  end;
+end.
