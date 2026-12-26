@@ -84,6 +84,26 @@ begin
     Voice.Model := ymDX11;
     Report.Clear;
     Check(not NormalizeV50Voice(Voice, Report), 'V50 normalization refuses DX11 model');
+
+    Voice.InitVoice;
+    Voice.Model := ymV50;
+    Voice.HasACED := True; Voice.HasACED2 := True; Voice.HasACED3 := True;
+    Params := Voice.Get_VCED_Params;
+    Params.VCED.params[0] := 255;
+    Params.VCED.params[93] := 240;
+    Params.DELAY.params[0] := 88;
+    Params.EFEDS.params[0] := 77;
+    Check(Voice.Set_VCED_Params(Params), 'prepare legacy normalizer test');
+    Voice.Normalize;
+    Params := Voice.Get_VCED_Params;
+    Check(Params.VCED.params[0] < 255, 'legacy Normalize clamps V50 VCED');
+    Check(Params.VCED.params[93] = 240, 'legacy Normalize preserves operator switch byte');
+    Check(Params.DELAY.params[0] = 88, 'legacy Normalize does not alter DELAY');
+    Check(Params.EFEDS.params[0] = 77, 'legacy Normalize does not alter EFEDS');
+    Report.Clear;
+    Voice.Model := ymDX11;
+    Check(not Voice.CheckMinMax(Report), 'legacy range checker refuses non-V50 model');
+    WriteLn
     WriteLn('All Yamaha validation/profile tests passed.');
   finally
     Voice.Free;
