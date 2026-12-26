@@ -193,6 +193,8 @@ begin
         Files.Delete(I);
     Files.Sort;
     if Files.Count = 0 then raise Exception.Create('No .syx voice files found');
+    if Files.Count > 32 then
+      WriteLn('Warning: found ', Files.Count, ' files; only the first 32 sorted files will be used.');
     Loaded := 0;
     for I := 0 to Files.Count - 1 do
     begin
