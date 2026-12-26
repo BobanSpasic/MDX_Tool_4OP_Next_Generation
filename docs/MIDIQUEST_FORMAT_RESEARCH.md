@@ -290,3 +290,17 @@ The 14 exact 163-byte-to-164-byte prefix pairs reported by the separate length-c
 #### One-byte relationship in the DX7.SQL BODY records
 
 The 5,697-record DX7.SQL inventory contains 14 exact prefix relationships between 163-byte and 164-byte BODY payloads; no corresponding suffix relationships were found. In every one of the 14 cases, the 164-byte record consists of the complete 163-byte record followed by `00`. The matched bank pairs (shorter 163-byte record → longer 164-byte record) are: 131→85, 212→183, 538→523, 1594→1473, 1593→1476, 5656→2320, 5662→2391, 5661→2654, 5666→3862, 5670→3871, 5669→3880, 5665→3881, 5664→4424, and 5654→4582 (all BODY index 0). This is evidence for an optional trailing zero in these particular records, but it does not establish whether the byte is padding, a terminator, a field, or a serialization artifact. The remaining 163/164-byte records do not have this exact one-byte relationship.
+
+
+## Generic FORM BANK extraction layer
+
+A separate `--form-bank-extract <input-file> <output-directory>` command has been added alongside the SQLB-specific library handler. It searches the generic scanner's bounded chunk tree for `FORM` records whose four-byte form type is `BANK`. It does not require a top-level `LIST SQLB` wrapper, so the same extraction path can be used on standalone bank-like files and on bank records embedded in other scanned containers.
+
+For each detected record, the command exports:
+* `bank_record.form` — the complete FORM record (header, form type and all declared contents), copied byte-for-byte;
+* `chunks/` — each immediate child chunk as a separate file, including its original eight-byte chunk header and payload;
+* `form_bank_manifest.txt` — original offsets, declared sizes, parent indexes, child IDs and output paths.
+
+This is a structural extraction layer, not a semantic decoder. Child chunks are not assumed to be BODY, SysEx, voice data, or any particular instrument's patch format. The original FORM record remains the authoritative preserved copy; separately exported children are convenience views. The SQLB handler remains distinct because it understands the observed LIST SQLB library root, exports PROP records and BODY payloads, and performs the BODY-specific inventory and frame-candidate analysis.
+
+A synthetic regression fixture builds a FORM BANK with a BODY child and checks the exported record length plus exact child header/payload bytes. CI also invokes this generic command on the supplied MidiQuest 6 `.VBK`, `.VCE` and `.SQG` files to ensure those real samples pass through the same bounded scanner/extractor without relying on their filename extensions. The real-file smoke test verifies successful manifest creation; it does not yet assert that every file contains a FORM BANK or claim that the resulting child payloads have been semantically understood.
