@@ -33,7 +33,6 @@ end;
 var
   S: TMemoryStream;
   L: TStringList;
-  I: Integer;
   Header: array[0..247] of Byte;
 begin
   S := TMemoryStream.Create;
@@ -58,8 +57,8 @@ begin
 
     S.Clear;
     PutID(S, 'FORM');
-    PutBE32(S, 20);
-    PutID(S, 'SYSXDESC');
+    PutBE32(S, 16);
+    PutID(S, 'SYSX');
     PutID(S, 'DATA');
     PutBE32(S, 4);
     S.WriteByte($F0);
@@ -68,9 +67,21 @@ begin
     S.WriteByte($F7);
     S.Position := 0;
     InspectMQDriverFile(S, L);
-    Check(Pos('FormType=SYSXDESC', L.Text) > 0, 'SysXDesc form type detected');
+    Check(Pos('Format=SysXDesc', L.Text) > 0, 'SysXDesc resource detected');
+    Check(Pos('FormType=SYSX', L.Text) > 0, 'SysXDesc form type detected');
     Check(Pos('ID="DATA"', L.Text) > 0, 'SysXDesc DATA record detected');
     Check(Pos('SysExFrames=1', L.Text) > 0, 'embedded Yamaha SysEx found');
+
+    S.Clear;
+    PutID(S, 'FORM');
+    PutBE32(S, 12);
+    PutID(S, 'SQD3');
+    PutID(S, 'STRG');
+    PutBE32(S, 0);
+    S.Position := 0;
+    InspectMQDriverFile(S, L);
+    Check(Pos('Format=SQD3STRG', L.Text) > 0, 'SQD3 string resource detected');
+    Check(Pos('ID="STRG"', L.Text) > 0, 'SQD3 STRG chunk detected');
 
     WriteLn('All MQ driver format tests passed.');
   finally
