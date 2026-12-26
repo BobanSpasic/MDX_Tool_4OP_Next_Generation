@@ -1554,106 +1554,81 @@ end;
 
 function T4OPVoiceContainer.CheckMinMax(var slReport: TStringList): boolean;
 var
-  arMin: array of byte;
-  arMax: array of byte;
+  arMin, arMax: array of byte;
   i: integer;
 begin
+  Result := False;
+  if FModel <> ymV50 then
+  begin
+    if Assigned(slReport) then
+      slReport.Add('V50 parameter ranges cannot be applied to ' + ModelName(FModel));
+    Exit;
+  end;
   Result := True;
 
-  SetLength(arMin, 93);
-  SetLength(arMax, 93);
-  GetDefinedValues(V50VCED, fMin, arMin);
-  GetDefinedValues(V50VCED, fMax, arMax);
+  SetLength(arMin, 93); SetLength(arMax, 93);
+  if not GetDefinedValues(V50VCED, fMin, arMin) or
+     not GetDefinedValues(V50VCED, fMax, arMax) then Exit(False);
   for i := 0 to 92 do
-  begin
     if (F4OP_V50_VCED_Params.VCED.params[i] < arMin[i]) or
-      (F4OP_V50_VCED_Params.VCED.params[i] > arMax[i]) then
+       (F4OP_V50_VCED_Params.VCED.params[i] > arMax[i]) then
     begin
       Result := False;
-      slReport.Add('Parameter ' + V50_VCED_NAMES[i, 0] + ' has value ' +
-        IntToStr(F4OP_V50_VCED_Params.VCED.params[i]) + '. Allowed range is [' +
-        IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
+      if Assigned(slReport) then
+        slReport.Add('Parameter ' + V50_VCED_NAMES[i, 0] + ' has value ' +
+          IntToStr(F4OP_V50_VCED_Params.VCED.params[i]) + '. Allowed range is [' +
+          IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
     end;
+
+  if FHasACED then
+  begin
+    SetLength(arMin, 23); SetLength(arMax, 23);
+    if not GetDefinedValues(V50ACED, fMin, arMin) or
+       not GetDefinedValues(V50ACED, fMax, arMax) then Exit(False);
+    for i := 0 to 22 do
+      if (F4OP_V50_VCED_Params.ACED.params[i] < arMin[i]) or
+         (F4OP_V50_VCED_Params.ACED.params[i] > arMax[i]) then
+      begin
+        Result := False;
+        if Assigned(slReport) then
+          slReport.Add('Parameter ' + V50_ACED_NAMES[i, 0] + ' has value ' +
+            IntToStr(F4OP_V50_VCED_Params.ACED.params[i]) + '. Allowed range is [' +
+            IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
+      end;
   end;
 
-  SetLength(arMin, 23);
-  SetLength(arMax, 23);
-  GetDefinedValues(V50ACED, fMin, arMin);
-  GetDefinedValues(V50ACED, fMax, arMax);
-  for i := 0 to 22 do
+  if FHasACED2 then
   begin
-    if (F4OP_V50_VCED_Params.ACED.params[i] < arMin[i]) or
-      (F4OP_V50_VCED_Params.ACED.params[i] > arMax[i]) then
-    begin
-      Result := False;
-      slReport.Add('Parameter ' + V50_ACED_NAMES[i, 0] + ' has value ' +
-        IntToStr(F4OP_V50_VCED_Params.ACED.params[i]) + '. Allowed range is [' +
-        IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
-    end;
+    SetLength(arMin, 10); SetLength(arMax, 10);
+    if not GetDefinedValues(V50ACED2, fMin, arMin) or
+       not GetDefinedValues(V50ACED2, fMax, arMax) then Exit(False);
+    for i := 0 to 9 do
+      if (F4OP_V50_VCED_Params.ACED2.params[i] < arMin[i]) or
+         (F4OP_V50_VCED_Params.ACED2.params[i] > arMax[i]) then
+      begin
+        Result := False;
+        if Assigned(slReport) then
+          slReport.Add('Parameter ' + V50_ACED2_NAMES[i, 0] + ' has value ' +
+            IntToStr(F4OP_V50_VCED_Params.ACED2.params[i]) + '. Allowed range is [' +
+            IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
+      end;
   end;
 
-  SetLength(arMin, 10);
-  SetLength(arMax, 10);
-  GetDefinedValues(V50ACED2, fMin, arMin);
-  GetDefinedValues(V50ACED2, fMax, arMax);
-  for i := 0 to 9 do
+  if FHasACED3 then
   begin
-    if (F4OP_V50_VCED_Params.ACED2.params[i] < arMin[i]) or
-      (F4OP_V50_VCED_Params.ACED2.params[i] > arMax[i]) then
-    begin
-      Result := False;
-      slReport.Add('Parameter ' + V50_ACED2_NAMES[i, 0] + ' has value ' +
-        IntToStr(F4OP_V50_VCED_Params.ACED2.params[i]) + '. Allowed range is [' +
-        IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
-    end;
-  end;
-
-  SetLength(arMin, 20);
-  SetLength(arMax, 20);
-  GetDefinedValues(V50ACED3, fMin, arMin);
-  GetDefinedValues(V50ACED3, fMax, arMax);
-  for i := 0 to 19 do
-  begin
-    if (F4OP_V50_VCED_Params.ACED3.params[i] < arMin[i]) or
-      (F4OP_V50_VCED_Params.ACED3.params[i] > arMax[i]) then
-    begin
-      Result := False;
-      slReport.Add('Parameter ' + V50_ACED3_NAMES[i, 0] + ' has value ' +
-        IntToStr(F4OP_V50_VCED_Params.ACED3.params[i]) + '. Allowed range is [' +
-        IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
-    end;
-  end;
-
-  SetLength(arMin, 2);
-  SetLength(arMax, 2);
-  GetDefinedValues(DS55, fMin, arMin);
-  GetDefinedValues(DS55, fMax, arMax);
-  for i := 0 to 1 do
-  begin
-    if (F4OP_V50_VCED_Params.DELAY.params[i] < arMin[i]) or
-      (F4OP_V50_VCED_Params.DELAY.params[i] > arMax[i]) then
-    begin
-      Result := False;
-      slReport.Add('Parameter ' + DS55_DELAY_NAMES[i, 0] + ' has value ' +
-        IntToStr(F4OP_V50_VCED_Params.DELAY.params[i]) + '. Allowed range is [' +
-        IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
-    end;
-  end;
-
-  SetLength(arMin, 3);
-  SetLength(arMax, 3);
-  GetDefinedValues(YS, fMin, arMin);
-  GetDefinedValues(YS, fMax, arMax);
-  for i := 0 to 2 do
-  begin
-    if (F4OP_V50_VCED_Params.EFEDS.params[i] < arMin[i]) or
-      (F4OP_V50_VCED_Params.EFEDS.params[i] > arMax[i]) then
-    begin
-      Result := False;
-      slReport.Add('Parameter ' + YS_EFEDS_NAMES[i, 0] + ' has value ' +
-        IntToStr(F4OP_V50_VCED_Params.EFEDS.params[i]) + '. Allowed range is [' +
-        IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
-    end;
+    SetLength(arMin, 20); SetLength(arMax, 20);
+    if not GetDefinedValues(V50ACED3, fMin, arMin) or
+       not GetDefinedValues(V50ACED3, fMax, arMax) then Exit(False);
+    for i := 0 to 19 do
+      if (F4OP_V50_VCED_Params.ACED3.params[i] < arMin[i]) or
+         (F4OP_V50_VCED_Params.ACED3.params[i] > arMax[i]) then
+      begin
+        Result := False;
+        if Assigned(slReport) then
+          slReport.Add('Parameter ' + V50_ACED3_NAMES[i, 0] + ' has value ' +
+            IntToStr(F4OP_V50_VCED_Params.ACED3.params[i]) + '. Allowed range is [' +
+            IntToStr(arMin[i]) + ',' + IntToStr(arMax[i]) + ']');
+      end;
   end;
 end;
 
@@ -1674,14 +1649,16 @@ end;
 
 procedure T4OPVoiceContainer.Normalize;
 var
-  arMin: array of byte;
-  arMax: array of byte;
+  arMin, arMax: array of byte;
   i: integer;
 begin
-  SetLength(arMin, 93);
-  SetLength(arMax, 93);
-  GetDefinedValues(V50VCED, fMin, arMin);
-  GetDefinedValues(V50VCED, fMax, arMax);
+  if FModel <> ymV50 then
+    raise EInvalidOpException.Create('V50 normalization cannot be applied to ' + ModelName(FModel));
+
+  SetLength(arMin, 93); SetLength(arMax, 93);
+  if not GetDefinedValues(V50VCED, fMin, arMin) or
+     not GetDefinedValues(V50VCED, fMax, arMax) then
+    raise Exception.Create('V50 VCED range table unavailable');
   for i := 0 to 92 do
   begin
     if F4OP_V50_VCED_Params.VCED.params[i] < arMin[i] then
@@ -1690,67 +1667,54 @@ begin
       F4OP_V50_VCED_Params.VCED.params[i] := arMax[i];
   end;
 
-  SetLength(arMin, 23);
-  SetLength(arMax, 23);
-  GetDefinedValues(V50ACED, fMin, arMin);
-  GetDefinedValues(V50ACED, fMax, arMax);
-  for i := 0 to 22 do
+  if FHasACED then
   begin
-    if F4OP_V50_VCED_Params.ACED.params[i] < arMin[i] then
-      F4OP_V50_VCED_Params.ACED.params[i] := arMin[i];
-    if F4OP_V50_VCED_Params.ACED.params[i] > arMax[i] then
-      F4OP_V50_VCED_Params.ACED.params[i] := arMax[i];
+    SetLength(arMin, 23); SetLength(arMax, 23);
+    if not GetDefinedValues(V50ACED, fMin, arMin) or
+       not GetDefinedValues(V50ACED, fMax, arMax) then
+      raise Exception.Create('V50 ACED range table unavailable');
+    for i := 0 to 22 do
+    begin
+      if F4OP_V50_VCED_Params.ACED.params[i] < arMin[i] then
+        F4OP_V50_VCED_Params.ACED.params[i] := arMin[i];
+      if F4OP_V50_VCED_Params.ACED.params[i] > arMax[i] then
+        F4OP_V50_VCED_Params.ACED.params[i] := arMax[i];
+    end;
   end;
 
-  SetLength(arMin, 10);
-  SetLength(arMax, 10);
-  GetDefinedValues(V50ACED2, fMin, arMin);
-  GetDefinedValues(V50ACED2, fMax, arMax);
-  for i := 0 to 9 do
+  if FHasACED2 then
   begin
-    if F4OP_V50_VCED_Params.ACED2.params[i] < arMin[i] then
-      F4OP_V50_VCED_Params.ACED2.params[i] := arMin[i];
-    if F4OP_V50_VCED_Params.ACED2.params[i] > arMax[i] then
-      F4OP_V50_VCED_Params.ACED2.params[i] := arMax[i];
+    SetLength(arMin, 10); SetLength(arMax, 10);
+    if not GetDefinedValues(V50ACED2, fMin, arMin) or
+       not GetDefinedValues(V50ACED2, fMax, arMax) then
+      raise Exception.Create('V50 ACED2 range table unavailable');
+    for i := 0 to 9 do
+    begin
+      if F4OP_V50_VCED_Params.ACED2.params[i] < arMin[i] then
+        F4OP_V50_VCED_Params.ACED2.params[i] := arMin[i];
+      if F4OP_V50_VCED_Params.ACED2.params[i] > arMax[i] then
+        F4OP_V50_VCED_Params.ACED2.params[i] := arMax[i];
+    end;
   end;
 
-  SetLength(arMin, 20);
-  SetLength(arMax, 20);
-  GetDefinedValues(V50ACED3, fMin, arMin);
-  GetDefinedValues(V50ACED3, fMax, arMax);
-  for i := 0 to 19 do
+  if FHasACED3 then
   begin
-    if F4OP_V50_VCED_Params.ACED3.params[i] < arMin[i] then
-      F4OP_V50_VCED_Params.ACED3.params[i] := arMin[i];
-    if F4OP_V50_VCED_Params.ACED3.params[i] > arMax[i] then
-      F4OP_V50_VCED_Params.ACED3.params[i] := arMax[i];
+    SetLength(arMin, 20); SetLength(arMax, 20);
+    if not GetDefinedValues(V50ACED3, fMin, arMin) or
+       not GetDefinedValues(V50ACED3, fMax, arMax) then
+      raise Exception.Create('V50 ACED3 range table unavailable');
+    for i := 0 to 19 do
+    begin
+      if F4OP_V50_VCED_Params.ACED3.params[i] < arMin[i] then
+        F4OP_V50_VCED_Params.ACED3.params[i] := arMin[i];
+      if F4OP_V50_VCED_Params.ACED3.params[i] > arMax[i] then
+        F4OP_V50_VCED_Params.ACED3.params[i] := arMax[i];
+    end;
   end;
 
-  SetLength(arMin, 2);
-  SetLength(arMax, 2);
-  GetDefinedValues(DS55, fMin, arMin);
-  GetDefinedValues(DS55, fMax, arMax);
-  for i := 0 to 1 do
-  begin
-    if F4OP_V50_VCED_Params.DELAY.params[i] < arMin[i] then
-      F4OP_V50_VCED_Params.DELAY.params[i] := arMin[i];
-    if F4OP_V50_VCED_Params.DELAY.params[i] > arMax[i] then
-      F4OP_V50_VCED_Params.DELAY.params[i] := arMax[i];
-  end;
-
-  SetLength(arMin, 3);
-  SetLength(arMax, 3);
-  GetDefinedValues(YS, fMin, arMin);
-  GetDefinedValues(YS, fMax, arMax);
-  for i := 0 to 2 do
-  begin
-    if F4OP_V50_VCED_Params.EFEDS.params[i] < arMin[i] then
-      F4OP_V50_VCED_Params.EFEDS.params[i] := arMin[i];
-    if F4OP_V50_VCED_Params.EFEDS.params[i] > arMax[i] then
-      F4OP_V50_VCED_Params.EFEDS.params[i] := arMax[i];
-  end;
-
+  // DELAY and EFEDS are not V50 voice extension sections; leave them alone.
   F4OP_V50_VMEM_Params := VCEDtoVMEM(F4OP_V50_VCED_Params);
 end;
+
 
 end.
