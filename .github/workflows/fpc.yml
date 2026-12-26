@@ -101,6 +101,9 @@ jobs:
           grep -q 'BankRecords=5697' work/sqlb-dx7-report.txt
           test "$(find work/sqlb-dx7/banks -name bank_record.form | wc -l)" -eq 5697
           test "$(find work/sqlb-dx7/banks -name 'body_*.bin' | wc -l)" -gt 0
+          test "$(find work/sqlb-dx7/banks -path '*/frames/*.bin' | wc -l)" -eq 110
+          grep -q 'BODY_FRAME_TRAILING size=164 trailing=1 count=106' work/sqlb-dx7-report.txt
+          grep -q 'BODY_FRAME_TRAILING size=163 trailing=0 count=4' work/sqlb-dx7-report.txt
           grep -E '^(Body|BODY_SIZE|BODY_FIRST_BYTE|BODY_LAST_BYTE|BODY_POSITION|BODY_FRAME_BOUNDARY|BODY_FRAME_TRAILING|BODY_FRAME_CANDIDATE|BODY_DUPLICATE|BODY_PREFIX|BODY_SUFFIX|BodiesWith|CompleteSysEx|SevenBitComplete|IncompleteF0)' work/sqlb-dx7-report.txt
       - name: Publish SQLB forensic inventory report
         uses: actions/upload-artifact@v4
