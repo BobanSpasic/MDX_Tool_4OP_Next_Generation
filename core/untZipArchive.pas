@@ -35,7 +35,7 @@ begin
       Part := Copy(S, 1, P - 1);
       Delete(S, 1, P);
     end;
-    if (Part = '..') or (Part = '.') then Exit;
+    if (Part = '..') or (Part = '.') or (Part = '') then Exit;
   end;
   Result := True;
 end;
