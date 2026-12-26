@@ -45,5 +45,7 @@ Use at least one untouched container from each available old and new MidiQuest g
 
 * Yamaha 4OP voice records: packed record sizes, VMEM byte-for-byte round-trip, model-specific extension emission and extension checksums.
 * Yamaha 4OP banks: exact 4096-byte boundary, non-7-bit payload rejection, channel encoding, bulk SysEx checksum and reload.
+* Yamaha repair: checksum-only correction, unchanged surrounding bytes, post-repair validation and refusal of malformed frames.
+* V50 normalization: range clamping, no modification of the non-transmitted operator-switch byte, and explicit preservation of DELAY/EFEDS data.
 * SHA-256: standard empty-string and `abc` test vectors, plus stream-position preservation.
 * Standard MIDI Files: format/header parsing, embedded SysEx extraction, wrapper-offset detection and malformed track-size rejection.
