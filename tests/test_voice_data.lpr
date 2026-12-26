@@ -2,7 +2,7 @@ program test_voice_data;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, unt4OPVoice, untSafeFileUtils, untSysExScanner,
+uses Classes, SysUtils, unt4OPVoice, untYamaha4OPProfiles, untSafeFileUtils, untSysExScanner,
   untYamaha4OPSysEx;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
