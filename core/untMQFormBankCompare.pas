@@ -130,7 +130,11 @@ begin
       end;
       if Count < 2 then
       begin
+        { Keep singleton size groups visible: a lone payload of a different
+          length is still important corpus evidence. }
         Seen[I] := True;
+        ADest.Add(Format('GROUP id="%s" size=%d files=1 invariant_positions=%d variable_positions=0',
+          [Items[I].ID, Length(Items[I].Data), Length(Items[I].Data)]));
         Continue;
       end;
       InvariantCount := 0;
