@@ -83,6 +83,7 @@ var
   Input: TFileStream;
   Chunks: TContainerChunks;
   I: Integer;
+  ContainerType: AnsiString;
   L: TStringList;
 begin
   Input := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
@@ -94,11 +95,16 @@ begin
     L.Add('FileSize=' + IntToStr(Input.Size));
     L.Add('ChunkCount=' + IntToStr(Length(Chunks)));
     for I := 0 to High(Chunks) do
-      L.Add(Format('CHUNK index=%d id="%s" offset=%d data_offset=%d data_size=%d parent=%d depth=%d container=%s endian=%s warning="%s"',
-        [I, String(Chunks[I].ID), Chunks[I].Offset, Chunks[I].DataOffset,
-         Chunks[I].DataSize, Chunks[I].ParentIndex, Chunks[I].Depth,
-         BoolToStr(Chunks[I].IsContainer, True),
+    begin
+      ContainerType := '';
+      if Chunks[I].IsContainer and (Chunks[I].DataSize >= 4) then
+        if ReadFourCC(Input, Chunks[I].DataOffset, ContainerType) then ;
+      L.Add(Format('CHUNK index=%d id="%s" type="%s" offset=%d data_offset=%d data_size=%d parent=%d depth=%d container=%s endian=%s warning="%s"',
+        [I, String(Chunks[I].ID), String(ContainerType), Chunks[I].Offset,
+         Chunks[I].DataOffset, Chunks[I].DataSize, Chunks[I].ParentIndex,
+         Chunks[I].Depth, BoolToStr(Chunks[I].IsContainer, True),
          IfThen(Chunks[I].BigEndianSize, 'BE', 'LE'), Chunks[I].Warning]));
+    end;
     WriteLn(L.Text);
   finally
     L.Free;
