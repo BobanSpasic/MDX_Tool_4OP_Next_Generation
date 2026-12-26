@@ -80,7 +80,8 @@ MidiQuest_Extractor --sqz-list <module.sqz>
 MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>
 MidiQuest_Extractor --mq-inspect <driver-resource-file>
 MidiQuest_Extractor --mq-ini-inspect <instrument.ini>
-MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>\nMidiQuest_Extractor --form-bank-extract <input-file> <output-directory>
+MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>
+MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>
 MidiQuest_Extractor --chunk-list <input-file>
 ```
 
