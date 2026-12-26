@@ -2,7 +2,7 @@ program MDX4OP_CLI;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untSysExScanner;
+uses Classes, SysUtils, untSysExScanner, untSafeFileUtils;
 
 procedure Help;
 begin
@@ -12,10 +12,12 @@ begin
   WriteLn('  MDX4OP_CLI --help');
   WriteLn('  MDX4OP_CLI --info <file>');
   WriteLn('  MDX4OP_CLI --scan-sysex <file>');
+  WriteLn('  MDX4OP_CLI --batch <directory>');
   WriteLn;
   WriteLn('Options:');
   WriteLn('  --info           Inspect a file and list embedded SysEx frames.');
   WriteLn('  --scan-sysex     Alias for --info (explicitly names the scan).');
+  WriteLn('  --batch          Scan .syx, .mid and .midi files recursively.');
   WriteLn('  --help, -h       Show this help.');
   WriteLn;
   WriteLn('All commands are read-only. Yamaha-specific VCED/VMEM validation,');
@@ -52,6 +54,9 @@ begin
 end;
 
 procedure Run;
+var
+  Files: TStringList;
+  I: Integer;
 begin
   if ParamCount = 0 then begin Help; Halt(2); end;
   if (ParamStr(1) = '--help') or (ParamStr(1) = '-h') then
@@ -63,6 +68,29 @@ begin
      (ParamCount = 2) then
   begin
     AnalyzeFile(ParamStr(2));
+    Exit;
+  end;
+  if (ParamStr(1) = '--batch') and (ParamCount = 2) then
+  begin
+    if not DirectoryExists(ParamStr(2)) then
+      raise Exception.Create('Directory not found: ' + ParamStr(2));
+    Files := TStringList.Create;
+    try
+      FindFilesRecursive(ParamStr(2), '*.syx', Files);
+      FindFilesRecursive(ParamStr(2), '*.SYX', Files);
+      FindFilesRecursive(ParamStr(2), '*.mid', Files);
+      FindFilesRecursive(ParamStr(2), '*.MID', Files);
+      FindFilesRecursive(ParamStr(2), '*.midi', Files);
+      FindFilesRecursive(ParamStr(2), '*.MIDI', Files);
+      WriteLn('Files found: ', Files.Count);
+      for I := 0 to Files.Count - 1 do
+      begin
+        WriteLn;
+        AnalyzeFile(Files[I]);
+      end;
+    finally
+      Files.Free;
+    end;
     Exit;
   end;
   Help;
