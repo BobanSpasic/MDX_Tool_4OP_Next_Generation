@@ -3,114 +3,178 @@
   See the file COPYING.modifiedLGPL.txt, included in this distribution,
   for details about the license.
  *****************************************************************************
-
  Author: Boban Spasic
-
- Unit description:
- Class implementing 4OP Voice Bank Data and related functions for 32 Voices.
+ Ported into MDX_Tool_4OP_Next_Generation. Original project source:
+ https://github.com/BobanSpasic/MDX_Tool_4OP
 }
 
 unit unt4OPBank;
 
 {$mode ObjFPC}{$H+}
 
-
 interface
 
-uses
-  Classes, SysUtils, TypInfo, unt4OPVoice;
+uses Classes, SysUtils, unt4OPVoice;
 
 type
-  T4OP_VMEM_BankDump = array [1..32] of T4OP_V50_VMEM_Params;
+  T4OP_VMEM_BankDump = array[1..32] of T4OP_V50_VMEM_Params;
 
-type
   T4OPBankContainer = class(TPersistent)
   private
-    F4OPBankParams: array [1..32] of T4OPVoiceContainer;
+    F4OPBankParams: array[1..32] of T4OPVoiceContainer;
   public
     constructor Create;
     destructor Destroy; override;
-    function GetVoice(aVoiceNr: integer; var F4OPVoice: T4OPVoiceContainer): boolean;
-    function SetVoice(aVoiceNr: integer; var F4OPVoice: T4OPVoiceContainer): boolean;
-    procedure LoadBankFromStream(var aStream: TMemoryStream; Position: integer);\n    function TryLoadBankFromStream(AStream: TStream; APosition: Int64): Boolean;
-    function GetVoiceName(aVoiceNr: integer): string;
-    function SaveBankToSysExFile(aFile: string): boolean;
-    function GetChecksum: integer;
+    function GetVoice(AVoiceNr: Integer; var AVoice: T4OPVoiceContainer): Boolean;
+    function SetVoice(AVoiceNr: Integer; var AVoice: T4OPVoiceContainer): Boolean;
+    function TryLoadBankFromStream(AStream: TStream; APosition: Int64): Boolean;
+    procedure LoadBankFromStream(var AStream: TMemoryStream; APosition: Integer);
+    function GetVoiceName(AVoiceNr: Integer): string;
+    function SaveBankToSysExFile(const AFileName: string): Boolean;
+    function GetChecksum: Integer;
     procedure InitBank;
-    procedure SysExBankToStream(aCh: integer; var aStream: TMemoryStream);
+    procedure SysExBankToStream(AChannel: Integer; var AStream: TMemoryStream);
   end;
 
 implementation
 
 constructor T4OPBankContainer.Create;
 var
-  i: integer;
+  I: Integer;
 begin
-  inherited;
-  for i := 1 to 32 do
+  inherited Create;
+  for I := 1 to 32 do
   begin
-    F4OPBankParams[i] := T4OPVoiceContainer.Create;
-    F4OPBankParams[i].InitVoice;
+    F4OPBankParams[I] := T4OPVoiceContainer.Create;
+    F4OPBankParams[I].InitVoice;
   end;
 end;
 
 destructor T4OPBankContainer.Destroy;
 var
-  i: integer;
+  I: Integer;
 begin
-  for i := 32 downto 1 do
-    if Assigned(F4OPBankParams[i]) then
-      F4OPBankParams[i].Destroy;
-  inherited;
+  for I := 32 downto 1 do
+    FreeAndNil(F4OPBankParams[I]);
+  inherited Destroy;
 end;
 
-function T4OPBankContainer.GetVoice(aVoiceNr: integer;
-  var F4OPVoice: T4OPVoiceContainer): boolean;
+function T4OPBankContainer.GetVoice(AVoiceNr: Integer;
+  var AVoice: T4OPVoiceContainer): Boolean;
 begin
-  if (aVoiceNr > 0) and (aVoiceNr < 33) then
-  begin
-    if Assigned(F4OPVoice) and Assigned(F4OPBankParams[aVoiceNr]) then
-    begin
-      F4OPVoice.Set_VMEM_Params(F4OPBankParams[aVoiceNr].Get_VMEM_Params);
-      Result := True;
-    end
-    else
-      Result := False;
-  end
-  else
-    Result := False;
+  Result := False;
+  if (AVoiceNr < 1) or (AVoiceNr > 32) or not Assigned(AVoice) then Exit;
+  AVoice.Set_VMEM_Params(F4OPBankParams[AVoiceNr].Get_VMEM_Params);
+  Result := True;
 end;
 
-function T4OPBankContainer.SetVoice(aVoiceNr: integer;
-  var F4OPVoice: T4OPVoiceContainer): boolean;
+function T4OPBankContainer.SetVoice(AVoiceNr: Integer;
+  var AVoice: T4OPVoiceContainer): Boolean;
 begin
-  if (aVoiceNr > 0) and (aVoiceNr < 33) then
-  begin
-    F4OPBankParams[aVoiceNr].Set_VMEM_Params(F4OPVoice.Get_VMEM_Params);
-    Result := True;
-  end
-  else
-    Result := False;
+  Result := False;
+  if (AVoiceNr < 1) or (AVoiceNr > 32) or not Assigned(AVoice) then Exit;
+  F4OPBankParams[AVoiceNr].Set_VMEM_Params(AVoice.Get_VMEM_Params);
+  Result := True;
 end;
 
 function T4OPBankContainer.TryLoadBankFromStream(AStream: TStream;
   APosition: Int64): Boolean;
 var
-  J: Integer;
+  TempVoices: array[1..32] of T4OPVoiceContainer;
+  I: Integer;
 begin
   Result := False;
   if not Assigned(AStream) then Exit;
   if (APosition < 0) or (APosition > AStream.Size - 4096) then Exit;
-  for J := 1 to 32 do
-    if not F4OPBankParams[J].Load_VMEM_FromStream(AStream,
-      APosition + (J - 1) * 128) then Exit;
-  Result := True;
+
+  for I := 1 to 32 do TempVoices[I] := nil;
+  try
+    for I := 1 to 32 do
+    begin
+      TempVoices[I] := T4OPVoiceContainer.Create;
+      TempVoices[I].InitVoice;
+      if not TempVoices[I].Load_VMEM_FromStream(AStream,
+        APosition + Int64(I - 1) * 128) then Exit;
+    end;
+    for I := 1 to 32 do
+      F4OPBankParams[I].Set_VMEM_Params(TempVoices[I].Get_VMEM_Params);
+    Result := True;
+  finally
+    for I := 1 to 32 do
+      FreeAndNil(TempVoices[I]);
+  end;
 end;
 
-procedure T4OPBankContainer.LoadBankFromStream(var aStream: TMemoryStream;
-  Position: integer);
+procedure T4OPBankContainer.LoadBankFromStream(var AStream: TMemoryStream;
+  APosition: Integer);
 begin
-  if not TryLoadBankFromStream(aStream, Position) then
+  if not TryLoadBankFromStream(AStream, APosition) then
     raise EReadError.Create('Unable to load complete 4096-byte 4OP VMEM bank');
 end;
 
+function T4OPBankContainer.GetVoiceName(AVoiceNr: Integer): string;
+begin
+  if (AVoiceNr >= 1) and (AVoiceNr <= 32) then
+    Result := F4OPBankParams[AVoiceNr].GetVoiceName
+  else
+    Result := '';
+end;
+
+function T4OPBankContainer.SaveBankToSysExFile(const AFileName: string): Boolean;
+var
+  S: TMemoryStream;
+begin
+  Result := False;
+  S := TMemoryStream.Create;
+  try
+    SysExBankToStream(1, S);
+    S.SaveToFile(AFileName);
+    Result := True;
+  finally
+    S.Free;
+  end;
+end;
+
+function T4OPBankContainer.GetChecksum: Integer;
+var
+  I: Integer;
+  Sum: QWord;
+begin
+  Sum := 0;
+  for I := 1 to 32 do
+    Inc(Sum, QWord(F4OPBankParams[I].GetChecksumPart));
+  Result := (128 - (Sum and $7F)) and $7F;
+end;
+
+procedure T4OPBankContainer.InitBank;
+var
+  I: Integer;
+begin
+  for I := 1 to 32 do F4OPBankParams[I].InitVoice;
+end;
+
+procedure T4OPBankContainer.SysExBankToStream(AChannel: Integer;
+  var AStream: TMemoryStream);
+var
+  I: Integer;
+begin
+  if (AChannel < 1) or (AChannel > 16) then
+    raise ERangeError.Create('MIDI channel must be between 1 and 16');
+  if not Assigned(AStream) then
+    raise EArgumentNilException.Create('Output stream is nil');
+
+  AStream.Clear;
+  AStream.WriteByte($F0);
+  AStream.WriteByte($43);
+  AStream.WriteByte(AChannel - 1);
+  AStream.WriteByte($04);
+  AStream.WriteByte($20);
+  AStream.WriteByte($00);
+  for I := 1 to 32 do
+    if not F4OPBankParams[I].Save_VMEM_ToStream(AStream) then
+      raise EWriteError.CreateFmt('Unable to serialize voice %d', [I]);
+  AStream.WriteByte(GetChecksum);
+  AStream.WriteByte($F7);
+end;
+
+end.
