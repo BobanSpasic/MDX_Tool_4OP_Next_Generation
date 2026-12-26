@@ -78,7 +78,7 @@ MidiQuest_Extractor --zip-list <archive.zip>
 MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>
 MidiQuest_Extractor --sqz-list <module.sqz>
 MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>
-MidiQuest_Extractor --mq-inspect <driver-resource-file>
+MidiQuest_Extractor --mq-inspect <driver-resource-file>\nMidiQuest_Extractor --mq-ini-inspect <instrument.ini>
 ```
 
 SQZ module inspection is separate from native MidiQuest patch/library parsing. The four supplied MidiQuest 12.2 modules have a verified `SQZ ` header, a little-endian member count, and length-prefixed names plus gzip-compressed member payloads. `--sqz-list` reports those members; `--sqz-extract` decompresses them and rejects unsafe paths and duplicate names. The parser validates member boundaries and requires the declared member sequence to consume the entire file. This is a sample-verified SQZ layout, not a claim that every historical SQZ revision is identical. `--mq-inspect` inspects the sample-verified `MQTMGLBL` resource header/record directory and `FORM SYSX` SysXMap descriptor records, `FORM SQD3` string/layout resources, and `FORM SYN9` instrument-channel resources. It reports unparsed tails and opaque payloads rather than interpreting undocumented fields.
