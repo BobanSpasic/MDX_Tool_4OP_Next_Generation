@@ -422,7 +422,7 @@ The generic comparator is now implemented as `untMQFormBankCompare.pas` and expo
 MidiQuest_Extractor --form-bank-compare <extracted-payload-directory>
 ```
 
-It recursively discovers `*.payload.bin` files, derives the child chunk ID from the extracted filename, and reports groups by exact child ID and payload length. For repeated groups it reports byte positions invariant across the cohort, variable positions with their observed byte values, and every exact duplicate pair after direct byte comparison. Singleton ID/length cohorts are also emitted; this is important because a single payload with a different length is still useful corpus evidence. It does not merge different lengths or assign field meanings. Files over the configured 16 MiB per-payload safety limit and unreadable files are listed as skipped rather than loaded.
+It recursively discovers `*.payload.bin` files, derives the child chunk ID from the extracted filename, and reports groups by exact child ID and payload length. For every group it lists the source payload members. Repeated groups additionally report byte positions invariant across the cohort, variable positions with their observed byte values, and every exact duplicate pair after direct byte comparison. Singleton ID/length cohorts are also emitted; this is important because a single payload with a different length is still useful corpus evidence. It does not merge different lengths or assign field meanings. Files over the configured 16 MiB per-payload safety limit and unreadable files are listed as skipped rather than loaded.
 
 The first run against the 20 supplied MidiQuest 6 samples covered all 179 extracted payload sidecars. Selected group counts from the corpus are:
 
