@@ -126,7 +126,7 @@ begin
 
     S.Clear;
     PutID(S, 'FORM');
-    PutBE32(S, 16);
+    PutBE32(S, 28);
     PutID(S, 'SYN9');
     PutID(S, 'CHNL');
     PutBE32(S, 4);
@@ -134,10 +134,22 @@ begin
     S.WriteByte($0D);
     S.WriteByte($0B);
     S.WriteByte($0B);
+    PutID(S, 'SHDR');
+    PutBE32(S, 4);
+    S.WriteByte(0);
+    S.WriteByte(1);
+    S.WriteByte(2);
+    S.WriteByte(3);
     S.Position := 0;
     InspectMQDriverFile(S, L);
     Check(Pos('Format=SYN9Channel', L.Text) > 0, 'SYN9 channel resource detected');
     Check(Pos('ID="CHNL"', L.Text) > 0, 'SYN9 CHNL record detected');
+    Check(Pos('OPAQUE_CHUNK ID="SHDR"', L.Text) > 0,
+      'SYN9 SHDR remains explicitly opaque');
+    Check(Pos('distinct_byte_values=4 entropy_bits_per_byte=2.0000', L.Text) > 0,
+      'SYN9 opaque payload statistics calculated');
+    Check(Pos('OpaquePrefixHex=00 01 02 03', L.Text) > 0,
+      'SYN9 opaque payload prefix exposed');
 
     WriteLn('All MQ driver format tests passed.');
   finally
