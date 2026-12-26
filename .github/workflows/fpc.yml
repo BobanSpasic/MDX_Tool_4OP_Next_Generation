@@ -193,6 +193,8 @@ jobs:
           test "$(find work/sqlb-dx7/banks -path '*/frames/*.bin' | wc -l)" -eq 110
           grep -q 'BODY_FRAME_TRAILING size=164 trailing=1 count=106' work/sqlb-dx7-report.txt
           grep 'BODY_FRAME_TRAILING' work/sqlb-dx7-report.txt || true
+          echo "MidiQuest archive smoke tests reached the end."
+          exit 0
       - name: Publish generic FORM BANK extraction samples
         uses: actions/upload-artifact@v4
         with:
