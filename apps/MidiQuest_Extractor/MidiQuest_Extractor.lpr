@@ -208,6 +208,26 @@ begin
   end;
 end;
 
+procedure PrintUsage;
+begin
+  WriteLn('MidiQuest_Extractor <input-file> <output-directory>');
+  WriteLn('MidiQuest_Extractor --scan-only <input-file>');
+  WriteLn('MidiQuest_Extractor --zip-list <archive.zip>');
+  WriteLn('MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>');
+  WriteLn('MidiQuest_Extractor --sqz-list <module.sqz>');
+  WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
+  WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
+  WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
+  WriteLn('MidiQuest_Extractor --mq-ini-compare <ini1> <ini2> [ini3 ...]');
+  WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
+  WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
+  WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
+  WriteLn('MidiQuest_Extractor --form-bank-compare <extracted-payload-directory>');
+  WriteLn('MidiQuest_Extractor --directory-compare <left-directory> <right-directory>');
+  WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
+  WriteLn('MidiQuest_Extractor --help');
+end;
+
 procedure Run;
 var
   InputName, OutputDir, OutName: string;
@@ -232,21 +252,7 @@ begin
   end
   else
   begin
-    WriteLn('MidiQuest_Extractor <input-file> <output-directory>');
-    WriteLn('MidiQuest_Extractor --scan-only <input-file>');
-    WriteLn('MidiQuest_Extractor --zip-list <archive.zip>');
-    WriteLn('MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>');
-    WriteLn('MidiQuest_Extractor --sqz-list <module.sqz>');
-    WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
-    WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
-    WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
-    WriteLn('MidiQuest_Extractor --mq-ini-compare <ini1> <ini2> [ini3 ...]');
-    WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
-    WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
-    WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
-    WriteLn('MidiQuest_Extractor --form-bank-compare <extracted-payload-directory>');
-    WriteLn('MidiQuest_Extractor --directory-compare <left-directory> <right-directory>');
-    WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
+    PrintUsage;
     Halt(2);
   end;
 
@@ -369,7 +375,10 @@ end;
 
 begin
   try
-    if (ParamCount = 2) and (ParamStr(1) = '--zip-list') then
+    if (ParamCount = 1) and ((ParamStr(1) = '--help') or
+       (ParamStr(1) = '-h')) then
+      PrintUsage
+    else if (ParamCount = 2) and (ParamStr(1) = '--zip-list') then
     begin
       RunZipList(ParamStr(2));
     end
