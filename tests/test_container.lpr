@@ -25,6 +25,7 @@ end;
 var
   S: TMemoryStream;
   C: TContainerChunks;
+  Wrap: array[0..3] of AnsiChar = ('W', 'R', 'A', 'P');
 begin
   S := TMemoryStream.Create;
   try
@@ -45,7 +46,7 @@ begin
     Check(C[1].ParentIndex = 0, 'body parent relationship');
 
     S.Clear;
-    S.WriteBuffer('WRAP', 4);
+    S.WriteBuffer(Wrap, SizeOf(Wrap));
     PutID(S, 'FORM');
     PutBE32(S, 16);
     PutID(S, 'TEST');
