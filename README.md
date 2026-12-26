@@ -67,7 +67,7 @@ MDX4OP_CLI --repair-checksums <input-file> <output-file>
 MDX4OP_CLI --validate-v50 <file>
 \`\`\`
 
-The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice listing, model-aware bank splitting/joining, and SHA-256 voice fingerprints are now available. V50 parameter validation and normalization are explicitly opt-in; normalization refuses unknown/non-V50 extensions, never overwrites the input, and leaves DELAY/EFEDS data outside the V50 profile. Checksum repair only changes checksum bytes on otherwise well-formed frames and refuses malformed data. Safe repair, normalization, file renaming and advanced MidiQuest legacy recovery remain to be migrated. See [CLI migration notes](docs/CLI_MIGRATION.md).
+The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice listing, model-aware bank splitting/joining, and SHA-256 voice fingerprints are now available. V50 parameter validation and normalization are explicitly opt-in; normalization refuses unknown/non-V50 extensions, never overwrites the input, and leaves DELAY/EFEDS data outside the V50 profile. Checksum repair only changes checksum bytes on otherwise well-formed frames and refuses malformed data. Broader heuristic repair, non-V50 normalization profiles, file renaming and advanced MidiQuest native-container recovery remain to be migrated. See [CLI migration notes](docs/CLI_MIGRATION.md).
 
 ## MidiQuest extractor usage
 
@@ -80,7 +80,8 @@ The output directory contains:
 * `manifest.txt` — container/chunk offsets, sizes, signatures, source SHA-256 and extraction notes.
 * `raw/original_container.bin` — byte-for-byte source copy, so unknown structures are never lost.
 * `chunks/` — raw payloads of recognized chunks, retained for forensic inspection.
-* `sysex/` — embedded standard SysEx messages, named by source offset.
+* `sysex/` — raw embedded SysEx frames, named by source offset.
+* `midi_sysex/` — SysEx events recovered from Standard MIDI File tracks.
 
 ## Roadmap
 
