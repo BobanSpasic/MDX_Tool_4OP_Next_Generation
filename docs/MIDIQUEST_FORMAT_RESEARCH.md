@@ -92,3 +92,39 @@ The following original archives are committed at the repository root. Their byte
 The extractor now has separate `--zip-list` and `--zip-extract` commands backed by Free Pascal FCL's `Zipper` unit. The list operation reports member names, sizes, compression methods and CRC-32 values. Extraction rejects absolute/traversal paths and symbolic links before writing members beneath the selected output directory.
 
 This layer only removes the outer ZIP wrapper. It does not claim to decode MidiQuest native formats or the internal `.SQZ` module representation. After extraction, each member can be passed to the normal forensic scanner. The next reverse-engineering step is to compare the resulting raw member signatures, chunk trees and SysEx candidates across MidiQuest generations.
+
+
+## Direct inspection of the supplied MidiQuest 6 and 12.2 payloads
+
+The outer ZIPs have now been expanded in CI and their member bytes inspected. This is the first point at which the internal file layouts have been verified against the user's samples.
+
+### MidiQuest 6 native objects
+
+The supplied `.VBK`, `.VCE`, `.SQG` and `.SQL` files use bounded IFF-style `FORM` / `LIST` structures with big-endian chunk sizes:
+
+* `.VBK` and `.VCE` samples have a top-level `FORM BANK`, followed by `SHDR`, `COMM`, `FIND`, `FILE`, `TRAN`, `RECV`, optional `AUDI`, `XTRA` and `BODY` chunks.
+* `.SQG` samples use a top-level `LIST` whose list type is four spaces, containing a `FORM BANK`. The bank metadata and body chunks are nested in that form.
+* `.SQL` libraries use a top-level `LIST SQLB`, beginning with a `PROP` record and then many `FORM BANK` records. The supplied `DX7.SQL` contains 5,697 bank-form records after its initial properties record. This is a much larger library structure, not a single bank.
+* The supplied records demonstrate that some odd-length legacy records are not followed by the optional IFF pad byte. The generic chunk walker now checks which next boundary yields a valid bounded chunk header, and a regression test covers an unpadded odd-length sibling sequence.
+
+These observations establish a concrete, sample-backed structure for the MidiQuest 6 files in this archive. They do not yet establish that every MidiQuest 6 driver or object subtype uses identical chunk contents.
+
+### MidiQuest 12.2 SQZ module packages
+
+All four supplied modules (`Yamaha DX100.sqz`, `Yamaha DX11.sqz`, `Yamaha TX81Z.sqz`, `Yamaha V50.sqz`) have the same verified outer record layout:
+
+1. Four-byte signature `SQZ `.
+2. 32-bit little-endian member count (183 in all four samples).
+3. For each member: one-byte filename length, that many filename bytes, a 32-bit little-endian compressed-payload length, then exactly that many bytes of gzip data.
+4. No trailing bytes after the declared members.
+
+Every one of the 183 gzip payloads in each of the four samples decompressed successfully. The members include an instrument-specific INI file, model images, help text, SysEx maps, and instrument data files. The four packages share most of their members and differ in their instrument-specific INI content. Several embedded files are themselves IFF-style `FORM` records; others have signatures such as `MQTMGLBL` or `SQD3`, and some are resources/images.
+
+The extractor now exposes `--sqz-list` and `--sqz-extract`. The decoder validates the declared count and compressed byte boundaries, checks member paths and duplicate names, and delegates gzip decoding to FCL's `TGZFileStream`. It does not interpret the extracted instrument driver files yet.
+
+### Remaining format work
+
+* Add deeper record parsers for the `SHDR`, `TRAN`, `RECV`, `AUDI` and `XTRA` metadata fields, using multiple samples before assigning semantic names to unknown offsets.
+* Extend `SQLB` library traversal and extract all `BODY` payloads as individual SysEx candidates while preserving their record metadata.
+* Inventory and classify the 183 members of each SQZ package, then inspect the `MQTMGLBL`, `SQD3`, SysXMap and help/resource formats separately.
+* Do not assume that all `BODY` records are Yamaha 4OP data. The sample archive includes DX7/TX7 six-operator content as well as TX-family-labelled sets; instrument identity must come from the record metadata and actual payload.
