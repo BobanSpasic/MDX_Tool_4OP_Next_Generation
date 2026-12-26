@@ -111,10 +111,32 @@ jobs:
           done < <(find work/midiquest6 -type f \( -iname '*.VBK' -o -iname '*.VCE' -o -iname '*.SQG' \) | sort)
           test "$index" -gt 0
           echo "Standalone/legacy native bank-like samples scanned: $index"
+          mkdir -p work/sqg-chunk-inventory
+          sqg_index=0
+          while IFS= read -r sample; do
+            sample_id="$(printf '%04d' "$sqg_index")"
+            ./bin/MidiQuest_Extractor --chunk-list "$sample" > "work/sqg-chunk-inventory/sample_$sample_id.txt"
+            {
+              echo "SOURCE=$sample"
+              grep -E '^(FileSize|ChunkCount)=' "work/sqg-chunk-inventory/sample_$sample_id.txt"
+              grep -c 'id="LIST"' "work/sqg-chunk-inventory/sample_$sample_id.txt" | awk '{print "LISTChunkCount="$1}'
+              grep -c 'id="FORM"' "work/sqg-chunk-inventory/sample_$sample_id.txt" | awk '{print "FORMChunkCount="$1}'
+              grep -c 'id="BANK"' "work/sqg-chunk-inventory/sample_$sample_id.txt" | awk '{print "BANKChunkCount="$1}'
+            } >> work/sqg-chunk-inventory/index.txt
+            sqg_index=$((sqg_index + 1))
+          done < <(find work/midiquest6 -type f -iname '*.SQG' | sort)
+          echo "SQG files inventoried: $sqg_index"
           test "$(find work/sqlb-dx7/banks -path '*/frames/*.bin' | wc -l)" -eq 110
           grep -q 'BODY_FRAME_TRAILING size=164 trailing=1 count=106' work/sqlb-dx7-report.txt
           grep -q 'BODY_FRAME_TRAILING size=163 trailing=0 count=4' work/sqlb-dx7-report.txt
           grep -E '^(Body|BODY_SIZE|BODY_FIRST_BYTE|BODY_LAST_BYTE|BODY_POSITION|BODY_FRAME_BOUNDARY|BODY_FRAME_TRAILING|BODY_FRAME_CANDIDATE|BODY_DUPLICATE|BODY_PREFIX|BODY_SUFFIX|BodiesWith|CompleteSysEx|SevenBitComplete|IncompleteF0)' work/sqlb-dx7-report.txt
+      - name: Publish SQG chunk hierarchy inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest6-sqg-chunk-inventory
+          path: work/sqg-chunk-inventory/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Publish SQLB forensic inventory report
         uses: actions/upload-artifact@v4
         with:
