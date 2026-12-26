@@ -2,7 +2,8 @@ program test_voice_data;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, unt4OPVoice, untSafeFileUtils;
+uses Classes, SysUtils, unt4OPVoice, untSafeFileUtils, untSysExScanner,
+  untYamaha4OPSysEx;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
 begin
@@ -14,6 +15,9 @@ var
   S, S2: TMemoryStream;
   Hash: string;
   B1, B2: array of Byte;
+  Frames: TSysExFrames;
+  Dumps: TYamaha4OPDumps;
+  I: Integer;
 begin
   Check(SizeOf(T4OP_VCED_Params) = 94, 'VCED in-memory record layout');
   Check(SizeOf(T4OP_ACED_Params) = 23, 'ACED record layout');
@@ -43,7 +47,45 @@ begin
     Check(SameByteArrays(B1, B2), 'VMEM packed data round-trips byte-for-byte');
     Hash := Voice.CalculateHash(3);
     Check(Length(Hash) = 64, 'voice fingerprint is SHA-256 hex');
-    WriteLn('All Yamaha voice record tests passed.');
+
+    Voice.HasACED := True;
+    Voice.HasACED2 := True;
+    Voice.HasACED3 := True;
+    Voice.HasDELAY := True;
+    Voice.HasEFEDS := True;
+
+    Voice.Model := ymTX81Z;
+    Voice.SysExVoiceToStream(1, S2);
+    ScanSysEx(S2, Frames);
+    Check(Length(Frames) = 2, 'TX81Z emits VCED and ACED only');
+    ScanYamaha4OP(S2, Dumps, True);
+    Check(Length(Dumps) = 2, 'TX81Z extension structure count');
+    for I := 0 to High(Dumps) do
+      Check(Dumps[I].Status = ypsValid, 'TX81Z emitted frame checksum');
+
+    Voice.Model := ymDX11;
+    Voice.SysExVoiceToStream(1, S2);
+    ScanSysEx(S2, Frames);
+    Check(Length(Frames) = 2, 'DX11 emits VCED and ACED2 only');
+    ScanYamaha4OP(S2, Dumps, True);
+    Check(Length(Dumps) = 2, 'DX11 extension structure count');
+    for I := 0 to High(Dumps) do
+      Check(Dumps[I].Status = ypsValid, 'DX11 emitted frame checksum');
+
+    Voice.Model := ymV50;
+    Voice.SysExVoiceToStream(1, S2);
+    ScanSysEx(S2, Frames);
+    Check(Length(Frames) = 4, 'V50 emits VCED, ACED, ACED2 and ACED3');
+    ScanYamaha4OP(S2, Dumps, True);
+    Check(Length(Dumps) = 4, 'V50 extension structure count');
+    for I := 0 to High(Dumps) do
+      Check(Dumps[I].Status = ypsValid, 'V50 emitted frame checksum');
+
+    Voice.Model := ymDX21;
+    Voice.SysExVoiceToStream(1, S2);
+    ScanSysEx(S2, Frames);
+    Check(Length(Frames) = 1, 'DX21 emits only VCED');
+    WriteLn('All Yamaha voice record and model serialization tests passed.');
   finally
     S2.Free;
     S.Free;
