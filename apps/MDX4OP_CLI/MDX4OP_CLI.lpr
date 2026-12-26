@@ -3,7 +3,8 @@ program MDX4OP_CLI;
 {$mode ObjFPC}{$H+}
 
 uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
-  untYamaha4OPSysEx, untYamaha4OPValidation;
+  untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
+  unt4OPVoice, unt4OPBank;
 
 procedure Help;
 begin
