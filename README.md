@@ -55,9 +55,14 @@ The first CLI increment is deliberately read-only:
 MDX4OP_CLI --info <file>
 MDX4OP_CLI --scan-sysex <file>
 MDX4OP_CLI --batch <directory>
+MDX4OP_CLI --voices <bank-file>
+MDX4OP_CLI --split <bank-file> <output-dir> [dx21|tx81z|dx11|v50]
+MDX4OP_CLI --join <input-dir> <output-file> [dx21|tx81z|dx11|v50]
+MDX4OP_CLI --hash <voice-file> [level]
+MDX4OP_CLI --validate-v50 <file>
 \`\`\`
 
-The batch command recursively scans `.syx`, `.mid` and `.midi` files. The legacy Yamaha VCED/VMEM commands are not yet migrated; the CLI does not pretend that generic frame scanning is equivalent to Yamaha-specific validation or repair. See [CLI migration notes](docs/CLI_MIGRATION.md).
+The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice listing, model-aware bank splitting/joining, and SHA-256 voice fingerprints are now available. V50 parameter validation is explicitly opt-in; it must not be used as a TX81Z/DX11 validator. Safe repair, normalization, file renaming and advanced MidiQuest legacy recovery remain to be migrated. See [CLI migration notes](docs/CLI_MIGRATION.md).
 
 ## MidiQuest extractor usage
 
@@ -76,7 +81,7 @@ The output directory contains:
 
 1. Harden the generic container parser and expand automated malformed-input tests.
 2. Add verified MidiQuest version/layout handlers from user-supplied historical and current sample files.
-3. Port the existing Yamaha 4OP voice/bank model into clean core units, with explicit size checks and model profiles.
+3. Port and harden the Yamaha 4OP voice/bank model, with explicit size checks, model profiles and conversion tests.
 4. Add strict VCED/VMEM parsing, checksum and range diagnostics, and structured repair reports.
 5. Add safe conversions, voice/bank comparison and duplicate detection.
 6. Complete the GUI workflows and batch operations.
