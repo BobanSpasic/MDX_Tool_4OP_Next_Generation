@@ -74,7 +74,11 @@ The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice list
 ```text
 MidiQuest_Extractor <input-file> <output-directory>
 MidiQuest_Extractor --scan-only <input-file>
+MidiQuest_Extractor --zip-list <archive.zip>
+MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>
 ```
+
+ZIP inspection is separate from native MidiQuest parsing. `--zip-list` reports archive entry names, sizes, compression methods and CRC values. `--zip-extract` decompresses the archive using Free Pascal's FCL Zipper unit, rejects traversal paths and symbolic links, and writes entries beneath the requested output directory. Run the normal extractor on individual extracted files to inspect their contents; a ZIP entry's extension is not treated as proof of its internal format.
 
 The output directory contains:
 * `manifest.txt` — container/chunk offsets, sizes, signatures, source SHA-256 and extraction notes.
