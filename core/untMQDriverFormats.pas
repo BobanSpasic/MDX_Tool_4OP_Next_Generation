@@ -61,10 +61,12 @@ var
   TailSize: Int64;
 begin
   ADest.Clear;
-  if AStream.Size < 12 then
+  if AStream.Size < 16 then
     raise Exception.Create('Truncated MQTMGLBL header');
   AStream.Position := 0;
-  if not ReadFourCC(AStream, 0, ID) or (ID <> 'MQTMGLBL') then
+  if not ReadFourCC(AStream, 0, ID) or (ID <> 'MQTM') then
+    raise Exception.Create('Not an MQTMGLBL file');
+  if not ReadFourCC(AStream, 4, ID) or (ID <> 'GLBL') then
     raise Exception.Create('Not an MQTMGLBL file');
   if not ReadBE32(AStream, 8, HeaderSize) then
     raise Exception.Create('Missing MQTMGLBL header length');
