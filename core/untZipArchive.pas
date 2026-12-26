@@ -20,7 +20,7 @@ var
 begin
   Result := False;
   if (AName = '') or (Pos(#0, AName) > 0) then Exit;
-  S := StringReplace(AName, '\\', '/', [rfReplaceAll]);
+  S := StringReplace(AName, #92, '/', [rfReplaceAll]);
   if (S[1] = '/') or (Pos(':', S) > 0) then Exit;
   while S <> '' do
   begin
