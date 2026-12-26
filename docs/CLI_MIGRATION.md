@@ -16,7 +16,7 @@ The new shared `untSafeFileUtils` unit implements corrected byte comparison, exa
 
 ## Compatibility policy
 
-The new CLI will preserve recognizable operations such as information, voice listing, split/join and repair as they are migrated. It must not report success for an operation that has not yet been ported. Destructive operations will require an explicit output path or backup policy.
+The new CLI preserves recognizable operations as they are migrated. The first safe repair operation is checksum-only: it changes checksum bytes only when frame structure and 7-bit payload are valid, then verifies the result. Broader heuristic recovery remains unimplemented. Any operation that writes data requires an explicit output path and must leave the source untouched.
 
 
 ## Ported into the successor CLI
