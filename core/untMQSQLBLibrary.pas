@@ -346,7 +346,7 @@ begin
           begin
             Inc(PrefixMatches);
             if PrefixMatches <= 50 then
-              ADest.Add(Format('BODY_PREFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d extra_byte=%d',
+              ADest.Add(Format('BODY_PREFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d extra_length=%d',
                 [BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex,
                  BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
                  BodyRefs[K].Size, Ord(BodyRefs[L].Size - BodyRefs[K].Size)]));
