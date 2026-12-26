@@ -56,12 +56,12 @@ Sources:
 
 ## Consequences for this extractor
 
-The current generic layer handles raw binary SysEx, Standard MIDI Files, and common IFF/RIFF-style chunk structures. It does not yet decode every native Sound Quest patch/bank/set/library/collection format or the proprietary `.sqz` module compression.
+The current layer handles raw binary SysEx, Standard MIDI Files, common IFF/RIFF-style structures, the outer `.SQZ` package format in the four supplied samples, and initial structural inspection of two embedded driver-resource formats. It does not yet decode every native Sound Quest patch/bank/set/library/collection format or the semantic contents of instrument driver resources.
 
 The next reverse-engineering targets should be separate handlers for:
 1. Native single-patch and bank data files.
 2. Native library and set/collection files, preserving object hierarchy and metadata.
-3. Module packages (`.sqz`) only if the user explicitly wants module extraction and supplies samples.
+3. Embedded instrument driver resources (`MQTMGLBL`, `SYSXDESC`, `SQD3`) and model-specific SysEx maps, preserving unknown fields.
 
 Do not infer the native object type from the extension alone. Record the extension as a clue, inspect signatures and structure, and preserve the original bytes. A handler is "supported" only after it passes round-trip or independently verified extraction tests against real samples from that format generation.
 
@@ -120,13 +120,23 @@ All four supplied modules (`Yamaha DX100.sqz`, `Yamaha DX11.sqz`, `Yamaha TX81Z.
 
 Every one of the 183 gzip payloads in each of the four samples decompressed successfully. The members include an instrument-specific INI file, model images, help text, SysEx maps, and instrument data files. The four packages share most of their members and differ in their instrument-specific INI content. Several embedded files are themselves IFF-style `FORM` records; others have signatures such as `MQTMGLBL` or `SQD3`, and some are resources/images.
 
-The extractor now exposes `--sqz-list` and `--sqz-extract`. The decoder validates the declared count and compressed byte boundaries, checks member paths and duplicate names, and delegates gzip decoding to FCL's `TGZFileStream`. It does not interpret the extracted instrument driver files yet.
+The extractor exposes `--sqz-list` and `--sqz-extract`. The decoder validates the declared count and compressed byte boundaries, checks member paths and duplicate names, and delegates gzip decoding to FCL's `TGZFileStream`.
+
+### Embedded driver resources: MQTMGLBL and SysXDesc
+
+Direct inspection of the extracted TX81Z module identifies two useful resource families:
+
+* Files such as `Patch.sqt`, `PERFORM.SQT`, `EFFECT.SQT`, `SYSTEM.SQT` and `MICROKBD.SQT` begin with the eight-byte `MQTMGLBL` signature. At offset 8 they contain a big-endian header-length field (248 in these samples), followed by a little-endian version field (4 in these samples). The typed record directory begins at offset 260. Records use a four-byte ID, a big-endian 32-bit payload length and an opaque payload. The `Patch.sqt` sample contains `CVER`, `TEXT`, `MACR`, `BMAP`, `BLCK` and `CTLS` records. A substantial binary tail remains after these records; the inspector reports it as opaque and preserves it. These `.SQT` files are driver/editor resource definitions, not patch dumps.
+* Files named `SysXMap.ID*.bin` use `FORM`, an eight-byte `SYSXDESC` identifier, then one or more `DATA` records. Some DATA payloads contain literal Yamaha SysEx templates. For example, the supplied `SysXMap.ID210.bin` contains three DATA records and three embedded SysEx frames. `SysXMap.ID208.bin` contains one DATA record with a Yamaha `LM  8976PE` template. Several other map files contain `LM  8976PM`, `LM  8073*` or short command templates. The numeric filename IDs are retained as identifiers; their application-level meaning has not yet been mapped.
+
+The CLI now provides `--mq-inspect <driver-resource-file>`. For MQTMGLBL files it reports the header, typed record IDs and lengths, and opaque-tail bounds. For SysXDesc files it reports each DATA record and embedded SysEx frame. This is a structural inspector, not a semantic editor or a complete driver decoder.
 
 ### Remaining format work
 
 * Add deeper record parsers for the `SHDR`, `TRAN`, `RECV`, `AUDI` and `XTRA` metadata fields, using multiple samples before assigning semantic names to unknown offsets.
 * Extend `SQLB` library traversal and extract all `BODY` payloads as individual SysEx candidates while preserving their record metadata.
-* Inventory and classify the 183 members of each SQZ package, then inspect the `MQTMGLBL`, `SQD3`, SysXMap and help/resource formats separately.
+* Continue classifying the 183 members of each SQZ package; reverse-engineer `MQTMGLBL` record payloads and the opaque SQT tail; inspect `SQD3` and the instrument-specific INI driver tables.
+* Correlate SysXMap numeric IDs with the TX81Z/DX11 driver INIs and identify each SysEx template's request, dump, parameter-change or utility role using Yamaha documentation and cross-model samples.
 * Do not assume that all `BODY` records are Yamaha 4OP data. The sample archive includes DX7/TX7 six-operator content as well as TX-family-labelled sets; instrument identity must come from the record metadata and actual payload.
 
 The four SQZ packages also share exactly 182 of their 183 member paths, and those 182 common members have identical SHA-256 content across all four samples. The only package-specific member is the root-level model INI (`Yamaha DX100.ini`, `Yamaha DX11.ini`, `Yamaha TX81Z.ini`, or `Yamaha V50.ini`). These INI files describe different driver sets: 4 drivers for DX100, 13 for DX11, 10 for TX81Z, and 19 for V50. For example, the DX11 configuration names performance, voice, effect, micro-keyboard, micro-octave, PCT and system drivers; the V50 configuration additionally names rhythm, sequencer and song-related drivers. This is package configuration metadata, not a statement that all those files have been reverse-engineered.
