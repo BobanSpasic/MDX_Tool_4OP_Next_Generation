@@ -56,6 +56,13 @@ begin
       'singleton size group is retained in the report');
     Check(Pos('ComparisonComplete=True', Report.Text) > 0,
       'comparison completion marker');
+
+    CompareFormBankPayloadDirectory(Dir, Report, 3);
+    Check(Pos('PayloadFiles=5', Report.Text) > 0,
+      'payload above configured size limit is excluded safely');
+    Check(Pos('reason="over_size_limit_or_read_error"', Report.Text) > 0,
+      'skipped payload is explicitly reported');
+
     WriteLn('All FORM BANK corpus comparison tests passed.');
   finally
     Report.Free;
