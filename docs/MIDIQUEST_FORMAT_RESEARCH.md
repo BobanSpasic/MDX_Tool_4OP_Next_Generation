@@ -440,3 +440,20 @@ The first run against the 20 supplied MidiQuest 6 samples covered all 179 extrac
 The three BODY duplicate pairs are the same pairs independently verified with byte-for-byte `cmp` in CI: `DX.VBK` with `DX1.VBK`, `DXGOWAN.SQG` with `DXGOWAN.VBK`, and `DXMIKE1.VBK` with `DXMIKES1.SQG`. The comparator's output is now retained as `comparison_report.txt` inside the `midiquest6-form-bank-extracts` workflow artifact. CI asserts the 4,104-byte and 164-byte BODY cohorts and the three exact duplicate pairs.
 
 These counts are fixture-specific byte-level observations. The comparator automates cohort comparison for future non-Yamaha data, but it is not a semantic decoder and does not define the universal MidiQuest BANK format. The original FORM BANK and payload extraction paths remain byte-preserving.
+
+
+## Generic directory comparison across MidiQuest corpora
+
+A separate instrument-independent directory comparator is available as:
+
+```text
+MidiQuest_Extractor --directory-compare <left-directory> <right-directory>
+```
+
+It recursively inventories files and compares relative paths without assuming a particular instrument, extension, or container generation. Same-path files are classified as byte-identical, size-changed, or same-size byte-changed. Files without a same-path counterpart are checked for identical content under another relative path; such matches are reported as rename candidates, not asserted to be semantic renames. Remaining files are listed as left-only or right-only. SHA-256 is used to narrow candidates, and direct byte comparison is required before declaring two files identical. File paths are case-sensitive. Files that cannot be read are listed as skipped.
+
+CI now emits two reports in the `midiquest-cross-version-comparison` artifact:
+* `midiquest6-vs-12.2-tx81z.txt`: a broad comparison of the supplied MidiQuest 6 DX corpus against the extracted MidiQuest 12.2 TX81Z resource tree. The folder layouts are not assumed to correspond, so unmatched paths are expected and remain visible.
+* `mq12-tx81z-vs-dx11.txt`: a controlled comparison of the two supplied MidiQuest 12.2 module roots. The shared TX81Z resource directory is expected to match; the model-specific root INI filenames are expected to differ.
+
+The second comparison is a useful controlled test of the comparator; the first is a cross-generation inventory, not proof that similarly named files have the same role. No fields or file semantics are inferred from byte similarity alone.
