@@ -19,7 +19,7 @@
 | SysXMap descriptors (FORM SYSX / DESC) | Structural and DATA-record inspection | Parses DESC record count, 20-byte opaque DATA header, selector count/table, length-prefixed SysEx template and trailing metadata. Selector values are reported as raw 16.16-style fixed-point candidates; their meaning is not yet confirmed. |
 | SQD3 string/layout resources (FORM SQD3) | Structural chunk inspection | Recognizes STRG/ITXT/BDAT/BORD/IDAT/IMAG/EDAT/EDIT/GADG/XTRA/WNDO/MACR/BMAP chunks; payload semantics not decoded. |
 | SYN9 instrument channel resources (FORM SYN9) | Structural chunk inspection | Recognizes CHNL/SHDR/FILE/TRAN/RECV and optional AUDI/XTRA records; exposes CHNL bytes and FILE resource name; SHDR/TRAN/RECV/AUDI payloads remain opaque. |
-| ZIP archives containing MidiQuest material | Listing and extraction supported | FCL Zipper, path-traversal and symbolic-link checks; original archive retained. |
+| ZIP archives containing MidiQuest material | Listing and extraction supported | FCL Zipper, path-traversal, symbolic-link and duplicate-entry-path checks; original archive retained. |
 | Yamaha 4OP VCED / VMEM | Framing and checksum supported | VCED payload length 93; VMEM bank payload length 4096. |
 | Yamaha universal extension blocks | Identifier and framing supported | ACED/ACED2/ACED3, PCED/PCED2, PMEM/PMEM2 and microtuning IDs are identified; performance/microtuning payloads are not yet decoded. Unknown IDs are preserved/reported. |
 | Yamaha model parameter ranges | V50 only at present | TX81Z/DX11/DX21 range profiles still require model-specific validation tables. |
