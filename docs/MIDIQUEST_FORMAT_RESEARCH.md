@@ -37,3 +37,30 @@ Old and new containers are both in scope. The parser should be extensible throug
 * Does the container store metadata separately from patch payloads?
 
 These questions require actual sample files; no undocumented layout should be invented.
+
+
+## Findings from Sound Quest's published documentation
+
+The public documentation confirms that "MidiQuest file" is not one single file type:
+
+* Midi Quest uses native files for different editor/data objects (patches, banks, libraries, sets and collections), and their extensions vary by instrument and object type. The iPad import documentation lists examples such as `.bnk`, `.pat`, `.pch`, `.vce`, `.bk1` and `.FnB`, while Collections use `.sqc`.
+* Sound Quest's native data format stores more than raw SysEx: comments, file-search codes and transmission information are stored with complete MIDI System Exclusive messages.
+* Instrument modules use `.sqz` files. Sound Quest describes these as proprietary compressed module files that Midi Quest itself expands and installs. They should be treated as a separate module-package format, not assumed to be patch/bank containers.
+* Midi Quest also supports standard MIDIX binary SysEx files (`.syx`) and Standard MIDI Files (`.mid`). These are distinct from its richer native data files.
+
+Sources:
+* [Sound Quest — File Conversion Window](https://www.soundquest.org/Help/MidiQuest13/fileconv.htm)
+* [Sound Quest — Importing SysEx and Midi Quest Files](https://www.soundquest.org/Help/MidiQuesti12/import.htm)
+* [Sound Quest — Uninstalling Midi Quest](https://www.soundquest.org/Help/MidiQuest13/uninstalling_midi_quest.htm)
+* [Sound Quest — Export formats](https://www.soundquest.org/Help/MidiQuest13/commele-export.htm)
+
+## Consequences for this extractor
+
+The current generic layer handles raw binary SysEx, Standard MIDI Files, and common IFF/RIFF-style chunk structures. It does not yet decode every native Sound Quest patch/bank/set/library/collection format or the proprietary `.sqz` module compression.
+
+The next reverse-engineering targets should be separate handlers for:
+1. Native single-patch and bank data files.
+2. Native library and set/collection files, preserving object hierarchy and metadata.
+3. Module packages (`.sqz`) only if the user explicitly wants module extraction and supplies samples.
+
+Do not infer the native object type from the extension alone. Record the extension as a clue, inspect signatures and structure, and preserve the original bytes. A handler is "supported" only after it passes round-trip or independently verified extraction tests against real samples from that format generation.
