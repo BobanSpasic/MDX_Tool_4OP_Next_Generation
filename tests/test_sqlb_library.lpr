@@ -110,6 +110,10 @@ begin
       'position variability summary identifies two invariant and one variable byte positions');
     Check(Pos('BODY_POSITION size=3 offset=1 distinct=2 values=$43,$44', Report.Text) > 0,
       'variable byte position reports its observed values');
+    Check(Pos('BODY_POSITION_FIXED size=3 offset=0 value=$F0', Report.Text) > 0,
+      'invariant first byte is reported');
+    Check(Pos('BODY_POSITION_FIXED size=3 offset=2 value=$F7', Report.Text) > 0,
+      'invariant final byte is reported');
     Check(Pos('BODY_DUPLICATE bank=0 index=2 matches_bank=0 index=0 size=3', Report.Text) > 0,
       'exact duplicate BODY payload reported');
     Check(Pos('BodyDuplicatePairs=1', Report.Text) > 0,
