@@ -6,6 +6,42 @@ interface
 
 uses Classes, SysUtils;
 
+procedure AnalyzeBody(AStream: TStream; AOffset, ASize: Int64;
+  out AFrameCount, ASevenBitFrames, AIncompleteStarts: Integer);
+var
+  I: Int64;
+  B: Byte;
+  InFrame, SevenBit: Boolean;
+begin
+  AFrameCount := 0;
+  ASevenBitFrames := 0;
+  AIncompleteStarts := 0;
+  InFrame := False;
+  SevenBit := True;
+  AStream.Position := AOffset;
+  for I := 0 to ASize - 1 do
+  begin
+    if AStream.Read(B, 1) <> 1 then Break;
+    if not InFrame then
+    begin
+      if B = $F0 then
+      begin
+        InFrame := True;
+        SevenBit := True;
+      end;
+    end
+    else if B = $F7 then
+    begin
+      Inc(AFrameCount);
+      if SevenBit then Inc(ASevenBitFrames);
+      InFrame := False;
+    end
+    else if (B >= $80) then
+      SevenBit := False;
+  end;
+  if InFrame then Inc(AIncompleteStarts);
+end;
+
 procedure ExtractSQLBLibrary(AStream: TStream; const AOutputDir: string;
   ADest: TStrings);
 
@@ -66,6 +102,7 @@ var
   ID, FormType: AnsiString;
   BankDir, FileName: string;
   BankBodyCount: Integer;
+  FrameCount, SevenBitFrames, IncompleteStarts: Integer;
 begin
   ADest.Clear;
   if not IsSQLBRoot(AStream) then
@@ -139,6 +176,10 @@ begin
             Format('body_%4.4d.bin', [BodyIndex]);
           CopyRange(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
             FileName);
+          AnalyzeBody(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
+            FrameCount, SevenBitFrames, IncompleteStarts);
+          ADest.Add(Format('BODY_ANALYSIS bank=%d index=%d complete_sysex=%d seven_bit_complete=%d incomplete_f0=%d',
+            [BankIndex, BodyIndex, FrameCount, SevenBitFrames, IncompleteStarts]));
           ADest.Add(Format('BODY bank=%d index=%d offset=%d size=%d file="banks/%s/%s"',
             [BankIndex, BodyIndex, Chunks[J].DataOffset, Chunks[J].DataSize,
              ExtractFileName(BankDir), ExtractFileName(FileName)]));
