@@ -329,3 +329,12 @@ Inspecting the 14 raw `BODY` payloads adds an important distinction that the chu
 * `DX-1.SQG` is different. Its 4,104-byte BODY does not begin with `F0` and contains no `F7` terminator. Its first eight bytes are `00 00 00 00 00 00 4F 19`; the remaining 4,096 bytes are seven-bit data and include repeated voice-name-like text. This may be a different representation of the bank body, but the present evidence is not enough to define its internal record layout.
 
 The BODY-specific comparison therefore finds one 4,104-byte SysEx frame in 13 BODY chunks and none in the `DX-1.SQG` BODY. The whole-file scanner also encounters shorter SysEx templates in metadata chunks such as `TRAN`, `RECV` and `AUDI`, so CI deliberately asserts the presence/absence of a 4,104-byte frame rather than asserting the total number of SysEx candidates in each file. This is not a `.SQG` format rule. It is a fixture observation that demonstrates why the extractor must preserve the whole BODY chunk and must not assume every bank body is a SysEx frame. The checksum check was performed as a separate sample-analysis step; it has not been turned into a Yamaha-specific assumption in the generic container parser.
+
+
+### `.VBK` and `.VCE` samples and cross-file BODY comparison
+
+The same generic scan was run over the five supplied `.VBK` files and the one `.VCE` file. All six are direct top-level `FORM BANK` records. Together with the 14 `.SQG` files, the 20 supplied bank-like files each contain exactly one FORM BANK record, and the extracted full FORM BANK record has been byte-compared against its original source range.
+
+Three of the five `.VBK` BODY chunks contain a complete 4,104-byte SysEx frame with a valid Yamaha-style checksum. The other two `.VBK` BODY chunks are 4,104 bytes but do not contain an F0...F7 frame; both begin with `00 00 00 00 00 00 48 19`. The single `.VCE` sample has a 164-byte BODY with no complete F0...F7 frame. Together with the 13 framed `.SQG` BODY chunks, this gives 16 files with a 4,104-byte bulk frame and four files with non-frame BODY payloads: `DX-1.SQG`, `DX.VBK`, `DX1.VBK` and `SINGLE~1.VCE`.
+
+The three non-frame 4,104-byte BODYs (`DX-1.SQG`, `DX.VBK`, `DX1.VBK`) begin with an eight-byte prefix followed by 4,096 seven-bit bytes. That shape may be an alternate raw bank representation, but it is not decoded here. The `.VCE` BODY is a different size and likewise remains opaque. The extractor preserves these bodies exactly rather than rejecting them because they do not look like SysEx.
