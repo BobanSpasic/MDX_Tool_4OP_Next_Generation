@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile, untMQFormBankCompare;
+uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile, untMQFormBankCompare, untMQDirectoryCompare;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -141,6 +141,19 @@ begin
   end;
 end;
 
+procedure RunDirectoryCompare(const ALeftDir, ARightDir: string);
+var
+  Report: TStringList;
+begin
+  Report := TStringList.Create;
+  try
+    CompareDirectories(ALeftDir, ARightDir, Report);
+    WriteLn(Report.Text);
+  finally
+    Report.Free;
+  end;
+end;
+
 procedure RunFormBankExtract(const AFileName, AOutputDir: string);
 var
   Input: TFileStream;
@@ -211,6 +224,7 @@ begin
     WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
     WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
     WriteLn('MidiQuest_Extractor --form-bank-compare <extracted-payload-directory>');
+    WriteLn('MidiQuest_Extractor --directory-compare <left-directory> <right-directory>');
     WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
     Halt(2);
   end;
@@ -360,6 +374,8 @@ begin
       RunFormBankProfile(ParamStr(2))
     else if (ParamCount = 2) and (ParamStr(1) = '--form-bank-compare') then
       RunFormBankCompare(ParamStr(2))
+    else if (ParamCount = 3) and (ParamStr(1) = '--directory-compare') then
+      RunDirectoryCompare(ParamStr(2), ParamStr(3))
     else if (ParamCount = 3) and (ParamStr(1) = '--form-bank-extract') then
       RunFormBankExtract(ParamStr(2), ParamStr(3))
     else if (ParamCount = 2) and (ParamStr(1) = '--chunk-list') then
