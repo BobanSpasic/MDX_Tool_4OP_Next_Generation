@@ -51,3 +51,21 @@ DELAY and EFEDS are deliberately not attached to TX81Z or DX11. Their appearance
 The original `untParConst.pas` range tables are now included with their original license notice. The validator uses the original V50 VCED/ACED/ACED2/ACED3 min/max tables. It requires exact block lengths and reports each out-of-range parameter by name and index. The ported voice class's legacy CheckMinMax and Normalize methods are now gated to the V50 model and no longer validate or modify DELAY/EFEDS fields.
 
 Do not use the V50 range validator as a TX81Z or DX11 validator. Their model-specific legal ranges and bit encodings still need dedicated tables and reference dumps. The generic frame parser can already validate their SysEx framing and checksums without making that model-specific assumption.
+
+
+## Voice-edit transmission order
+
+The voice serializer emits model-specific extension messages before the base VCED message:
+
+* TX81Z: ACED, then VCED.
+* DX11: ACED2, ACED, then VCED.
+* V50: ACED3, ACED2, ACED, then VCED.
+* DX21: VCED only.
+
+This order follows the DX11 service manual's explicit bulk transmission sequence (ACED2, ACED, VCED) and the V50 manual's sequence (ACED3, ACED2, ACED, VCED). The DX11 manual also documents that ACED2 is the extension added over TX81Z parameters, and the V50 adds ACED3.
+
+References:
+* [Yamaha DX11 Service Manual — MIDI data format, voice edit buffer bulk dump](https://analogpolyphonic.com/public/files/yamaha-dx11-service-manual.pdf)
+* [Yamaha V50 Digital Synthesizer Owner's Manual — Voice data bulk dump](https://manualzz.com/doc/22289400/yamaha-v50-digital-synthesizer-product-manual)
+
+Performance edit data (PCED/PMEM), program-change tables and system/effect bulk groups are separate from single-voice VCED/ACED data and remain outside the current voice serializer.
