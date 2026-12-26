@@ -132,7 +132,8 @@ begin
       if not ScanOnly then
       begin
         ForceDirectories(IncludeTrailingPathDelimiter(OutputDir) + 'midi_sysex');
-        if (MIDIEvents[I].StatusByte = $F0) and MIDIEvents[I].Terminated then
+        if (MIDIEvents[I].StatusByte = $F0) and MIDIEvents[I].Terminated and
+           MIDIEvents[I].SevenBitData then
           OutName := IncludeTrailingPathDelimiter(OutputDir) + 'midi_sysex' +
             PathDelim + Format('midi_sysex_%4.4d_track_%2.2d_%s.syx',
             [I, MIDIEvents[I].TrackIndex, IntToHex(MIDIEvents[I].Offset, 8)])
