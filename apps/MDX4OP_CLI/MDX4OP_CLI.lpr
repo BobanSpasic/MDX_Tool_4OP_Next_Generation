@@ -7,27 +7,31 @@ uses Classes, SysUtils, untSysExScanner;
 procedure Help;
 begin
   WriteLn('MDX4OP_CLI - Yamaha 4OP SysEx inspection toolkit');
-  WriteLn('Usage: MDX4OP_CLI [--info] <file>');
-  WriteLn('       MDX4OP_CLI --scan-sysex <file>');
-  WriteLn('The initial generation reports generic SysEx frame boundaries.');
-  WriteLn('Yamaha 4OP-specific validation and conversion are being migrated into');
-  WriteLn('the shared domain layer; this command never modifies input files.');
+  WriteLn;
+  WriteLn('Usage:');
+  WriteLn('  MDX4OP_CLI --help');
+  WriteLn('  MDX4OP_CLI --info <file>');
+  WriteLn('  MDX4OP_CLI --scan-sysex <file>');
+  WriteLn;
+  WriteLn('Options:');
+  WriteLn('  --info           Inspect a file and list embedded SysEx frames.');
+  WriteLn('  --scan-sysex     Alias for --info (explicitly names the scan).');
+  WriteLn('  --help, -h       Show this help.');
+  WriteLn;
+  WriteLn('All commands are read-only. Yamaha-specific VCED/VMEM validation,');
+  WriteLn('repair, conversion and batch operations will be added to this CLI');
+  WriteLn('through the shared domain layer; they are not silently approximated.');
 end;
 
-procedure Run;
+procedure AnalyzeFile(const FileName: string);
 var
-  FileName: string;
   Stream: TFileStream;
   Frames: TSysExFrames;
   I: Integer;
+  Status: string;
 begin
-  if ParamCount = 0 then begin Help; Exit; end;
-  if (ParamStr(1) = '--help') or (ParamStr(1) = '-h') then begin Help; Exit; end;
-  if ParamCount = 1 then FileName := ParamStr(1)
-  else if (ParamStr(1) = '--info') or (ParamStr(1) = '--scan-sysex') then
-    FileName := ParamStr(2)
-  else begin Help; Halt(2); end;
-  if not FileExists(FileName) then raise Exception.Create('File not found: ' + FileName);
+  if not FileExists(FileName) then
+    raise Exception.Create('File not found: ' + FileName);
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
   try
     ScanSysEx(Stream, Frames, True);
@@ -35,14 +39,44 @@ begin
     WriteLn('Size: ', Stream.Size);
     WriteLn('SysEx frames: ', Length(Frames));
     for I := 0 to High(Frames) do
-      WriteLn(Format('%d: offset=%d length=%d terminated=%s seven-bit=%s',
-        [I, Frames[I].Offset, Frames[I].Length,
-         BoolToStr(Frames[I].Terminated, True),
-         BoolToStr(Frames[I].SevenBitData, True)]));
-  finally Stream.Free; end;
+    begin
+      if not Frames[I].Terminated then Status := 'unterminated'
+      else if not Frames[I].SevenBitData then Status := 'terminated; non-7-bit payload'
+      else Status := 'valid frame boundaries; 7-bit payload';
+      WriteLn(Format('  #%d offset=%d length=%d status=%s',
+        [I + 1, Frames[I].Offset, Frames[I].Length, Status]));
+    end;
+  finally
+    Stream.Free;
+  end;
+end;
+
+procedure Run;
+begin
+  if ParamCount = 0 then begin Help; Halt(2); end;
+  if (ParamStr(1) = '--help') or (ParamStr(1) = '-h') then
+  begin
+    Help;
+    Exit;
+  end;
+  if ((ParamStr(1) = '--info') or (ParamStr(1) = '--scan-sysex')) and
+     (ParamCount = 2) then
+  begin
+    AnalyzeFile(ParamStr(2));
+    Exit;
+  end;
+  Help;
+  Halt(2);
 end;
 
 begin
-  try Run;
-  except on E: Exception do begin WriteLn(StdErr, E.Message); Halt(1); end; end;
+  try
+    Run;
+  except
+    on E: Exception do
+    begin
+      WriteLn(StdErr, E.ClassName, ': ', E.Message);
+      Halt(1);
+    end;
+  end;
 end.
