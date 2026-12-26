@@ -215,3 +215,19 @@ The 44 SYN9 resources were compared at chunk level. Every file has CHNL (4 bytes
 
 
 The SYN9 inspector exposes the four CHNL bytes as raw hex and the FILE payload as a printable-ASCII view. It also emits a forensic fingerprint for each SHDR, TRAN, RECV, AUDI and XTRA chunk: bounded payload length, distinct byte-value count, byte-frequency Shannon entropy, and the first 24 payload bytes. This makes it possible to compare opaque chunks across resources without assigning undocumented field meanings. Entropy is descriptive only: high entropy is not proof of encryption, and low entropy is not proof of a particular encoding. The payload remains byte-for-byte opaque to the semantic parser.
+
+### MidiQuest 6 SQLB library extraction
+
+The supplied `DX7.SQL` sample has a top-level `LIST SQLB` container. The library contains a leading library-level `PROP` record followed by 5,697 direct `FORM BANK` records. The existing generic chunk scanner supplies the parent/child hierarchy; the dedicated SQLB handler adds library-specific validation and extraction without reimplementing IFF traversal.
+
+The `--sqlb-extract <library.sql> <output-directory>` command now:
+
+* validates the `LIST SQLB` signature and declared root boundary;
+* exports each library-level `PROP` chunk as a complete chunk record;
+* exports every complete `FORM BANK` record byte-for-byte under its own bank directory;
+* exports each direct child `BODY` payload separately, without changing its bytes;
+* records other direct bank child chunks (such as `SHDR`, `COMM`, `FIND`, `FILE`, `TRAN`, `RECV`, `AUDI` and `XTRA`) in a manifest with their original offsets and sizes.
+
+The manifest links each extracted BODY file to its containing bank index. The complete bank record is retained alongside its extracted BODY files, so metadata and any unknown chunks remain recoverable. The handler does not interpret the bank metadata, assume one BODY per bank, or assume BODY contents are SysEx. Those semantic steps require further sample comparison and instrument-specific validation.
+
+CI runs the extractor against the supplied DX7.SQL and checks that all 5,697 bank records are preserved and that BODY extraction is non-empty. A synthetic regression fixture verifies multiple BODY chunks in one bank, exact payload bytes, preservation of the complete FORM BANK record and preservation of the PROP record.
