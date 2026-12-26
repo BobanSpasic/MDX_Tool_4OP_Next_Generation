@@ -50,6 +50,14 @@ begin
       'printable text run reported');
     Check(Pos('FormBankRecords=1', Report.Text) > 0,
       'one bank record reported');
+
+    // Force the bounded path with a deliberately small per-test limit.
+    ProfileFormBankRecords(S, Report, 4);
+    Check(Pos('sha256=skipped_over_limit', Report.Text) > 0,
+      'oversized payload hash is skipped');
+    Check(Pos('PRINTABLE_SCAN_SKIPPED', Report.Text) > 0,
+      'printable scan is explicitly skipped for oversized payload');
+
     WriteLn('All FORM BANK metadata profile tests passed.');
   finally
     Report.Free;
