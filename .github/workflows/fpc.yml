@@ -26,7 +26,7 @@ jobs:
             work/midiquest6/
             work/midiquest12/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Prepare output directories
         run: mkdir -p bin lib
       - name: Build MidiQuest extractor
@@ -226,42 +226,42 @@ jobs:
           name: midiquest6-form-bank-extracts
           path: work/native-form-bank/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Publish FORM BANK metadata profiles
         uses: actions/upload-artifact@v4
         with:
           name: midiquest6-form-bank-metadata-profiles
           path: work/native-form-bank-profiles/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Publish SQG chunk hierarchy inventory
         uses: actions/upload-artifact@v4
         with:
           name: midiquest6-sqg-chunk-inventory
           path: work/sqg-chunk-inventory/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 30
       - name: Publish SQLB forensic inventory report
         uses: actions/upload-artifact@v4
         with:
           name: midiquest6-dx7-sqlb-inventory
           path: work/sqlb-dx7-report.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Publish extracted TX81Z driver resources
         uses: actions/upload-artifact@v4
         with:
           name: midiquest12-tx81z-driver-resources
           path: work/sqz-check/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Publish cross-version comparison reports
         uses: actions/upload-artifact@v4
         with:
           name: midiquest-cross-version-comparison
           path: work/midiquest-version-comparison/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Build MDX4OP CLI
         run: fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
       - name: Build and run tests
