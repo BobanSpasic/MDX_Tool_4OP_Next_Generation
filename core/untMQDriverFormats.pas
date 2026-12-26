@@ -336,13 +336,56 @@ begin
   InspectIFFResource(AStream, ADest, 'SQD3', 'SQD3STRG', False);
 end;
 
+procedure DescribeOpaqueChunk(AStream: TStream; const AChunk: TContainerChunk;
+  ADest: TStrings);
+var
+  Counts: array[0..255] of QWord;
+  Buffer: array[0..4095] of Byte;
+  Remaining, ToRead, I, Distinct: Int64;
+  N: LongInt;
+  Entropy, Probability: Double;
+begin
+  FillChar(Counts, SizeOf(Counts), 0);
+  Distinct := 0;
+  Remaining := AChunk.DataSize;
+  AStream.Position := AChunk.DataOffset;
+  while Remaining > 0 do
+  begin
+    ToRead := Remaining;
+    if ToRead > SizeOf(Buffer) then ToRead := SizeOf(Buffer);
+    N := AStream.Read(Buffer, ToRead);
+    if N <= 0 then Break;
+    for I := 0 to N - 1 do Inc(Counts[Buffer[I]]);
+    Dec(Remaining, N);
+  end;
+  if Remaining <> 0 then
+  begin
+    ADest.Add('  OpaqueStatsStatus=short-read');
+    Exit;
+  end;
+
+  Entropy := 0;
+  for I := 0 to 255 do
+    if Counts[I] > 0 then
+    begin
+      Inc(Distinct);
+      Probability := Counts[I] / AChunk.DataSize;
+      Entropy := Entropy - Probability * (Ln(Probability) / Ln(2.0));
+    end;
+  ADest.Add(Format('  OpaqueStats bytes=%d distinct_byte_values=%d entropy_bits_per_byte=%.4f',
+    [AChunk.DataSize, Distinct, Entropy]));
+  ADest.Add('  OpaquePrefixHex=' + ReadHexBytes(AStream,
+    AChunk.DataOffset, Min(AChunk.DataSize, 24)));
+end;
+
 procedure InspectSYN9Channel(AStream: TStream; ADest: TStrings);
 var
   Chunks: TContainerChunks;
   I: Integer;
 begin
   // Instrument channel/driver resources use FORM SYN9 with CHNL, SHDR, FILE,
-  // TRAN, RECV and optional AUDI/XTRA chunks. SHDR/TRAN/RECV/AUDI remain opaque.
+  // TRAN, RECV and optional AUDI/XTRA chunks. Their opaque payload statistics
+  // are descriptive fingerprints only, not evidence of encryption/compression.
   InspectIFFResource(AStream, ADest, 'SYN9', 'SYN9Channel', False);
   ScanChunkContainers(AStream, Chunks);
   for I := 0 to High(Chunks) do
@@ -353,7 +396,14 @@ begin
           Chunks[I].DataOffset, Chunks[I].DataSize))
       else if Chunks[I].ID = 'FILE' then
         ADest.Add('FILEPayloadASCII=' + ReadASCIIBytes(AStream,
-          Chunks[I].DataOffset, Chunks[I].DataSize));
+          Chunks[I].DataOffset, Chunks[I].DataSize))
+      else if (Chunks[I].ID = 'SHDR') or (Chunks[I].ID = 'TRAN') or
+              (Chunks[I].ID = 'RECV') or (Chunks[I].ID = 'AUDI') or
+              (Chunks[I].ID = 'XTRA') then
+      begin
+        ADest.Add('OPAQUE_CHUNK ID="' + String(Chunks[I].ID) + '"');
+        DescribeOpaqueChunk(AStream, Chunks[I], ADest);
+      end;
     end;
 end;
 
