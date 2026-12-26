@@ -112,6 +112,7 @@ var
   Chunks: TContainerChunks;
   Frames: TSysExFrames;
   FormType, ID: AnsiString;
+  FormSize: LongWord;
   I: Integer;
 begin
   ADest.Clear;
@@ -119,6 +120,9 @@ begin
     raise Exception.Create('Truncated FORM resource');
   if not ReadFourCC(AStream, 0, ID) or (ID <> 'FORM') then
     raise Exception.Create('Not a FORM resource');
+  if not ReadBE32(AStream, 4, FormSize) or (FormSize < 4) or
+     not IsRangeValid(8, FormSize, AStream.Size) then
+    raise Exception.Create('Invalid FORM resource size');
   if not ReadFourCC(AStream, 8, FormType) or (FormType <> AExpectedType) then
     raise Exception.CreateFmt('Unexpected FORM type; expected %s', [String(AExpectedType)]);
 
