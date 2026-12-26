@@ -52,6 +52,10 @@ jobs:
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/MicroKbd.v7.sqt > work/sqd3-inspect.txt
           grep -q 'Format=SQD3STRG' work/sqd3-inspect.txt
           grep -q 'ID="GADG"' work/sqd3-inspect.txt
+          ./bin/MidiQuest_Extractor --mq-ini-inspect "work/sqz-check/Yamaha TX81Z.ini" > work/tx81z-ini-inspect.txt
+          grep -q 'Format=MQInstrumentINI' work/tx81z-ini-inspect.txt
+          grep -q 'NumDrivers=10' work/tx81z-ini-inspect.txt
+          grep -q 'DRIVER 9 name="System.b44"' work/tx81z-ini-inspect.txt
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/VOICE > work/syn9-inspect.txt
           grep -q 'Format=SYN9Channel' work/syn9-inspect.txt
           grep -q 'ID="SHDR"' work/syn9-inspect.txt
