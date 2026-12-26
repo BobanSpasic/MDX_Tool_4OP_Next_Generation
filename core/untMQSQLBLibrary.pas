@@ -13,6 +13,58 @@ implementation
 
 uses untBinaryUtils, untContainerScanner;
 
+type
+  TSQLBBodyRef = record
+    BankIndex: Integer;
+    BodyIndex: Integer;
+    Offset: Int64;
+    Size: Int64;
+  end;
+  TSQLBBodyRefs = array of TSQLBBodyRef;
+
+function BodyRangesEqual(AStream: TStream; AOffset1, AOffset2,
+  ASize: Int64): Boolean;
+var
+  SavePos, Remaining, Count: Int64;
+  Buffer1, Buffer2: array[0..4095] of Byte;
+begin
+  Result := False;
+  if ASize < 0 then Exit;
+  if not IsRangeValid(AOffset1, ASize, AStream.Size) or
+     not IsRangeValid(AOffset2, ASize, AStream.Size) then Exit;
+  SavePos := AStream.Position;
+  try
+    Remaining := ASize;
+    while Remaining > 0 do
+    begin
+      Count := Remaining;
+      if Count > SizeOf(Buffer1) then Count := SizeOf(Buffer1);
+      AStream.Position := AOffset1 + (ASize - Remaining);
+      AStream.ReadBuffer(Buffer1, Count);
+      AStream.Position := AOffset2 + (ASize - Remaining);
+      AStream.ReadBuffer(Buffer2, Count);
+      if not CompareMem(@Buffer1[0], @Buffer2[0], Count) then Exit;
+      Dec(Remaining, Count);
+    end;
+    Result := True;
+  finally
+    AStream.Position := SavePos;
+  end;
+end;
+
+procedure AddBodyRef(var ARefs: TSQLBBodyRefs; ABank, ABody: Integer;
+  AOffset, ASize: Int64);
+var
+  N: Integer;
+begin
+  N := Length(ARefs);
+  SetLength(ARefs, N + 1);
+  ARefs[N].BankIndex := ABank;
+  ARefs[N].BodyIndex := ABody;
+  ARefs[N].Offset := AOffset;
+  ARefs[N].Size := ASize;
+end;
+
 procedure AnalyzeBody(AStream: TStream; AOffset, ASize: Int64;
   out AFrameCount, ASevenBitFrames, AIncompleteStarts: Integer);
 var
@@ -108,6 +160,10 @@ var
   TotalCompleteFrames, TotalSevenBitFrames, TotalIncompleteStarts: Int64;
   BodiesWithFrames, BodiesWithoutFrames: Integer;
   TotalBodyBytes, MinBodySize, MaxBodySize: Int64;
+  BodyRefs: TSQLBBodyRefs;
+  BodySizes: TStringList;
+  K, L, DuplicatePairs: Integer;
+  SizeKey, SizeValue: string;
 begin
   ADest.Clear;
   if not IsSQLBRoot(AStream) then
@@ -139,6 +195,11 @@ begin
   TotalBodyBytes := 0;
   MinBodySize := High(Int64);
   MaxBodySize := 0;
+  SetLength(BodyRefs, 0);
+  BodySizes := TStringList.Create;
+  BodySizes.Sorted := True;
+  BodySizes.Duplicates := dupIgnore;
+  try
   ADest.Add('Format=MidiQuestSQLBLibrary');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
   ADest.Add('RootType=LIST SQLB');
@@ -185,6 +246,12 @@ begin
           BodyIndex := BankBodyCount;
           Inc(BankBodyCount);
           Inc(BodyCount);
+          AddBodyRef(BodyRefs, BankIndex, BodyIndex, Chunks[J].DataOffset,
+            Chunks[J].DataSize);
+          SizeKey := IntToStr(Chunks[J].DataSize);
+          K := BodySizes.IndexOfName(SizeKey);
+          if K < 0 then BodySizes.Add(SizeKey + '=1')
+          else BodySizes.ValueFromIndex[K] := IntToStr(StrToInt(BodySizes.ValueFromIndex[K]) + 1);
           FileName := BankDir + PathDelim +
             Format('body_%4.4d.bin', [BodyIndex]);
           CopyRange(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
@@ -228,8 +295,27 @@ begin
   ADest.Add('CompleteSysExFrames=' + IntToStr(TotalCompleteFrames));
   ADest.Add('SevenBitCompleteSysExFrames=' + IntToStr(TotalSevenBitFrames));
   ADest.Add('IncompleteF0Starts=' + IntToStr(TotalIncompleteStarts));
+  for K := 0 to BodySizes.Count - 1 do
+    ADest.Add('BODY_SIZE bytes=' + BodySizes.Names[K] +
+      ' count=' + BodySizes.ValueFromIndex[K]);
+  DuplicatePairs := 0;
+  for K := 0 to High(BodyRefs) - 1 do
+    for L := K + 1 to High(BodyRefs) do
+      if (BodyRefs[K].Size = BodyRefs[L].Size) and
+         BodyRangesEqual(AStream, BodyRefs[K].Offset, BodyRefs[L].Offset,
+           BodyRefs[K].Size) then
+      begin
+        Inc(DuplicatePairs);
+        ADest.Add(Format('BODY_DUPLICATE bank=%d index=%d matches_bank=%d index=%d size=%d',
+          [BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
+           BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex, BodyRefs[K].Size]));
+      end;
+  ADest.Add('BodyDuplicatePairs=' + IntToStr(DuplicatePairs));
   if BankCount = 0 then
     ADest.Add('Warning=No direct FORM BANK records found under LIST SQLB');
+  finally
+    BodySizes.Free;
+  end;
 end;
 
 end.
