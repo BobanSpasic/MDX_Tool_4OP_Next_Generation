@@ -45,6 +45,10 @@ begin
     Put(RightDir + PathDelim + 'nested' + PathDelim + 'changed-bytes.bin', #5#9);
 
     CompareDirectories(LeftDir, RightDir, Report);
+    Check(Pos('FILE side="LEFT" path="same.bin" size=2 sha256=', Report.Text) > 0,
+      'left-side SHA-256 inventory line');
+    Check(Pos('FILE side="RIGHT" path="same.bin" size=2 sha256=', Report.Text) > 0,
+      'right-side SHA-256 inventory line');
     Check(Pos('SAME_PATH_IDENTICAL name="same.bin"', Report.Text) > 0,
       'identical same-path file');
     Check(Pos('SAME_PATH_SIZE_CHANGED name="changed-size.bin"', Report.Text) > 0,
