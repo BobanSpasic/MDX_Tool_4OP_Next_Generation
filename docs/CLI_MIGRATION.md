@@ -30,6 +30,7 @@ The new CLI now includes:
 * `--hash` for SHA-256 voice fingerprints at the original parameter levels.
 * `--compare` for hash-level comparison plus packed VMEM byte-difference counts.
 * `--dupes` for recursive duplicate-fingerprint grouping.
+* `--normalize-v50` for opt-in V50-only parameter clamping, with unknown and unrelated extensions rejected and DELAY/EFEDS left untouched.
 
 The split serializer now follows the selected model profile. TX81Z emits ACED, DX11 emits ACED2, V50 emits ACED/ACED2/ACED3, and DX21 emits the base VCED only. DELAY and EFEDS are not emitted as TX81Z/DX11/V50 voice extensions.
 
