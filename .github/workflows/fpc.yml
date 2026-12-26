@@ -23,3 +23,5 @@ jobs:
         run: |
           fpc -Fu./core -FE./bin -FU./lib tests/test_scanner.lpr
           ./bin/test_scanner
+          fpc -Fu./core -FE./bin -FU./lib tests/test_container.lpr
+          ./bin/test_container
