@@ -63,13 +63,22 @@ var
 begin
   Result := False;
   SetLength(AData, 0);
-  S := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
   try
-    if (S.Size < 0) or (S.Size > AMaxSize) or (S.Size > High(SizeInt)) then Exit;
-    SetLength(AData, SizeInt(S.Size));
-    if S.Size > 0 then
-      if S.Read(AData[0], SizeInt(S.Size)) <> SizeInt(S.Size) then Exit;
-    Result := True;
+    S := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  except
+    Exit(False);
+  end;
+  try
+    try
+      if (S.Size < 0) or (S.Size > AMaxSize) or (S.Size > High(SizeInt)) then Exit;
+      SetLength(AData, SizeInt(S.Size));
+      if S.Size > 0 then
+        if S.Read(AData[0], SizeInt(S.Size)) <> SizeInt(S.Size) then Exit;
+      Result := True;
+    except
+      SetLength(AData, 0);
+      Result := False;
+    end;
   finally
     S.Free;
   end;
