@@ -23,6 +23,7 @@ begin
   WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
   WriteLn('  MDX4OP_CLI --compare <voice1.syx> <voice2.syx> [level]');
   WriteLn('  MDX4OP_CLI --dupes <directory> [level]');
+  WriteLn('  MDX4OP_CLI --normalize-v50 <input.syx> <output.syx>');
   WriteLn;
   WriteLn('--validate-v50 applies the V50 reference ranges to VCED payloads.');
   WriteLn('Do not use it as a TX81Z or DX11 range validator.');
@@ -334,6 +335,49 @@ begin
   end;
 end;
 
+procedure NormalizeV50File(const AInputFile, AOutputFile: string);
+var
+  S, OutStream: TMemoryStream;
+  Voice: T4OPVoiceContainer;
+  Dumps: TYamaha4OPDumps;
+  Report: TStringList;
+  I, VCEDCount: Integer;
+begin
+  S := TMemoryStream.Create; OutStream := TMemoryStream.Create;
+  Voice := T4OPVoiceContainer.Create; Report := TStringList.Create;
+  try
+    S.LoadFromFile(AInputFile);
+    ScanYamaha4OP(S, Dumps, True);
+    VCEDCount := 0;
+    for I := 0 to High(Dumps) do
+    begin
+      if Dumps[I].Status <> ypsValid then
+        raise Exception.Create('Input contains an invalid Yamaha dump: ' + Dumps[I].Detail);
+      if Dumps[I].Kind = ydkVCED then Inc(VCEDCount);
+      if Dumps[I].Kind = ydkUniversalExtension then
+        if not ((Dumps[I].ExtensionID = 'LM  8976AE') or
+                (Dumps[I].ExtensionID = 'LM  8023AE') or
+                (Dumps[I].ExtensionID = 'LM  8073AE')) then
+          raise Exception.Create('Refusing to discard non-V50/unknown extension ' +
+            Dumps[I].ExtensionID);
+    end;
+    if VCEDCount <> 1 then
+      raise Exception.CreateFmt('Expected exactly one VCED voice, found %d', [VCEDCount]);
+    if not LoadVoiceStrict(S, Voice) then
+      raise Exception.Create('Unable to load a complete Yamaha 4OP voice');
+    Voice.Model := ymV50;
+    if not NormalizeV50Voice(Voice, Report) then
+      raise Exception.Create('V50 normalization failed');
+    Voice.SysExVoiceToStream(1, OutStream);
+    OutStream.SaveToFile(AOutputFile);
+    WriteLn('Normalized V50 voice written to ', ExpandFileName(AOutputFile));
+    WriteLn('Changed parameter values: ', Report.Count);
+    for I := 0 to Report.Count - 1 do WriteLn('  ', Report[I]);
+  finally
+    Report.Free; Voice.Free; OutStream.Free; S.Free;
+  end;
+end;
+
 procedure Run;
 var
   Files: TStringList;
@@ -365,6 +409,12 @@ begin
     Level := 3;
     if ParamCount = 3 then Level := StrToIntDef(ParamStr(3), 3);
     HashVoice(ParamStr(2), Level);
+    Exit;
+  end;
+
+  if (Command = '--normalize-v50') and (ParamCount = 3) then
+  begin
+    NormalizeV50File(ParamStr(2), ParamStr(3));
     Exit;
   end;
 
