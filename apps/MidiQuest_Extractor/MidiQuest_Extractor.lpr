@@ -236,6 +236,8 @@ begin
     begin
       RunZipList(ParamStr(2));
     end
+    else if (ParamCount = 2) and (ParamStr(1) = '--mq-ini-inspect') then
+      RunMQINIInspect(ParamStr(2))
     else if (ParamCount = 2) and (ParamStr(1) = '--mq-inspect') then
       RunMQInspect(ParamStr(2))
     else if (ParamCount = 2) and (ParamStr(1) = '--sqz-list') then
