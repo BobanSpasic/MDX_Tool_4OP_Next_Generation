@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -78,6 +78,23 @@ begin
   end;
 end;
 
+procedure RunSQLBExtract(const AFileName, AOutputDir: string);
+var
+  Input: TFileStream;
+  Report: TStringList;
+begin
+  Input := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  Report := TStringList.Create;
+  try
+    ExtractSQLBLibrary(Input, AOutputDir, Report);
+    Report.SaveToFile(IncludeTrailingPathDelimiter(AOutputDir) + 'sqlb_manifest.txt');
+    WriteLn(Report.Text);
+  finally
+    Report.Free;
+    Input.Free;
+  end;
+end;
+
 procedure Run;
 var
   InputName, OutputDir, OutName: string;
@@ -110,6 +127,7 @@ begin
     WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
     WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
     WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
+    WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
     Halt(2);
   end;
 
@@ -252,6 +270,8 @@ begin
       ExtractZipArchive(ParamStr(2), ParamStr(3));
       WriteLn('ZIP archive extracted to ', ExpandFileName(ParamStr(3)));
     end
+    else if (ParamCount = 3) and (ParamStr(1) = '--sqlb-extract') then
+      RunSQLBExtract(ParamStr(2), ParamStr(3))
     else
       Run;
   except
