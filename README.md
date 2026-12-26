@@ -60,6 +60,8 @@ MDX4OP_CLI --voices <bank-file>
 MDX4OP_CLI --split <bank-file> <output-dir> [dx21|tx81z|dx11|v50]
 MDX4OP_CLI --join <input-dir> <output-file> [dx21|tx81z|dx11|v50]
 MDX4OP_CLI --hash <voice-file> [level]
+MDX4OP_CLI --compare <voice1.syx> <voice2.syx> [level]
+MDX4OP_CLI --dupes <directory> [level]
 MDX4OP_CLI --validate-v50 <file>
 \`\`\`
 
