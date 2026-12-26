@@ -39,6 +39,7 @@ The IFF/RIFF walker is a generic structural probe, not proof that every MidiQues
 * Unknown records remain available as raw bytes.
 * Extraction does not rewrite or repair the source.
 * Output filenames are generated from offsets and sequence numbers, not untrusted embedded names.
+* Recursive directory scans do not follow symbolic links; ZIP extraction rejects traversal paths, symbolic links and duplicate normalized entry paths.
 * Any future repair function must be opt-in and produce a change log.
 
 ## Yamaha 4OP domain model
