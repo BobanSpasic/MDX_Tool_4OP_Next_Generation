@@ -69,8 +69,9 @@ begin
       if KeyText = '' then Continue;
       ARawLines.Add(KeyText + '=' + ValueText);
       if Seen.IndexOf(KeyText) >= 0 then
-        ADuplicates.Add(KeyText + '=' + ValueText + ' (line ' +
-          IntToStr(I + 1) + ')')
+        ADuplicates.Add(KeyText + ' previous=' +
+          QuoteValue(ASettings.Values[KeyText]) + ' current=' +
+          QuoteValue(ValueText) + ' line=' + IntToStr(I + 1))
       else
         Seen.Add(KeyText);
       ASettings.Values[KeyText] := ValueText;
