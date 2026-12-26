@@ -4,7 +4,7 @@ unit untSafeFileUtils;
 
 interface
 
-uses Classes, SysUtils, Masks;
+uses Classes, SysUtils;
 
 function SameByteArrays(const A1, A2: array of Byte): Boolean;
 function PosBytes(const ABytes: array of Byte; AStream: TStream;
@@ -95,6 +95,32 @@ begin
   if Result = '' then Result := 'unnamed';
 end;
 
+function WildcardMatch(const AText, AMask: string): Boolean;
+var
+  TextPos, MaskPos, StarPos, RetryPos: SizeInt;
+begin
+  TextPos := 1; MaskPos := 1; StarPos := 0; RetryPos := 0;
+  while TextPos <= Length(AText) do
+  begin
+    if (MaskPos <= Length(AMask)) and
+       ((AMask[MaskPos] = '?') or (UpCase(AMask[MaskPos]) = UpCase(AText[TextPos]))) then
+    begin
+      Inc(TextPos); Inc(MaskPos);
+    end
+    else if (MaskPos <= Length(AMask)) and (AMask[MaskPos] = '*') then
+    begin
+      StarPos := MaskPos; Inc(MaskPos); RetryPos := TextPos;
+    end
+    else if StarPos <> 0 then
+    begin
+      MaskPos := StarPos + 1; Inc(RetryPos); TextPos := RetryPos;
+    end
+    else Exit(False);
+  end;
+  while (MaskPos <= Length(AMask)) and (AMask[MaskPos] = '*') do Inc(MaskPos);
+  Result := MaskPos > Length(AMask);
+end;
+
 procedure FindFilesRecursive(const ADirectory, AMask: string; AFiles: TStrings);
 var
   SR: TSearchRec;
@@ -111,7 +137,7 @@ begin
         FullName := DirName + SR.Name;
         if (SR.Attr and faDirectory) <> 0 then
           FindFilesRecursive(FullName, AMask, AFiles)
-        else if MatchesMask(SR.Name, AMask) then
+        else if WildcardMatch(SR.Name, AMask) then
           AFiles.Add(FullName);
       end;
     until FindNext(SR) <> 0;
