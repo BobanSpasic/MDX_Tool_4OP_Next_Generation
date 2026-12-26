@@ -231,3 +231,7 @@ The `--sqlb-extract <library.sql> <output-directory>` command now:
 The manifest links each extracted BODY file to its containing bank index. The complete bank record is retained alongside its extracted BODY files, so metadata and any unknown chunks remain recoverable. The handler does not interpret the bank metadata, assume one BODY per bank, or assume BODY contents are SysEx. Those semantic steps require further sample comparison and instrument-specific validation.
 
 CI runs the extractor against the supplied DX7.SQL and checks that all 5,697 bank records are preserved and that BODY extraction is non-empty. A synthetic regression fixture verifies multiple BODY chunks in one bank, exact payload bytes, preservation of the complete FORM BANK record and preservation of the PROP record.
+
+#### BODY payload framing classification
+
+SQLB extraction now adds a conservative framing summary for each BODY payload: the number of complete `F0 ... F7` byte frames, how many of those frames contain only seven-bit interior bytes, and the number of unterminated `F0` starts. This is a byte-pattern classifier only. It does not identify a manufacturer, model, message type, patch format, or prove that a BODY without such a frame is invalid. Original BODY files and complete bank records are preserved unchanged.
