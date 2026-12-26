@@ -2,7 +2,7 @@ program test_bank_data;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, unt4OPBank;
+uses Classes, SysUtils, unt4OPBank, untYamaha4OPSysEx;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
 begin
@@ -10,12 +10,14 @@ begin
 end;
 
 var
-  Bank: T4OPBankContainer;
+  Bank, Reloaded: T4OPBankContainer;
   Input, Output: TMemoryStream;
+  Dumps: TYamaha4OPDumps;
   I: Integer;
   B: Byte;
 begin
   Bank := T4OPBankContainer.Create;
+  Reloaded := T4OPBankContainer.Create;
   Input := TMemoryStream.Create;
   Output := TMemoryStream.Create;
   try
@@ -40,10 +42,15 @@ begin
     B := Output.ReadByte;
     Check(B = 0, 'zero-data bank checksum');
     Check(Output.ReadByte = $F7, 'SysEx end');
+    ScanYamaha4OP(Output, Dumps, True);
+    Check((Length(Dumps) = 1) and (Dumps[0].Kind = ydkVMEM) and
+      (Dumps[0].Status = ypsValid), 'serialized bank is a valid Yamaha VMEM dump');
+    Check(Reloaded.TryLoadBankFromStream(Output, 6), 'serialized bank reloads from payload offset');
     WriteLn('All Yamaha bank tests passed.');
   finally
     Output.Free;
     Input.Free;
+    Reloaded.Free;
     Bank.Free;
   end;
 end.
