@@ -8,7 +8,9 @@
 | RIFF | Structural scan | Little-endian chunk sizes. |
 | RIFX | Structural scan | Big-endian RIFF-style chunk sizes. |
 | Opaque wrappers containing FORM, RIFF, RIFX or BODY markers | Heuristic candidate scan | Candidate is reported with a warning; not treated as a confirmed MidiQuest version. |
-| Sound Quest native patch / bank / library / set / collection files | Not yet decoded | Need untouched real samples from each generation. Raw embedded SysEx and recognized chunks are still recovered where possible. |
+| Sound Quest native patch / bank / library / set / collection files (.SQL, .SQC, .SQS and driver-specific component extensions) | Not yet decoded | Need untouched real samples from each generation. Raw embedded SysEx and recognized chunks are still recovered where possible. |
+| Sound Quest Studio / Desktop / Remote / OSC files (.SQ9, .SQW, .MQR, .MQOSC) | Not yet decoded | These are application-state/layout formats, not assumed to be voice containers. |
+| Sound Quest instrument modules (.SQZ) | Not yet decoded | Published documentation describes proprietary compression; Midi Quest itself expands and installs these modules. |
 | Sound Quest .sqz module packages | Not yet decoded | Published documentation describes proprietary compression. Keep original bytes; do not claim support. |
 | Yamaha 4OP VCED / VMEM | Framing and checksum supported | VCED payload length 93; VMEM bank payload length 4096. |
 | Yamaha universal extension blocks | Identifier and framing supported | ACED, ACED2 and ACED3 IDs recognized; unknown IDs preserved/reported. |
