@@ -151,6 +151,9 @@ begin
       ReadMemberHeader(S, Name, CompressedSize);
       if not SafeMemberPath(Name, RelativeName) then
         raise Exception.CreateFmt('Unsafe SQZ member path rejected: %s', [Name]);
+      if Seen.IndexOf(RelativeName) >= 0 then
+        raise Exception.CreateFmt('Duplicate SQZ member path rejected: %s',
+          [Name]);
       Seen.Add(RelativeName);
       TargetName := IncludeTrailingPathDelimiter(AOutputDir) + RelativeName;
       ForceDirectories(ExtractFileDir(TargetName));
