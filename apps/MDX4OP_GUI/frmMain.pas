@@ -48,7 +48,7 @@ begin
 
   FAnalyze := TButton.Create(Self);
   FAnalyze.Parent := Self;
-  FAnalyze.Caption := 'Analyze SysEx';
+  FAnalyze.Caption := 'Analyze';
   FAnalyze.SetBounds(12, 52, 140, 32);
   FAnalyze.OnClick := @AnalyzeClick;
 
@@ -67,26 +67,48 @@ begin
   try
     D.Filter := 'SysEx and MIDI files|*.syx;*.mid;*.midi;*.bin;*.*|All files|*.*';
     if D.Execute then FPath.Text := D.FileName;
-  finally D.Free; end;
+  finally
+    D.Free;
+  end;
 end;
 
 procedure TMainForm.AnalyzeClick(Sender: TObject);
-var S: TFileStream; Frames: TSysExFrames; Dumps: TYamaha4OPDumps; I: Integer;
+var
+  S: TFileStream;
+  Frames: TSysExFrames;
+  Dumps: TYamaha4OPDumps;
+  I: Integer;
 begin
   FLog.Clear;
-  if not FileExists(FPath.Text) then begin FLog.Lines.Add('Select an existing file first.'); Exit; end;
+  if not FileExists(FPath.Text) then
+  begin
+    FLog.Lines.Add('Select an existing file first.');
+    Exit;
+  end;
   S := TFileStream.Create(FPath.Text, fmOpenRead or fmShareDenyNone);
   try
     ScanSysEx(S, Frames, True);
+    ScanYamaha4OP(S, Dumps, True);
     FLog.Lines.Add('File: ' + ExpandFileName(FPath.Text));
     FLog.Lines.Add('Bytes: ' + IntToStr(S.Size));
     FLog.Lines.Add('SysEx frames: ' + IntToStr(Length(Frames)));
     for I := 0 to High(Frames) do
-      FLog.Lines.Add(Format('%d: offset=%d length=%d terminated=%s seven-bit=%s',
-        [I, Frames[I].Offset, Frames[I].Length,
+      FLog.Lines.Add(Format('Frame %d: offset=%d length=%d terminated=%s seven-bit=%s',
+        [I + 1, Frames[I].Offset, Frames[I].Length,
          BoolToStr(Frames[I].Terminated, True),
          BoolToStr(Frames[I].SevenBitData, True)]));
-  finally S.Free; end;
+
+    FLog.Lines.Add('');
+    FLog.Lines.Add('Yamaha 4-OP structures: ' + IntToStr(Length(Dumps)));
+    for I := 0 to High(Dumps) do
+      FLog.Lines.Add(Format('offset=%d format=$%.2x channel=%d data=%d status=%s: %s',
+        [Dumps[I].Offset, Dumps[I].FormatByte, Dumps[I].Channel,
+         Dumps[I].DeclaredDataLength,
+         GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
+         Dumps[I].Detail]));
+  finally
+    S.Free;
+  end;
 end;
 
 end.
