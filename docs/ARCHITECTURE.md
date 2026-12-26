@@ -27,8 +27,8 @@ The extractor is deliberately instrument-agnostic.
 3. Walk chunks only when their declared sizes fit completely inside the parent boundary. Apply even-byte padding where the container convention requires it.
 4. Record unknown chunks without assigning speculative meanings.
 5. Independently scan the complete file for standard MIDI SysEx frames (`F0` through the next `F7`). A candidate is emitted only when its boundaries are valid; manufacturer/instrument bytes are not used as extraction filters.
-6. Deduplicate extracted frames by source offset, not by content. Identical messages at different offsets may be meaningful and must both be retained.
-7. Preserve raw chunks and write a manifest with offsets, lengths, signatures, parent relationships and parser warnings.
+7. Deduplicate extracted frames by source offset, not by content. Identical messages at different offsets may be meaningful and must both be retained.
+8. Preserve raw chunks and write a manifest with offsets, lengths, signatures, parent relationships and parser warnings.
 
 The IFF/RIFF walker is a generic structural probe, not proof that every MidiQuest generation uses IFF. Version-specific handlers must be added only after comparison of real sample files.
 
