@@ -13,7 +13,7 @@
 | Sound Quest instrument modules (.SQZ) | Not yet decoded | Published documentation describes proprietary compression; Midi Quest itself expands and installs these modules. |
 | Sound Quest .sqz module packages | Not yet decoded | Published documentation describes proprietary compression. Keep original bytes; do not claim support. |
 | Yamaha 4OP VCED / VMEM | Framing and checksum supported | VCED payload length 93; VMEM bank payload length 4096. |
-| Yamaha universal extension blocks | Identifier and framing supported | ACED, ACED2 and ACED3 IDs recognized; unknown IDs preserved/reported. |
+| Yamaha universal extension blocks | Identifier and framing supported | ACED/ACED2/ACED3, PCED/PCED2, PMEM/PMEM2 and microtuning IDs are identified; performance/microtuning payloads are not yet decoded. Unknown IDs are preserved/reported. |
 | Yamaha model parameter ranges | V50 only at present | TX81Z/DX11/DX21 range profiles still require model-specific validation tables. |
 
 "Supported" means the format has a parser and regression tests for the implemented structure. It does not imply that every possible vendor extension or version is understood.
