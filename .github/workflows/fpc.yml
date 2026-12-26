@@ -57,6 +57,11 @@ jobs:
           grep -q 'DescriptorDataRecordCount=5' work/sysxmap-multi-inspect.txt
           grep -q 'SelectorCount=15' work/sysxmap-multi-inspect.txt
           grep -q 'TrailingMetadataSize=7' work/sysxmap-multi-inspect.txt
+          ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/SysXMap.ID238.bin > work/sysxmap-trailing-inspect.txt
+          grep -q 'TrailingMetadataSize=6' work/sysxmap-trailing-inspect.txt
+          ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/SysXMap.ID5332.bin > work/sysxmap-empty-inspect.txt
+          grep -q 'DescriptorDataRecordCount=0' work/sysxmap-empty-inspect.txt
+          grep -q 'DecodedDATARecords=0' work/sysxmap-empty-inspect.txt
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/MicroKbd.v7.sqt > work/sqd3-inspect.txt
           grep -q 'Format=SQD3STRG' work/sqd3-inspect.txt
           grep -q 'ID="GADG"' work/sqd3-inspect.txt
