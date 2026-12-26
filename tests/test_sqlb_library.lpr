@@ -149,6 +149,15 @@ begin
       'bank_0000' + PathDelim + 'bank_record.form'),
       'complete FORM BANK record preserved');
 
+    Check(Pos('BODY_FRAME_CANDIDATE bank=0 index=3 frame=0 offset=0 size=3 file="banks/bank_0000/frames/body_0003_frame_0000.bin"', Report.Text) > 0,
+      'complete frame exported separately without its trailing byte');
+
+    B := ReadFileBytes(OutputDir + PathDelim + 'banks' + PathDelim +
+      'bank_0000' + PathDelim + 'frames' + PathDelim +
+      'body_0003_frame_0000.bin');
+    Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and
+      (B[2] = $F7), 'extracted frame contains only F0 through F7');
+
     B := ReadFileBytes(OutputDir + PathDelim + 'banks' + PathDelim +
       'bank_0000' + PathDelim + 'body_0000.bin');
     Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and
