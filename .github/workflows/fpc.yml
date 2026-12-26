@@ -33,6 +33,9 @@ jobs:
         run: fpc -Fu./core -FE./bin -FU./lib apps/MidiQuest_Extractor/MidiQuest_Extractor.lpr
       - name: Smoke-test supplied MidiQuest archives and SQZ modules
         run: |
+          ./bin/MidiQuest_Extractor --help > work/help.txt
+          grep -q -- '--mq-ini-compare' work/help.txt
+          grep -q -- '--sqlb-extract' work/help.txt
           ./bin/MidiQuest_Extractor --zip-list DX_MidiQuest6.ZIP > work/zip-list.txt
           grep -q 'ZIP entries=24' work/zip-list.txt
           ./bin/MidiQuest_Extractor --zip-extract DX_MidiQuest6.ZIP work/zip-check
