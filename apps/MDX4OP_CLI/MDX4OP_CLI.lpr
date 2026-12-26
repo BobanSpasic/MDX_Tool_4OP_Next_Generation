@@ -187,7 +187,7 @@ begin
     begin
       if Loaded = 32 then Break;
       S.Clear; S.LoadFromFile(Files[I]);
-      if not Voice.Load_Voice_FromStream(S, 0) then
+      if not LoadVoiceStrict(S, Voice) then
         raise Exception.Create('Not a recognized 4OP voice file: ' + Files[I]);
       Voice.Model := AModel;
       Inc(Loaded);
@@ -198,6 +198,25 @@ begin
     WriteLn('Created VMEM bank with ', Loaded, ' supplied voice(s).');
     if Loaded < 32 then WriteLn('Remaining slots contain initialized default voices.');
   finally S.Free; Voice.Free; Bank.Free; Files.Free; end;
+end;
+
+function LoadVoiceStrict(AStream: TMemoryStream;
+  AVoice: T4OPVoiceContainer): Boolean;
+var
+  Dumps: TYamaha4OPDumps;
+  I: Integer;
+  HasVCED: Boolean;
+begin
+  Result := False;
+  HasVCED := False;
+  ScanYamaha4OP(AStream, Dumps, True);
+  for I := 0 to High(Dumps) do
+  begin
+    if Dumps[I].Status <> ypsValid then Exit;
+    if Dumps[I].Kind = ydkVCED then HasVCED := True;
+  end;
+  if not HasVCED then Exit;
+  Result := AVoice.Load_Voice_FromStream(AStream, 0);
 end;
 
 procedure HashVoice(const AFileName: string; ALevel: Integer);
