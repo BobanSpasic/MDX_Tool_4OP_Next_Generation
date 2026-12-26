@@ -64,3 +64,31 @@ The next reverse-engineering targets should be separate handlers for:
 3. Module packages (`.sqz`) only if the user explicitly wants module extraction and supplies samples.
 
 Do not infer the native object type from the extension alone. Record the extension as a clue, inspect signatures and structure, and preserve the original bytes. A handler is "supported" only after it passes round-trip or independently verified extraction tests against real samples from that format generation.
+
+
+## User-supplied ZIP regression material
+
+The following original archives are committed at the repository root. Their bytes are retained unchanged; SHA-1 values below are Git blob identifiers, not content-format identifiers.
+
+### MidiQuest 6 archive
+
+* File: `DX_MidiQuest6.ZIP`
+* Git blob: `a23a8988fceaceb7990e53e04338ccf8319057d9`
+* ZIP entries: 24
+* Contents include `.SQG` sets, `.VBK` voice banks, `.SQL` libraries, one `.VCE` voice and a `.TXT` file.
+* Notable large member: `DX/DX7.SQL` (2,780,796 bytes uncompressed).
+* Other named members include TXROMA/TXROMB and TXSET set files. Extensions are recorded as evidence only; the extractor must inspect payloads rather than infer their internal layout.
+
+### MidiQuest 12.2 instrument-module archive
+
+* File: `MidiQuest12.2DB.zip`
+* Git blob: `ca96e42437ea310e77f26d00c1fa6433ec53d918`
+* ZIP entries: 4
+* Members: `Yamaha DX100.sqz`, `Yamaha DX11.sqz`, `Yamaha TX81Z.sqz`, `Yamaha V50.sqz`.
+* Each member is approximately 791 KB after ZIP decompression. This does not establish that the proprietary module payload itself is uncompressed or directly parseable.
+
+### ZIP tooling added
+
+The extractor now has separate `--zip-list` and `--zip-extract` commands backed by Free Pascal FCL's `Zipper` unit. The list operation reports member names, sizes, compression methods and CRC-32 values. Extraction rejects absolute/traversal paths and symbolic links before writing members beneath the selected output directory.
+
+This layer only removes the outer ZIP wrapper. It does not claim to decode MidiQuest native formats or the internal `.SQZ` module representation. After extraction, each member can be passed to the normal forensic scanner. The next reverse-engineering step is to compare the resulting raw member signatures, chunk trees and SysEx candidates across MidiQuest generations.
