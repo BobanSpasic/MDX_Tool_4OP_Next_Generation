@@ -23,6 +23,19 @@ type
   end;
   TSQLBBodyRefs = array of TSQLBBodyRef;
 
+function ReadByteAt(AStream: TStream; AOffset: Int64): Byte;
+var
+  SavePos: Int64;
+begin
+  SavePos := AStream.Position;
+  try
+    AStream.Position := AOffset;
+    AStream.ReadBuffer(Result, 1);
+  finally
+    AStream.Position := SavePos;
+  end;
+end;
+
 function BodyRangesEqual(AStream: TStream; AOffset1, AOffset2,
   ASize: Int64): Boolean;
 var
@@ -369,10 +382,10 @@ begin
           begin
             Inc(PrefixMatches);
             if PrefixMatches <= 50 then
-              ADest.Add(Format('BODY_PREFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d extra_length=1',
+              ADest.Add(Format('BODY_PREFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d extra_length=1 extra_value=$%.2x',
                 [BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
                  BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex,
-                 BodyRefs[L].Size]));
+                 BodyRefs[L].Size, ReadByteAt(AStream, BodyRefs[K].Offset + BodyRefs[L].Size)]));
           end;
           if BodyRangesEqual(AStream, BodyRefs[L].Offset,
             BodyRefs[K].Offset + 1, BodyRefs[L].Size) then
