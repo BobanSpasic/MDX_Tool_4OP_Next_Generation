@@ -36,7 +36,7 @@ Implemented and under regression testing:
 * CLI commands for analysis, batch inspection, bank voice listing, model-aware split/join and voice hashing.
 * GUI workflows for analysis, bank listing, splitting and joining.
 
-This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
+See the [format support matrix](docs/FORMAT_MATRIX.md) for the exact current coverage. This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
  
 ## Build
 
