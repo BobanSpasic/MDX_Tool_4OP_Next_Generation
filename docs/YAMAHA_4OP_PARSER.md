@@ -48,6 +48,6 @@ DELAY and EFEDS are deliberately not attached to TX81Z or DX11. Their appearance
 
 ## Parameter range validation status
 
-The original `untParConst.pas` range tables are now included with their original license notice. The first validator uses the original V50 VCED/ACED/ACED2/ACED3 min/max tables. It requires exact block lengths and reports each out-of-range parameter by name and index.
+The original `untParConst.pas` range tables are now included with their original license notice. The validator uses the original V50 VCED/ACED/ACED2/ACED3 min/max tables. It requires exact block lengths and reports each out-of-range parameter by name and index. The ported voice class's legacy CheckMinMax and Normalize methods are now gated to the V50 model and no longer validate or modify DELAY/EFEDS fields.
 
 Do not use the V50 range validator as a TX81Z or DX11 validator. Their model-specific legal ranges and bit encodings still need dedicated tables and reference dumps. The generic frame parser can already validate their SysEx framing and checksums without making that model-specific assumption.
