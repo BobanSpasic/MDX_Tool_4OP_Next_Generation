@@ -27,3 +27,5 @@ jobs:
           ./bin/test_container
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha4op.lpr
           ./bin/test_yamaha4op
+          fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha_validation.lpr
+          ./bin/test_yamaha_validation
