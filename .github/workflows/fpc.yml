@@ -230,3 +230,5 @@ jobs:
           ./bin/test_form_bank_extract
           fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_profile.lpr
           ./bin/test_form_bank_profile
+          fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_compare.lpr
+          ./bin/test_form_bank_compare
