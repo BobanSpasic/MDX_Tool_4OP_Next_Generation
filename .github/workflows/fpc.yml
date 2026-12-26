@@ -35,6 +35,8 @@ jobs:
         run: |
           ./bin/MidiQuest_Extractor --zip-list DX_MidiQuest6.ZIP > work/zip-list.txt
           grep -q 'ZIP entries=24' work/zip-list.txt
+          ./bin/MidiQuest_Extractor --zip-extract DX_MidiQuest6.ZIP work/zip-check
+          test "$(find work/zip-check -type f | wc -l)" -eq 23
           ./bin/MidiQuest_Extractor --sqz-list "work/midiquest12/Yamaha TX81Z.sqz" > work/sqz-list.txt
           grep -q 'SQZ members=183' work/sqz-list.txt
           ./bin/MidiQuest_Extractor --sqz-extract "work/midiquest12/Yamaha TX81Z.sqz" work/sqz-check
