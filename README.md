@@ -31,7 +31,7 @@ Implemented and under regression testing:
 * Generic raw SysEx scanning and Standard MIDI File track parsing, with manufacturer-independent SysEx extraction.
 * Original container preservation, raw chunk extraction and forensic manifests.
 * Ported Yamaha 4OP voice and bank records, with packed-layout checks and SHA-256 fingerprints.
-* Strict VCED/VMEM framing and checksum checks; explicit DX21, TX81Z, DX11 and V50 extension policies.
+* Strict VCED/VMEM framing and checksum checks; explicit DX21, TX81Z, DX11 and V50 extension policies, including documented extension-first serialization order.
 * V50-only parameter range validation, deliberately kept separate from TX81Z/DX11 validation.
 * CLI commands for analysis, batch inspection, bank voice listing, model-aware split/join, voice hashing, pairwise comparison, duplicate detection, checksum-only repair and V50-only normalization.
 * GUI workflows for analysis, bank listing, splitting, joining, checksum repair and V50-only normalization.
