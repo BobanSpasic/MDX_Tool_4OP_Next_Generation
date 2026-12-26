@@ -147,11 +147,156 @@ begin
   end;
 end;
 
+function ReadBE16(AStream: TStream; AOffset: Int64; out AValue: Word): Boolean;
+var
+  B: array[0..1] of Byte;
+begin
+  Result := False;
+  AValue := 0;
+  if not IsRangeValid(AOffset, 2, AStream.Size) then Exit;
+  AStream.Position := AOffset;
+  if AStream.Read(B, SizeOf(B)) <> SizeOf(B) then Exit;
+  AValue := (Word(B[0]) shl 8) or Word(B[1]);
+  Result := True;
+end;
+
+function ReadHexBytes(AStream: TStream; AOffset, ALength: Int64): string;
+var
+  B: array of Byte;
+  I: Integer;
+begin
+  Result := '';
+  if (ALength < 0) or (ALength > 1024 * 1024) or
+     not IsRangeValid(AOffset, ALength, AStream.Size) then Exit;
+  SetLength(B, ALength);
+  if ALength > 0 then
+  begin
+    AStream.Position := AOffset;
+    if AStream.Read(B[0], ALength) <> ALength then Exit;
+  end;
+  for I := 0 to High(B) do
+  begin
+    if I > 0 then Result := Result + ' ';
+    Result := Result + IntToHex(B[I], 2);
+  end;
+end;
+
+procedure InspectSysXDataRecords(AStream: TStream; ADest: TStrings);
+var
+  Chunks: TContainerChunks;
+  I, J, DataIndex, DescCount: Integer;
+  SelectorCount, TemplateLength: Word;
+  SelectorOffset, TemplateLengthOffset, TemplateOffset, TailOffset: Int64;
+  SelectorRaw: LongWord;
+  DescFound: Boolean;
+  TailSize: Int64;
+  TemplateFirst, TemplateLast: Byte;
+begin
+  ScanChunkContainers(AStream, Chunks);
+  DescFound := False;
+  DescCount := -1;
+  DataIndex := 0;
+  for I := 0 to High(Chunks) do
+    if (Chunks[I].ParentIndex = 0) and (Chunks[I].ID = 'DESC') and
+       (Chunks[I].DataSize = 4) then
+    begin
+      if ReadBE32(AStream, Chunks[I].DataOffset, SelectorRaw) then
+      begin
+        DescCount := SelectorRaw;
+        DescFound := True;
+      end;
+    end;
+
+  if DescFound then
+    ADest.Add('DescriptorDataRecordCount=' + IntToStr(DescCount));
+  for I := 0 to High(Chunks) do
+    if (Chunks[I].ParentIndex = 0) and (Chunks[I].ID = 'DATA') then
+    begin
+      Inc(DataIndex);
+      ADest.Add(Format('DATA_RECORD %d offset=%d payload_size=%d',
+        [DataIndex - 1, Chunks[I].DataOffset, Chunks[I].DataSize]));
+      if Chunks[I].DataSize < 26 then
+      begin
+        ADest.Add('  DecodeStatus=too-short-for-header-and-length');
+        Continue;
+      end;
+
+      ADest.Add('  Header20Hex=' + ReadHexBytes(AStream,
+        Chunks[I].DataOffset, 20));
+      if not ReadBE16(AStream, Chunks[I].DataOffset + 20, SelectorCount) then
+      begin
+        ADest.Add('  DecodeStatus=missing-selector-count');
+        Continue;
+      end;
+      ADest.Add('  SelectorCount=' + IntToStr(SelectorCount));
+      ADest.Add('  SelectorReservedHex=' + ReadHexBytes(AStream,
+        Chunks[I].DataOffset + 22, 2));
+
+      if SelectorCount > 4096 then
+      begin
+        ADest.Add('  DecodeStatus=unreasonable-selector-count');
+        Continue;
+      end;
+      SelectorOffset := Chunks[I].DataOffset + 24;
+      TemplateLengthOffset := SelectorOffset + Int64(SelectorCount) * 4;
+      if not IsRangeValid(SelectorOffset, Int64(SelectorCount) * 4 + 2,
+        Chunks[I].DataOffset + Chunks[I].DataSize) then
+      begin
+        ADest.Add('  DecodeStatus=selector-table-exceeds-DATA-boundary');
+        Continue;
+      end;
+
+      for J := 0 to SelectorCount - 1 do
+      begin
+        if not ReadBE32(AStream, SelectorOffset + Int64(J) * 4,
+          SelectorRaw) then Break;
+        ADest.Add(Format('  SELECTOR %d raw=0x%s fixed16_16_integer=%d fraction=%d',
+          [J, IntToHex(SelectorRaw, 8), SelectorRaw shr 16,
+           SelectorRaw and $FFFF]));
+      end;
+
+      if not ReadBE16(AStream, TemplateLengthOffset, TemplateLength) then
+      begin
+        ADest.Add('  DecodeStatus=missing-template-length');
+        Continue;
+      end;
+      TemplateOffset := TemplateLengthOffset + 2;
+      if not IsRangeValid(TemplateOffset, TemplateLength,
+        Chunks[I].DataOffset + Chunks[I].DataSize) then
+      begin
+        ADest.Add('  DecodeStatus=template-exceeds-DATA-boundary');
+        Continue;
+      end;
+
+      ADest.Add('  TemplateLength=' + IntToStr(TemplateLength));
+      ADest.Add('  TemplateHex=' + ReadHexBytes(AStream,
+        TemplateOffset, TemplateLength));
+      if TemplateLength > 0 then
+      begin
+        AStream.Position := TemplateOffset;
+        AStream.Read(TemplateFirst, 1);
+        AStream.Position := TemplateOffset + TemplateLength - 1;
+        AStream.Read(TemplateLast, 1);
+        ADest.Add('  TemplateStartsF0=' + BoolToStr(TemplateFirst = $F0, True));
+        ADest.Add('  TemplateEndsF7=' + BoolToStr(TemplateLast = $F7, True));
+      end;
+
+      TailOffset := TemplateOffset + TemplateLength;
+      TailSize := Chunks[I].DataOffset + Chunks[I].DataSize - TailOffset;
+      ADest.Add('  TrailingMetadataSize=' + IntToStr(TailSize));
+      if TailSize > 0 then
+        ADest.Add('  TrailingMetadataHex=' + ReadHexBytes(AStream,
+          TailOffset, TailSize));
+    end;
+  ADest.Add('DecodedDATARecords=' + IntToStr(DataIndex));
+end;
+
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
 begin
   // The on-disk structure is standard FORM with type SYSX and child chunks
   // DESC and DATA. The concatenated label "SYSXDESC" is not an eight-byte type.
   InspectIFFResource(AStream, ADest, 'SYSX', 'SysXDesc', True);
+  InspectSysXDataRecords(AStream, ADest);
 end;
 
 procedure InspectSQD3STRG(AStream: TStream; ADest: TStrings);
