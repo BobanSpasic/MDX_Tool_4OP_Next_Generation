@@ -26,7 +26,7 @@ implementation
 
 constructor TMainForm.Create(AOwner: TComponent);
 begin
-  inherited CreateNew(AOwner, 1);
+  inherited Create(AOwner);
   Caption := 'MDX Tool 4OP - Next Generation';
   Width := 900;
   Height := 620;
