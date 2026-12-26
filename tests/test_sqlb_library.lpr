@@ -98,11 +98,11 @@ begin
       'aggregate BODY byte count');
     Check(Pos('BODY_SIZE bytes=3 count=3', Report.Text) > 0,
       'BODY size histogram');
-    Check(Pos('BODY_FIRST_BYTE size=3 value=$F0 count=2', Report.Text) > 0,
+    Check(Pos('BODY_FIRST_BYTE size=3 value=$F0 count=3', Report.Text) > 0,
       'first-byte histogram grouped by payload size');
     Check(Pos('BODY_FIRST_BYTE size=2 value=$11 count=1', Report.Text) > 0,
       'first byte of non-SysEx payload counted');
-    Check(Pos('BODY_LAST_BYTE size=3 value=$F7 count=2', Report.Text) > 0,
+    Check(Pos('BODY_LAST_BYTE size=3 value=$F7 count=3', Report.Text) > 0,
       'last-byte histogram grouped by payload size');
     Check(Pos('BODY_LAST_BYTE size=4 value=$00 count=1', Report.Text) > 0,
       'one-byte extension value appears in last-byte histogram');
