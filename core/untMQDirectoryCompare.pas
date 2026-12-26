@@ -163,6 +163,14 @@ begin
     CollectFiles(RBase, RBase, 'RIGHT', RightItems, Skipped);
     if Length(LeftItems) > 1 then QuickSort(LeftItems, 0, High(LeftItems));
     if Length(RightItems) > 1 then QuickSort(RightItems, 0, High(RightItems));
+    for I := 0 to High(LeftItems) do
+      ADest.Add('FILE side="LEFT" path="' + LeftItems[I].RelativeName +
+        '" size=' + IntToStr(LeftItems[I].FileSize) +
+        ' sha256=' + LeftItems[I].SHA256);
+    for I := 0 to High(RightItems) do
+      ADest.Add('FILE side="RIGHT" path="' + RightItems[I].RelativeName +
+        '" size=' + IntToStr(RightItems[I].FileSize) +
+        ' sha256=' + RightItems[I].SHA256);
     SetLength(UsedRight, Length(RightItems));
     SamePath := 0;
     ChangedSize := 0;
