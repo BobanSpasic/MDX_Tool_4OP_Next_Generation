@@ -450,10 +450,20 @@ A separate instrument-independent directory comparator is available as:
 MidiQuest_Extractor --directory-compare <left-directory> <right-directory>
 ```
 
-It recursively inventories files and compares relative paths without assuming a particular instrument, extension, or container generation. Same-path files are classified as byte-identical, size-changed, or same-size byte-changed. Files without a same-path counterpart are checked for identical content under another relative path; such matches are reported as rename candidates, not asserted to be semantic renames. Remaining files are listed as left-only or right-only. SHA-256 is used to narrow candidates, and direct byte comparison is required before declaring two files identical. File paths are case-sensitive. Files that cannot be read are listed as skipped.
+It recursively inventories files with SHA-256 fingerprints and compares relative paths without assuming a particular instrument, extension, or container generation. Same-path files are classified as byte-identical, size-changed, or same-size byte-changed. Files without a same-path counterpart are checked for identical content under another relative path; such matches are reported as rename candidates, not asserted to be semantic renames. Remaining files are listed as left-only or right-only. SHA-256 is used to narrow candidates, and direct byte comparison is required before declaring two files identical. File paths are case-sensitive. Files that cannot be read are listed as skipped.
 
-CI now emits two reports in the `midiquest-cross-version-comparison` artifact:
+CI now emits comparison reports in the `midiquest-cross-version-comparison` artifact:
 * `midiquest6-vs-12.2-tx81z.txt`: a broad comparison of the supplied MidiQuest 6 DX corpus against the extracted MidiQuest 12.2 TX81Z resource tree. The folder layouts are not assumed to correspond, so unmatched paths are expected and remain visible.
-* `mq12-tx81z-vs-dx11.txt`: a controlled comparison of the two supplied MidiQuest 12.2 module roots. The shared TX81Z resource directory is expected to match; the model-specific root INI filenames are expected to differ.
+* `mq12-tx81z-vs-dx11.txt`, `mq12-tx81z-vs-dx100.txt`, and `mq12-tx81z-vs-v50.txt`: controlled comparisons of the supplied MidiQuest 12.2 module roots. Each comparison reports 182 byte-identical same-path files under the shared `TX81Z/` resource directory, plus one model-specific root INI on each side. CI asserts these counts for all three modules.
 
 The second comparison is a useful controlled test of the comparator; the first is a cross-generation inventory, not proof that similarly named files have the same role. No fields or file semantics are inferred from byte similarity alone.
+
+
+### First cross-corpus comparison results
+
+The first CI comparison reports confirm:
+* The supplied MidiQuest 6 `DX/` folder has 23 files; the extracted MidiQuest 12.2 TX81Z resource directory has 182. There are no same-relative-path matches and no byte-identical content matches across these two particular directory trees. This is a narrow corpus observation: it does not establish that MidiQuest 6 and MidiQuest 12.2 have no shared internal structures, especially because the compared folders represent different resource collections.
+* The MidiQuest 12.2 TX81Z and DX11 module roots each contain 183 files. Exactly 182 files under `TX81Z/` are byte-identical at the same relative paths. The remaining file is the model-specific root INI (`Yamaha TX81Z.ini` versus `Yamaha DX11.ini`). The same 182+1+1 pattern is now checked for DX100 and V50 modules.
+* The reports include a SHA-256 line for every readable file. SHA-256 is an index/fingerprint, not a replacement for the byte comparison used to confirm identical content.
+
+These results show that the four supplied MidiQuest 12.2 modules reuse a common 182-file resource tree in this sample set while carrying distinct root INI files. No claim is made that the INI files differ only in a particular field; their content remains available for further structured comparison.
