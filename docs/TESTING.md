@@ -24,7 +24,8 @@ Compile and run `tests/test_scanner.lpr`. It covers a valid frame, offsets, leng
 * integer-overflow-sized lengths;
 * truncated header and missing pad byte;
 * marker strings inside ordinary binary payload;
-* unknown chunk IDs.
+* unknown chunk IDs;
+* truncated roots and child chunks whose declared sizes exceed their parent boundary.
 
 ### Yamaha 4OP (planned fixtures)
 * VCED and VMEM known-good dumps;
@@ -40,6 +41,11 @@ Compile and run `tests/test_scanner.lpr`. It covers a valid frame, offsets, leng
 ### MidiQuest (required real-world fixtures)
 Use at least one untouched container from each available old and new MidiQuest generation, with version/instrument metadata. Compare extracted SysEx against the corresponding standalone export when available. Never declare a version supported solely because a marker string was found.
 
+
+### Archive extraction safety
+* ZIP traversal paths, symbolic links and duplicate normalized entry names are rejected before extraction.
+* SQZ member names are checked for absolute paths, traversal components and duplicates.
+* Recursive directory scans do not follow symbolic links.
 
 ## Additional core coverage
 
