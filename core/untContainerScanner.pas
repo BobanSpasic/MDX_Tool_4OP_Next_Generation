@@ -66,6 +66,7 @@ var
   ID: AnsiString;
   RawSize: QWord;
   C: TContainerChunk;
+  ChildBigEndian: Boolean;
 begin
   if ADepth > AMaxDepth then Exit;
   P := AStart;
@@ -93,8 +94,11 @@ begin
     if C.IsContainer and (RawSize >= 4) and (ADepth < AMaxDepth) then
     begin
       ChildStart := HeaderEnd + 4;
+      ChildBigEndian := ABigEndian;
+      if ID = 'RIFF' then ChildBigEndian := False
+      else if ID = 'FORM' then ChildBigEndian := True;
       Walk(AStream, ChildStart, DataEnd, Length(AChunks)-1, ADepth+1,
-        AMaxDepth, ABigEndian, AChunks);
+        AMaxDepth, ChildBigEndian, AChunks);
     end;
     NextPos := DataEnd;
     if (RawSize and 1) <> 0 then Inc(NextPos);
