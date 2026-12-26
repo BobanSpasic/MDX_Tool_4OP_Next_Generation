@@ -65,7 +65,7 @@ begin
   else if AID = 'LM  8073PE' then Result := 'V50 PCED2'
   else if AID = 'LM  8976PM' then Result := 'DX11 PMEM'
   else if AID = 'LM  8073PM' then Result := 'V50 PMEM2'
-  else if AID = 'LM  8073EF' then Result := 'V50 EFEDS'
+  else if AID = 'LM  8036EF' then Result := 'YS EFEDS'
   else if AID = 'LM  8054DL' then Result := 'DS55 DELAY'
   else if AID = 'LM  MCRTE0' then Result := 'Microtuning OCT'
   else if AID = 'LM  MCRTE1' then Result := 'Microtuning FULL'
@@ -88,15 +88,16 @@ begin
   ADump.Status := ypsNotYamaha;
   Result := False;
 
+  if not ReadByteAt(AStream, AFrame.Offset, B) or (B <> $F0) then Exit;
+  if not ReadByteAt(AStream, AFrame.Offset + 1, B) or (B <> $43) then Exit;
+  Result := True;
+
   if (not AFrame.Terminated) or (AFrame.Length < 8) then
   begin
     ADump.Status := ypsMalformed;
-    ADump.Detail := 'Incomplete or too-short SysEx frame';
+    ADump.Detail := 'Incomplete or too-short Yamaha SysEx frame';
     Exit;
   end;
-
-  if not ReadByteAt(AStream, AFrame.Offset, B) or (B <> $F0) then Exit;
-  if not ReadByteAt(AStream, AFrame.Offset + 1, B) or (B <> $43) then Exit;
 
   if not ReadByteAt(AStream, AFrame.Offset + 2, B) then
   begin
