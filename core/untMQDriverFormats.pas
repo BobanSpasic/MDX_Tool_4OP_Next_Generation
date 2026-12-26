@@ -337,10 +337,24 @@ begin
 end;
 
 procedure InspectSYN9Channel(AStream: TStream; ADest: TStrings);
+var
+  Chunks: TContainerChunks;
+  I: Integer;
 begin
   // Instrument channel/driver resources use FORM SYN9 with CHNL, SHDR, FILE,
-  // TRAN, RECV and optional AUDI/XTRA chunks. The binary payloads are opaque.
+  // TRAN, RECV and optional AUDI/XTRA chunks. SHDR/TRAN/RECV/AUDI remain opaque.
   InspectIFFResource(AStream, ADest, 'SYN9', 'SYN9Channel', False);
+  ScanChunkContainers(AStream, Chunks);
+  for I := 0 to High(Chunks) do
+    if Chunks[I].ParentIndex = 0 then
+    begin
+      if Chunks[I].ID = 'CHNL' then
+        ADest.Add('CHNLHex=' + ReadHexBytes(AStream,
+          Chunks[I].DataOffset, Chunks[I].DataSize))
+      else if Chunks[I].ID = 'FILE' then
+        ADest.Add('FILEPayloadASCII=' + ReadASCIIBytes(AStream,
+          Chunks[I].DataOffset, Chunks[I].DataSize));
+    end;
 end;
 
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
