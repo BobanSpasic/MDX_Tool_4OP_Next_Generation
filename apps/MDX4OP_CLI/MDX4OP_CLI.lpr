@@ -227,6 +227,10 @@ begin
   begin
     if Dumps[I].Status <> ypsValid then Exit;
     if Dumps[I].Kind = ydkVCED then HasVCED := True;
+    if (Dumps[I].Kind = ydkUniversalExtension) and
+       not ((Dumps[I].ExtensionID = 'LM  8976AE') or
+            (Dumps[I].ExtensionID = 'LM  8023AE') or
+            (Dumps[I].ExtensionID = 'LM  8073AE')) then Exit;
   end;
   if not HasVCED then Exit;
   Result := AVoice.Load_Voice_FromStream(AStream, 0);
