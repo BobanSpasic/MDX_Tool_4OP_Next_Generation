@@ -22,7 +22,8 @@ type
   end;
   TFileItems = array of TFileItem;
 
-procedure CollectFiles(const ABase, ACurrent: string; var AItems: TFileItems;\n  ASkipped: TStrings);
+procedure CollectFiles(const ABase, ACurrent, ASide: string;
+  var AItems: TFileItems; ASkipped: TStrings);
 var
   SR: TSearchRec;
   R: Integer;
@@ -37,7 +38,7 @@ begin
       if (SR.Name = '.') or (SR.Name = '..') then Continue;
       FullName := IncludeTrailingPathDelimiter(ACurrent) + SR.Name;
       if (SR.Attr and faDirectory) <> 0 then
-        CollectFiles(ABase, FullName, AItems, ASkipped)
+        CollectFiles(ABase, FullName, ASide, AItems, ASkipped)
       else
       begin
         try
@@ -56,8 +57,8 @@ begin
             S.Free;
           end;
         except
-          { Unreadable files are deliberately omitted from the inventory and
-            are reported by the caller's separate directory scan limitation. }
+          ASkipped.Add(ASide + ':' + Copy(FullName,
+            Length(IncludeTrailingPathDelimiter(ABase)) + 1, MaxInt));
         end;
       end;
     until FindNext(SR) <> 0;
@@ -118,12 +119,19 @@ begin
   end;
 end;
 
-function FindByName(const AItems: TFileItems; const AName: string;
-  AStart: Integer): Integer;
-var I: Integer;
+function FindByName(const AItems: TFileItems; const AName: string): Integer;
+var
+  L, H, M, C: Integer;
 begin
-  for I := AStart to High(AItems) do
-    if AItems[I].RelativeName = AName then Exit(I);
+  L := 0;
+  H := High(AItems);
+  while L <= H do
+  begin
+    M := (L + H) div 2;
+    C := CompareStr(AItems[M].RelativeName, AName);
+    if C = 0 then Exit(M);
+    if C < 0 then L := M + 1 else H := M - 1;
+  end;
   Result := -1;
 end;
 
@@ -134,105 +142,121 @@ var
   I, J, K, SamePath, ChangedSize, ChangedBytes, LeftOnly, RightOnly,
     RenamePairs: Integer;
   UsedRight: array of Boolean;
+  Skipped: TStringList;
   LBase, RBase: string;
 begin
   ADest.Clear;
   LBase := ExcludeTrailingPathDelimiter(ExpandFileName(ALeftDirectory));
   RBase := ExcludeTrailingPathDelimiter(ExpandFileName(ARightDirectory));
+  if not DirectoryExists(LBase) then
+    raise Exception.Create('Left directory not found: ' + LBase);
+  if not DirectoryExists(RBase) then
+    raise Exception.Create('Right directory not found: ' + RBase);
   ADest.Add('Format=GenericDirectoryComparison');
   ADest.Add('Left=' + LBase);
   ADest.Add('Right=' + RBase);
   SetLength(LeftItems, 0);
   SetLength(RightItems, 0);
-  CollectFiles(LBase, LBase, LeftItems);
-  CollectFiles(RBase, RBase, RightItems);
-  if Length(LeftItems) > 1 then QuickSort(LeftItems, 0, High(LeftItems));
-  if Length(RightItems) > 1 then QuickSort(RightItems, 0, High(RightItems));
-  SetLength(UsedRight, Length(RightItems));
-  SamePath := 0;
-  ChangedSize := 0;
-  ChangedBytes := 0;
-  LeftOnly := 0;
-  RightOnly := 0;
-  RenamePairs := 0;
+  Skipped := TStringList.Create;
+  try
+    CollectFiles(LBase, LBase, 'LEFT', LeftItems, Skipped);
+    CollectFiles(RBase, RBase, 'RIGHT', RightItems, Skipped);
+    if Length(LeftItems) > 1 then QuickSort(LeftItems, 0, High(LeftItems));
+    if Length(RightItems) > 1 then QuickSort(RightItems, 0, High(RightItems));
+    SetLength(UsedRight, Length(RightItems));
+    SamePath := 0;
+    ChangedSize := 0;
+    ChangedBytes := 0;
+    LeftOnly := 0;
+    RightOnly := 0;
+    RenamePairs := 0;
 
-  for I := 0 to High(LeftItems) do
-  begin
-    J := FindByName(RightItems, LeftItems[I].RelativeName, 0);
-    if J >= 0 then
+    for I := 0 to High(LeftItems) do
     begin
-      UsedRight[J] := True;
-      if (LeftItems[I].FileSize = RightItems[J].FileSize) and
-         (LeftItems[I].SHA256 = RightItems[J].SHA256) and
-         FilesEqual(LeftItems[I].FullName, RightItems[J].FullName) then
-      begin
-        Inc(SamePath);
-        ADest.Add('SAME_PATH_IDENTICAL name="' + LeftItems[I].RelativeName +
-          '" size=' + IntToStr(LeftItems[I].FileSize));
-      end
-      else if LeftItems[I].FileSize <> RightItems[J].FileSize then
-      begin
-        Inc(ChangedSize);
-        ADest.Add('SAME_PATH_SIZE_CHANGED name="' + LeftItems[I].RelativeName +
-          '" left_size=' + IntToStr(LeftItems[I].FileSize) +
-          ' right_size=' + IntToStr(RightItems[J].FileSize));
-      end
-      else
-      begin
-        Inc(ChangedBytes);
-        ADest.Add('SAME_PATH_BYTES_CHANGED name="' + LeftItems[I].RelativeName +
-          '" size=' + IntToStr(LeftItems[I].FileSize));
-      end;
-    end;
-  end;
-
-  for I := 0 to High(LeftItems) do
-    if FindByName(RightItems, LeftItems[I].RelativeName, 0) < 0 then
-    begin
-      J := -1;
-      for K := 0 to High(RightItems) do
-        if (not UsedRight[K]) and
-           (LeftItems[I].FileSize = RightItems[K].FileSize) and
-           (LeftItems[I].SHA256 = RightItems[K].SHA256) then
-          if FilesEqual(LeftItems[I].FullName, RightItems[K].FullName) then
-          begin J := K; Break; end;
+      J := FindByName(RightItems, LeftItems[I].RelativeName);
       if J >= 0 then
       begin
         UsedRight[J] := True;
-        Inc(RenamePairs);
-        ADest.Add('IDENTICAL_CONTENT_DIFFERENT_PATH left="' +
-          LeftItems[I].RelativeName + '" right="' +
-          RightItems[J].RelativeName + '" size=' +
-          IntToStr(LeftItems[I].FileSize));
-      end
-      else
-      begin
-        Inc(LeftOnly);
-        ADest.Add('LEFT_ONLY name="' + LeftItems[I].RelativeName +
-          '" size=' + IntToStr(LeftItems[I].FileSize));
+        if (LeftItems[I].FileSize = RightItems[J].FileSize) and
+           (LeftItems[I].SHA256 = RightItems[J].SHA256) and
+           FilesEqual(LeftItems[I].FullName, RightItems[J].FullName) then
+        begin
+          Inc(SamePath);
+          ADest.Add('SAME_PATH_IDENTICAL name="' + LeftItems[I].RelativeName +
+            '" size=' + IntToStr(LeftItems[I].FileSize));
+        end
+        else if LeftItems[I].FileSize <> RightItems[J].FileSize then
+        begin
+          Inc(ChangedSize);
+          ADest.Add('SAME_PATH_SIZE_CHANGED name="' + LeftItems[I].RelativeName +
+            '" left_size=' + IntToStr(LeftItems[I].FileSize) +
+            ' right_size=' + IntToStr(RightItems[J].FileSize));
+        end
+        else
+        begin
+          Inc(ChangedBytes);
+          ADest.Add('SAME_PATH_BYTES_CHANGED name="' + LeftItems[I].RelativeName +
+            '" size=' + IntToStr(LeftItems[I].FileSize));
+        end;
       end;
     end;
 
-  for J := 0 to High(RightItems) do
-    if not UsedRight[J] then
-    begin
-      if FindByName(LeftItems, RightItems[J].RelativeName, 0) < 0 then
+    for I := 0 to High(LeftItems) do
+      if FindByName(RightItems, LeftItems[I].RelativeName) < 0 then
       begin
-        Inc(RightOnly);
-        ADest.Add('RIGHT_ONLY name="' + RightItems[J].RelativeName +
-          '" size=' + IntToStr(RightItems[J].FileSize));
+        J := -1;
+        for K := 0 to High(RightItems) do
+          if (not UsedRight[K]) and
+             (LeftItems[I].FileSize = RightItems[K].FileSize) and
+             (LeftItems[I].SHA256 = RightItems[K].SHA256) then
+            if FilesEqual(LeftItems[I].FullName, RightItems[K].FullName) then
+            begin
+              J := K;
+              Break;
+            end;
+        if J >= 0 then
+        begin
+          UsedRight[J] := True;
+          Inc(RenamePairs);
+          ADest.Add('IDENTICAL_CONTENT_DIFFERENT_PATH left="' +
+            LeftItems[I].RelativeName + '" right="' +
+            RightItems[J].RelativeName + '" size=' +
+            IntToStr(LeftItems[I].FileSize));
+        end
+        else
+        begin
+          Inc(LeftOnly);
+          ADest.Add('LEFT_ONLY name="' + LeftItems[I].RelativeName +
+            '" size=' + IntToStr(LeftItems[I].FileSize));
+        end;
       end;
-    end;
 
-  ADest.Add('LeftFiles=' + IntToStr(Length(LeftItems)));
-  ADest.Add('RightFiles=' + IntToStr(Length(RightItems)));
-  ADest.Add('SamePathIdentical=' + IntToStr(SamePath));
-  ADest.Add('SamePathSizeChanged=' + IntToStr(ChangedSize));
-  ADest.Add('SamePathBytesChanged=' + IntToStr(ChangedBytes));
-  ADest.Add('IdenticalContentDifferentPath=' + IntToStr(RenamePairs));
-  ADest.Add('LeftOnly=' + IntToStr(LeftOnly));
-  ADest.Add('RightOnly=' + IntToStr(RightOnly));
-  ADest.Add('ComparisonComplete=True');
+    for J := 0 to High(RightItems) do
+      if not UsedRight[J] then
+      begin
+        if FindByName(LeftItems, RightItems[J].RelativeName) < 0 then
+        begin
+          Inc(RightOnly);
+          ADest.Add('RIGHT_ONLY name="' + RightItems[J].RelativeName +
+            '" size=' + IntToStr(RightItems[J].FileSize));
+        end;
+      end;
+
+    ADest.Add('LeftFiles=' + IntToStr(Length(LeftItems)));
+    ADest.Add('RightFiles=' + IntToStr(Length(RightItems)));
+    ADest.Add('SamePathIdentical=' + IntToStr(SamePath));
+    ADest.Add('SamePathSizeChanged=' + IntToStr(ChangedSize));
+    ADest.Add('SamePathBytesChanged=' + IntToStr(ChangedBytes));
+    ADest.Add('IdenticalContentDifferentPath=' + IntToStr(RenamePairs));
+    ADest.Add('LeftOnly=' + IntToStr(LeftOnly));
+    ADest.Add('RightOnly=' + IntToStr(RightOnly));
+    for I := 0 to Skipped.Count - 1 do
+      ADest.Add('SKIPPED path="' + Skipped[I] + '" reason="read_error"');
+    ADest.Add('SkippedFiles=' + IntToStr(Skipped.Count));
+    ADest.Add('ComparisonComplete=True');
+  finally
+    Skipped.Free;
+  end;
 end;
 
 end.
