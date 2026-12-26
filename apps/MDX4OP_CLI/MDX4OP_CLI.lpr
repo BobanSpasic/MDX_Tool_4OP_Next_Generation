@@ -2,7 +2,7 @@ program MDX4OP_CLI;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, Math, TypInfo, untSysExScanner, untSafeFileUtils,
+uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
   untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
   unt4OPVoice, unt4OPBank;
 
@@ -264,7 +264,8 @@ begin
     if Length(B1) > 0 then S1.ReadBuffer(B1[0], Length(B1));
     if Length(B2) > 0 then S2.ReadBuffer(B2[0], Length(B2));
     Differences := Abs(Length(B1) - Length(B2));
-    MinLength := Min(Length(B1), Length(B2));
+    MinLength := Length(B1);
+    if Length(B2) < MinLength then MinLength := Length(B2);
     for I := 0 to MinLength - 1 do
       if B1[I] <> B2[I] then Inc(Differences);
     WriteLn('Voice 1: ', AFile1);
