@@ -154,3 +154,25 @@ The SysXMap.ID*.bin inventory contains 37 descriptors: 33 have one or more DATA 
 ### SYN9 instrument channel resources
 
 A further 44 files in the shared resource directory are FORM SYN9 resources. They begin with a CHNL record and generally contain SHDR, FILE, TRAN and RECV records, with optional AUDI records and model-specific variations. Example resources include VOICE, VOICE.BNK, PERFORM, EFFECT, SYSTEM, MICRO.KBD, MICRO.OCT, PCT, RHYTHM and V50 sequencer/song drivers. The common SHDR record is 370 bytes in the observed samples. TRAN and RECV payloads are binary and do not appear as plain-text SysEx; no decryption or semantic interpretation is claimed. The inspector now reports their bounded chunk structure while retaining all payload bytes unchanged.
+
+
+### Model INI driver tables: first semantic configuration pass
+
+The four model-root INI files were inspected as configuration tables rather than treated as patch data. Each declares a model name, a shared resource directory (Dir=TX81Z), a NumDrivers count, and indexed IDn driver names. The observed counts are:
+
+| Module | NumDrivers | Driver table |
+|---|---:|---|
+| Yamaha DX100 | 4 | ID0–ID3 |
+| Yamaha DX11 | 13 | ID0–ID12 |
+| Yamaha TX81Z | 10 | ID0–ID9 |
+| Yamaha V50 | 19 | ID0–ID18 |
+
+The new --mq-ini-inspect <instrument.ini> command reports these fields, each driver name, and the optional InsN and AutoN values. It also scans the original INI text for duplicate IDn keys because a normal INI reader collapses duplicate keys and can silently hide the earlier value.
+
+**Important anomaly in the supplied V50 INI:** ID10 occurs twice:
+- line 20: ID10=RHYTHM.SEQ
+- line 22: ID10=PCTx11
+
+The table also has ID11=RHYTHM.SYS. A conventional INI reader returns the later PCTx11 value for ID10, obscuring RHYTHM.SEQ. The inspector now emits a duplicate-key diagnostic with the later line number and value. This is a source-data anomaly, not something the extractor should silently repair; the intended driver index for RHYTHM.SEQ needs corroboration from another V50 module/version or Sound Quest evidence.
+
+This establishes the model-to-driver-name inventory, but it does not yet prove the meaning of InsN/AutoN, nor map each IDn to a particular SysXMap numeric ID or a decoded TRAN/RECV command. Those correlations remain open until supported by resource references or independently verified behavior.
