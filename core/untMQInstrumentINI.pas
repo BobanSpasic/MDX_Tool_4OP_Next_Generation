@@ -44,7 +44,8 @@ procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 var
   Ini: TMemIniFile;
   Lines, SeenIDs, Duplicates: TStringList;
-  ModelName, DriverName, LineText, KeyText, ValueText: string;\n  ResourceDir, ResourceMatch: string;
+  ModelName, DriverName, LineText, KeyText, ValueText: string;
+  ResourceDir, ResourceMatch: string;
   DriverCount, I, PresentIDs, MissingIDs, EqPos, LineNo, DuplicateCount: Integer;
   InInstrument: Boolean;
 begin
@@ -67,7 +68,13 @@ begin
     ADest.Add('Directory=' + Ini.ReadString('Instrument', 'Dir', ''));
     ADest.Add('NumDrivers=' + IntToStr(DriverCount));
     ADest.Add('Memory=' + Ini.ReadString('Instrument', 'Memory', ''));
-    ADest.Add('FreeMem=' + Ini.ReadString('Instrument', 'FreeMem', ''));\n    ResourceDir := ExpandFileName(IncludeTrailingPathDelimiter(ExtractFileDir(AFileName)) +\n      Ini.ReadString('Instrument', 'Dir', ''));\n    if DirectoryExists(ResourceDir) then\n      ADest.Add('ResourceDirectory=' + ResourceDir)\n    else\n      ADest.Add('ResourceDirectoryMissing=' + ResourceDir);
+    ADest.Add('FreeMem=' + Ini.ReadString('Instrument', 'FreeMem', ''));
+    ResourceDir := ExpandFileName(IncludeTrailingPathDelimiter(ExtractFileDir(AFileName)) +
+      Ini.ReadString('Instrument', 'Dir', ''));
+    if DirectoryExists(ResourceDir) then
+      ADest.Add('ResourceDirectory=' + ResourceDir)
+    else
+      ADest.Add('ResourceDirectoryMissing=' + ResourceDir);
 
     PresentIDs := 0;
     MissingIDs := 0;
