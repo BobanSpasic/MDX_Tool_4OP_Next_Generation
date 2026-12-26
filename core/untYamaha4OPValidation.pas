@@ -8,6 +8,8 @@ uses Classes, SysUtils, untYamaha4OPProfiles;
 
 function ValidateV50VoiceBlocks(const VCED, ACED, ACED2, ACED3: array of Byte;
   AHasACED, AHasACED2, AHasACED3: Boolean; AReport: TStrings): Boolean;
+function ValidateV50VCEDStream(AStream: TStream; AFrameOffset: Int64;
+  AReport: TStrings): Boolean;
 
 implementation
 
@@ -105,6 +107,31 @@ begin
       CheckBlock(ACED3, V50ACED3, Names, 'ACED3', AReport, Result);
     end;
   end;
+end;
+
+function ValidateV50VCEDStream(AStream: TStream; AFrameOffset: Int64;
+  AReport: TStrings): Boolean;
+var
+  VCED: array[0..92] of Byte;
+  EmptyBlock: array of Byte;
+  I: Integer;
+begin
+  Result := False;
+  if (AFrameOffset < 0) or (AFrameOffset > AStream.Size - 101) then
+  begin
+    AReport.Add('VCED frame extends beyond stream boundary');
+    Exit;
+  end;
+  SetLength(EmptyBlock, 0);
+  AStream.Position := AFrameOffset + 6;
+  for I := 0 to High(VCED) do
+    if AStream.Read(VCED[I], 1) <> 1 then
+    begin
+      AReport.Add('Unexpected end of stream while reading VCED payload');
+      Exit;
+    end;
+  Result := ValidateV50VoiceBlocks(VCED, EmptyBlock, EmptyBlock, EmptyBlock,
+    False, False, False, AReport);
 end;
 
 end.
