@@ -391,3 +391,29 @@ A position-by-position comparison of the extracted SHDR payloads gives a useful 
 * The 286-byte SHDR in `SINGLE~1.VCE` differs at many additional positions and contains the `DX/Patch.sqt` string. It should be treated as a separate sample subtype until another VCE fixture is available.
 
 This concentration of variation near offsets 195–197 and 243–249 is a promising area for controlled comparison, but the current corpus does not establish whether those bytes are checksums, IDs, counters, flags, or something else. No field names or write behavior have been added to the parser.
+
+
+#### XTRA byte-position comparison
+
+A position-by-position comparison of the 20 supplied 24-byte XTRA payloads finds 11 invariant positions and 13 variable positions. Every invariant byte is 00, at zero-based offsets 6, 12–15, 17 and 19–23. The variable offsets are 0–5, 7–11, 16 and 18. Every XTRA payload has a distinct SHA-256 value, so none of the 20 complete payloads is byte-identical to another.
+
+This is a useful boundary for future investigation: the corpus has a small fixed zero-filled subset and a larger variable subset, but it does not show whether the variable bytes are identifiers, timestamps, flags, counters, or encoded metadata. No field decoder or rewrite behavior is inferred from these offsets. The generic extractor continues to preserve all 24 bytes unchanged.
+
+#### VCE FIND payload: literal text and sparse offsets
+
+The distinct 128-byte FIND payload in `SINGLE~1.VCE` contains exactly 15 non-zero bytes in this sample. They form three printable ASCII runs:
+* offset 0: `Synth` (5 bytes);
+* offset 16: `Organ` (5 bytes);
+* offset 112: `05666` (5 bytes).
+
+All other bytes in this payload are zero. The corresponding COMM payload is 128 zero bytes, and the other 19 FIND payloads are byte-identical to their respective all-zero COMM payloads. These strings are recorded literally; the current evidence does not establish whether they are search terms, category labels, index values, or another application-level feature. In particular, the final five-digit string is not treated as a numeric ID without corroboration.
+
+#### Metadata template stability and limits
+
+The repeated metadata payloads provide useful comparison baselines but are not necessarily field-only records. In the supplied corpus, the 19 common TRAN payloads (94 bytes) are byte-identical, the 19 AUDI payloads (50 bytes) are byte-identical, and 18 of the 20 RECV payloads (22 bytes) are byte-identical. The two RECV exceptions are retained as separate byte patterns: one differs in the embedded Yamaha-looking template byte noted above, and the VCE sample has its own distinct 22-byte sequence. The VCE TRAN payload is 50 bytes rather than 94 bytes; it should not be compared as though it were merely a truncated common TRAN record.
+
+TRAN, RECV and AUDI contain byte sequences that resemble Yamaha SysEx templates. These are embedded inside fixed-size metadata payloads and must not be mistaken for the bank's BODY data or exported as complete patch dumps without a separate framing and semantic check. The current profile reports their complete raw payloads, hashes, edge bytes and printable runs; it does not parse the internal control structure.
+
+#### Next safe implementation step
+
+The next useful tool improvement is a corpus-level comparison report that accepts a directory of generic FORM BANK profile/extraction outputs and groups child payloads by chunk ID and length. It should report exact duplicate groups, equal-length byte-position invariants/variations, and literal printable runs, while keeping different lengths in separate cohorts. This would automate the manual comparisons above for future non-Yamaha samples. Until that report exists, these results remain a reproducible analysis of the supplied 20-file fixture corpus, not a semantic definition of the MidiQuest BANK format.
