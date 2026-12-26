@@ -101,6 +101,13 @@ jobs:
           grep -q 'BankRecords=5697' work/sqlb-dx7-report.txt
           test "$(find work/sqlb-dx7/banks -name bank_record.form | wc -l)" -eq 5697
           test "$(find work/sqlb-dx7/banks -name 'body_*.bin' | wc -l)" -gt 0
+      - name: Publish SQLB forensic inventory report
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest6-dx7-sqlb-inventory
+          path: work/sqlb-dx7-report.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish extracted TX81Z driver resources
         uses: actions/upload-artifact@v4
         with:
