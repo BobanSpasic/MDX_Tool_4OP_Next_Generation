@@ -1,0 +1,45 @@
+program test_bank_data;
+
+{$mode ObjFPC}{$H+}
+
+uses Classes, SysUtils, unt4OPBank;
+
+procedure Check(ACondition: Boolean; const AMessage: string);
+begin
+  if not ACondition then raise Exception.Create('FAIL: ' + AMessage);
+end;
+
+var
+  Bank: T4OPBankContainer;
+  Input, Output: TMemoryStream;
+  I: Integer;
+  B: Byte;
+begin
+  Bank := T4OPBankContainer.Create;
+  Input := TMemoryStream.Create;
+  Output := TMemoryStream.Create;
+  try
+    for I := 1 to 4096 do Input.WriteByte(0);
+    Input.Position := 0;
+    Check(Bank.TryLoadBankFromStream(Input, 0), 'exact 4096-byte bank loads');
+    Check(not Bank.TryLoadBankFromStream(Input, 1), 'short trailing bank rejected');
+    Bank.SysExBankToStream(16, Output);
+    Check(Output.Size = 4104, 'bulk VMEM SysEx size');
+    Output.Position := 0;
+    Check(Output.ReadByte = $F0, 'SysEx start');
+    Check(Output.ReadByte = $43, 'Yamaha manufacturer ID');
+    Check(Output.ReadByte = $0F, 'MIDI channel 16 encoded as zero-based channel');
+    Check(Output.ReadByte = $04, '4OP bulk dump format');
+    Check(Output.ReadByte = $20, 'bulk size MSB');
+    Check(Output.ReadByte = $00, 'bulk size LSB');
+    Output.Position := Output.Size - 2;
+    B := Output.ReadByte;
+    Check(B = 0, 'zero-data bank checksum');
+    Check(Output.ReadByte = $F7, 'SysEx end');
+    WriteLn('All Yamaha bank tests passed.');
+  finally
+    Output.Free;
+    Input.Free;
+    Bank.Free;
+  end;
+end.
