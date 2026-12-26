@@ -7,7 +7,7 @@ interface
 uses Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls,
   ComCtrls, ExtCtrls, TypInfo, untSysExScanner, untYamaha4OPSysEx,
   untYamaha4OPValidation, untYamaha4OPProfiles, unt4OPVoice, unt4OPBank,
-  untSafeFileUtils;
+  untSafeFileUtils, untYamaha4OPRepair;
 
 type
   TMainForm = class(TForm)
@@ -17,6 +17,8 @@ type
     FListBank: TButton;
     FSplitBank: TButton;
     FJoinBank: TButton;
+    FRepair: TButton;
+    FNormalize: TButton;
     FPath: TEdit;
     FModel: TComboBox;
     FLog: TMemo;
@@ -25,6 +27,8 @@ type
     procedure ListBankClick(Sender: TObject);
     procedure SplitBankClick(Sender: TObject);
     procedure JoinBankClick(Sender: TObject);
+    procedure RepairClick(Sender: TObject);
+    procedure NormalizeClick(Sender: TObject);
     function SelectedModel: TYamaha4OPModel;
     function TryLoadBank(AStream: TMemoryStream; ABank: T4OPBankContainer): Boolean;
     function LoadVoiceStrict(AStream: TMemoryStream;
@@ -44,7 +48,7 @@ begin
   inherited Create(AOwner);
   Caption := 'MDX Tool 4OP - Next Generation';
   Width := 1060;
-  Height := 720;
+  Height := 760;
   Position := poScreenCenter;
 
   FPath := TEdit.Create(Self);
@@ -96,7 +100,19 @@ begin
 
   FLog := TMemo.Create(Self);
   FLog.Parent := Self;
-  FLog.SetBounds(12, 96, 1030, 580);
+  FRepair := TButton.Create(Self);
+  FRepair.Parent := Self;
+  FRepair.Caption := 'Repair checksums...';
+  FRepair.SetBounds(12, 92, 150, 32);
+  FRepair.OnClick := @RepairClick;
+
+  FNormalize := TButton.Create(Self);
+  FNormalize.Parent := Self;
+  FNormalize.Caption := 'Normalize V50...';
+  FNormalize.SetBounds(172, 92, 150, 32);
+  FNormalize.OnClick := @NormalizeClick;
+
+  FLog.SetBounds(12, 136, 1030, 580);
   FLog.Anchors := [akLeft, akTop, akRight, akBottom];
   FLog.ScrollBars := ssAutoBoth;
   FLog.WordWrap := False;
@@ -359,6 +375,129 @@ begin
     Bank.Free;
     Files.Free;
   end;
+end;
+
+procedure TMainForm.RepairClick(Sender: TObject);
+var
+  D: TSaveDialog;
+  S, OutStream: TMemoryStream;
+  Report: TStringList;
+  OutFile: string;
+  I: Integer;
+begin
+  if not FileExists(FPath.Text) then
+  begin
+    FLog.Lines.Add('Select a file to repair first.');
+    Exit;
+  end;
+  D := TSaveDialog.Create(Self);
+  try
+    D.Filter := 'Repaired binary/SysEx|*.syx;*.bin|All files|*.*';
+    D.FileName := 'repaired.syx';
+    if not D.Execute then Exit;
+    OutFile := D.FileName;
+  finally
+    D.Free;
+  end;
+  if SameText(ExpandFileName(FPath.Text), ExpandFileName(OutFile)) then
+  begin
+    FLog.Lines.Add('Input and output paths must be different.');
+    Exit;
+  end;
+
+  S := TMemoryStream.Create; OutStream := TMemoryStream.Create;
+  Report := TStringList.Create;
+  try
+    S.LoadFromFile(FPath.Text);
+    if not RepairYamaha4OPChecksums(S, OutStream, Report) then
+    begin
+      FLog.Clear;
+      FLog.Lines.Add('Repair refused; no output written.');
+      for I := 0 to Report.Count - 1 do FLog.Lines.Add(Report[I]);
+      Exit;
+    end;
+    OutStream.SaveToFile(OutFile);
+    FLog.Clear;
+    FLog.Lines.Add('Checksum-repaired copy: ' + ExpandFileName(OutFile));
+    if Report.Count = 0 then FLog.Lines.Add('No checksum changes were needed.');
+    for I := 0 to Report.Count - 1 do FLog.Lines.Add(Report[I]);
+  finally
+    Report.Free; OutStream.Free; S.Free;
+  end;
+end;
+
+procedure TMainForm.NormalizeClick(Sender: TObject);
+var
+  D: TSaveDialog;
+  S, OutStream: TMemoryStream;
+  Voice: T4OPVoiceContainer;
+  Dumps: TYamaha4OPDumps;
+  Report: TStringList;
+  OutFile: string;
+  I, VCEDCount: Integer;
+begin
+  if SelectedModel <> ymV50 then
+  begin
+    FLog.Lines.Add('V50 normalization requires V50 to be selected in the model list.');
+    Exit;
+  end;
+  if not FileExists(FPath.Text) then
+  begin
+    FLog.Lines.Add('Select a voice file first.');
+    Exit;
+  end;
+  D := TSaveDialog.Create(Self);
+  try
+    D.Filter := 'Yamaha voice SysEx|*.syx|All files|*.*';
+    D.FileName := 'normalized.syx';
+    if not D.Execute then Exit;
+    OutFile := D.FileName;
+  finally
+    D.Free;
+  end;
+  if SameText(ExpandFileName(FPath.Text), ExpandFileName(OutFile)) then
+  begin
+    FLog.Lines.Add('Input and output paths must be different.');
+    Exit;
+  end;
+
+  S := TMemoryStream.Create; OutStream := TMemoryStream.Create;
+  Voice := T4OPVoiceContainer.Create; Report := TStringList.Create;
+  try
+    S.LoadFromFile(FPath.Text);
+    ScanYamaha4OP(S, Dumps, True);
+    VCEDCount := 0;
+    for I := 0 to High(Dumps) do
+    begin
+      if Dumps[I].Status <> ypsValid then
+        raise Exception.Create('Input contains an invalid Yamaha dump: ' + Dumps[I].Detail);
+      if Dumps[I].Kind = ydkVCED then Inc(VCEDCount);
+      if (Dumps[I].Kind = ydkUniversalExtension) and
+         not ((Dumps[I].ExtensionID = 'LM  8976AE') or
+              (Dumps[I].ExtensionID = 'LM  8023AE') or
+              (Dumps[I].ExtensionID = 'LM  8073AE')) then
+        raise Exception.Create('Refusing to discard unsupported extension ' + Dumps[I].ExtensionID);
+    end;
+    if VCEDCount <> 1 then
+      raise Exception.CreateFmt('Expected exactly one VCED voice, found %d', [VCEDCount]);
+    if not LoadVoiceStrict(S, Voice) then
+      raise Exception.Create('Unable to load a complete V50 voice');
+    Voice.Model := ymV50;
+    if not NormalizeV50Voice(Voice, Report) then
+      raise Exception.Create('V50 normalization failed');
+    Voice.SysExVoiceToStream(1, OutStream);
+    OutStream.SaveToFile(OutFile);
+    FLog.Clear;
+    FLog.Lines.Add('Normalized V50 copy: ' + ExpandFileName(OutFile));
+    FLog.Lines.Add('Changed parameters: ' + IntToStr(Report.Count));
+    for I := 0 to Report.Count - 1 do FLog.Lines.Add(Report[I]);
+  except
+    on E: Exception do
+    begin
+      FLog.Lines.Add('Normalization refused: ' + E.Message);
+    end;
+  end;
+  Report.Free; Voice.Free; OutStream.Free; S.Free;
 end;
 
 end.
