@@ -10,14 +10,23 @@ procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 
 implementation
 
-uses IniFiles, StrUtils;
+uses IniFiles;
+
+function FlagText(AIni: TMemIniFile; const AName: string): string;
+begin
+  if AIni.ValueExists('Instrument', AName) then
+    Result := AIni.ReadString('Instrument', AName, '<empty>')
+  else
+    Result := '<absent>';
+end;
 
 procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
 var
   Ini: TMemIniFile;
-  ModelName, DriverName: string;
-  DriverCount, I, PresentIDs, MissingIDs: Integer;
-  HasIns, HasAuto, InInstrument: Boolean;\n  Lines, SeenIDs, Duplicates: TStringList;\n  LineText, KeyText, ValueText: string;\n  EqPos, LineNo, DuplicateCount: Integer;
+  Lines, SeenIDs, Duplicates: TStringList;
+  ModelName, DriverName, LineText, KeyText, ValueText: string;
+  DriverCount, I, PresentIDs, MissingIDs, EqPos, LineNo, DuplicateCount: Integer;
+  InInstrument: Boolean;
 begin
   ADest.Clear;
   if not FileExists(AFileName) then
@@ -45,8 +54,6 @@ begin
     for I := 0 to DriverCount - 1 do
     begin
       DriverName := Ini.ReadString('Instrument', 'ID' + IntToStr(I), '');
-      HasIns := Ini.ValueExists('Instrument', 'Ins' + IntToStr(I));
-      HasAuto := Ini.ValueExists('Instrument', 'Auto' + IntToStr(I));
       if DriverName = '' then
       begin
         Inc(MissingIDs);
@@ -56,15 +63,58 @@ begin
       begin
         Inc(PresentIDs);
         ADest.Add(Format('DRIVER %d name="%s" instrument_flag=%s auto_flag=%s',
-          [I, DriverName,
-           IfThen(HasIns, Ini.ReadString('Instrument', 'Ins' + IntToStr(I), '<empty>'), '<absent>'),
-           IfThen(HasAuto, Ini.ReadString('Instrument', 'Auto' + IntToStr(I), '<empty>'), '<absent>')]));
+          [I, DriverName, FlagText(Ini, 'Ins' + IntToStr(I)),
+           FlagText(Ini, 'Auto' + IntToStr(I))]));
       end;
     end;
     ADest.Add('PresentDriverIDs=' + IntToStr(PresentIDs));
     ADest.Add('MissingDriverIDs=' + IntToStr(MissingIDs));
     if MissingIDs > 0 then
       ADest.Add('Warning=One or more IDn entries are missing inside NumDrivers range');
+
+    // TMemIniFile collapses duplicate keys. Scan the original text as well,
+    // so malformed or unusual driver tables remain visible to the user.
+    Lines := TStringList.Create;
+    SeenIDs := TStringList.Create;
+    Duplicates := TStringList.Create;
+    try
+      Lines.LoadFromFile(AFileName);
+      InInstrument := False;
+      for LineNo := 0 to Lines.Count - 1 do
+      begin
+        LineText := Trim(Lines[LineNo]);
+        if (LineText <> '') and (LineText[1] = '[') then
+          InInstrument := SameText(LineText, '[Instrument]')
+        else if InInstrument and (LineText <> '') and
+          (LineText[1] <> ';') and (LineText[1] <> '#') then
+        begin
+          EqPos := Pos('=', LineText);
+          if EqPos > 1 then
+          begin
+            KeyText := Trim(Copy(LineText, 1, EqPos - 1));
+            ValueText := Trim(Copy(LineText, EqPos + 1, MaxInt));
+            if (Length(KeyText) > 2) and (Copy(KeyText, 1, 2) = 'ID') then
+            begin
+              if SeenIDs.IndexOf(KeyText) >= 0 then
+                Duplicates.Add(Format('%s line=%d value="%s"',
+                  [KeyText, LineNo + 1, ValueText]))
+              else
+                SeenIDs.Add(KeyText);
+            end;
+          end;
+        end;
+      end;
+      DuplicateCount := Duplicates.Count;
+      ADest.Add('DuplicateDriverIDEntries=' + IntToStr(DuplicateCount));
+      for I := 0 to Duplicates.Count - 1 do
+        ADest.Add('DUPLICATE ' + Duplicates[I]);
+    finally
+      Duplicates.Free;
+      SeenIDs.Free;
+      Lines.Free;
+    end;
+    if DuplicateCount > 0 then
+      ADest.Add('Warning=Duplicate IDn keys exist in the source INI; effective values may hide earlier entries');
 
     ADest.Add('Bitmap=' + Ini.ReadString('Instrument', 'Bitmap', ''));
     ADest.Add('NumGroups=' + Ini.ReadString('Instrument', 'NumGroups', ''));
