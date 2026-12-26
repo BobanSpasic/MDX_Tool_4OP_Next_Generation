@@ -6,6 +6,13 @@ interface
 
 uses Classes, SysUtils;
 
+procedure ExtractSQLBLibrary(AStream: TStream; const AOutputDir: string;
+  ADest: TStrings);
+
+implementation
+
+uses untBinaryUtils, untContainerScanner;
+
 procedure AnalyzeBody(AStream: TStream; AOffset, ASize: Int64;
   out AFrameCount, ASevenBitFrames, AIncompleteStarts: Integer);
 var
@@ -42,12 +49,7 @@ begin
   if InFrame then Inc(AIncompleteStarts);
 end;
 
-procedure ExtractSQLBLibrary(AStream: TStream; const AOutputDir: string;
-  ADest: TStrings);
 
-implementation
-
-uses untBinaryUtils, untContainerScanner;
 
 procedure CopyRange(AInput: TStream; AOffset, ALength: Int64;
   const AFileName: string);
