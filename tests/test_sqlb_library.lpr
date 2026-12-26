@@ -91,6 +91,10 @@ begin
       'one bank record');
     Check(Pos('BodyPayloads=2', Report.Text) > 0,
       'two BODY payloads');
+    Check(Pos('BODY_ANALYSIS bank=0 index=0 complete_sysex=1 seven_bit_complete=1 incomplete_f0=0', Report.Text) > 0,
+      'complete seven-bit SysEx frame recognized');
+    Check(Pos('BODY_ANALYSIS bank=0 index=1 complete_sysex=0 seven_bit_complete=0 incomplete_f0=0', Report.Text) > 0,
+      'non-SysEx BODY classified without modification');
 
     Check(FileExists(OutputDir + PathDelim + 'properties' + PathDelim +
       'prop_0000.bin'), 'PROP record preserved');
