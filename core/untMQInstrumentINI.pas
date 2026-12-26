@@ -6,6 +6,20 @@ interface
 
 uses Classes, SysUtils;
 
+procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
+
+implementation
+
+uses IniFiles;
+
+function FlagText(AIni: TMemIniFile; const AName: string): string;
+begin
+  if AIni.ValueExists('Instrument', AName) then
+    Result := AIni.ReadString('Instrument', AName, '<empty>')
+  else
+    Result := '<absent>';
+end;
+
 function FindResourceCaseInsensitive(const ADirectory, AFileName: string): string;
 var
   Search: TSearchRec;
@@ -24,20 +38,6 @@ begin
     until FindNext(Search) <> 0;
     FindClose(Search);
   end;
-end;
-
-procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
-
-implementation
-
-uses IniFiles;
-
-function FlagText(AIni: TMemIniFile; const AName: string): string;
-begin
-  if AIni.ValueExists('Instrument', AName) then
-    Result := AIni.ReadString('Instrument', AName, '<empty>')
-  else
-    Result := '<absent>';
 end;
 
 procedure InspectMQInstrumentINI(const AFileName: string; ADest: TStrings);
@@ -69,6 +69,7 @@ begin
     ADest.Add('NumDrivers=' + IntToStr(DriverCount));
     ADest.Add('Memory=' + Ini.ReadString('Instrument', 'Memory', ''));
     ADest.Add('FreeMem=' + Ini.ReadString('Instrument', 'FreeMem', ''));
+
     ResourceDir := ExpandFileName(IncludeTrailingPathDelimiter(ExtractFileDir(AFileName)) +
       Ini.ReadString('Instrument', 'Dir', ''));
     if DirectoryExists(ResourceDir) then
@@ -89,8 +90,10 @@ begin
       else
       begin
         Inc(PresentIDs);
-        ADest.Add(Format('DRIVER %d name="%s" instrument_flag=%s auto_flag=%s',
-          [I, DriverName, FlagText(Ini, 'Ins' + IntToStr(I)),
+        ResourceMatch := FindResourceCaseInsensitive(ResourceDir, DriverName);
+        if ResourceMatch = '' then ResourceMatch := '<not-found>';
+        ADest.Add(Format('DRIVER %d name="%s" resource_match="%s" instrument_flag=%s auto_flag=%s',
+          [I, DriverName, ResourceMatch, FlagText(Ini, 'Ins' + IntToStr(I)),
            FlagText(Ini, 'Auto' + IntToStr(I))]));
       end;
     end;
