@@ -26,7 +26,7 @@ This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanS
 ## Current status
 
 The initial foundation provides:
-* A bounded binary chunk walker for IFF/FORM-style and RIFF/LIST-style containers.
+* A bounded binary chunk walker for IFF/FORM-style and RIFF/LIST-style containers, including embedded FORM/RIFF/BODY candidates inside opaque wrappers.
 * Generic extraction of embedded `F0 ... F7` SysEx frames.
 * Raw chunk payload extraction and a machine-readable text manifest.
 * A standalone MidiQuest extractor CLI.
@@ -45,7 +45,19 @@ Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the
 
 The GUI project requires the Lazarus LCL. The command-line projects do not.
 
-## Command-line usage\n\nThe first CLI increment is deliberately read-only:\n\n\`\`\`text\nMDX4OP_CLI --info <file>\nMDX4OP_CLI --scan-sysex <file>\nMDX4OP_CLI --batch <directory>\n\`\`\`\n\nThe batch command recursively scans `.syx`, `.mid` and `.midi` files. The legacy Yamaha VCED/VMEM commands are not yet migrated; the CLI does not pretend that generic frame scanning is equivalent to Yamaha-specific validation or repair. See [CLI migration notes](docs/CLI_MIGRATION.md).\n\n## MidiQuest extractor usage
+## Command-line usage
+
+The first CLI increment is deliberately read-only:
+
+\`\`\`text
+MDX4OP_CLI --info <file>
+MDX4OP_CLI --scan-sysex <file>
+MDX4OP_CLI --batch <directory>
+\`\`\`
+
+The batch command recursively scans `.syx`, `.mid` and `.midi` files. The legacy Yamaha VCED/VMEM commands are not yet migrated; the CLI does not pretend that generic frame scanning is equivalent to Yamaha-specific validation or repair. See [CLI migration notes](docs/CLI_MIGRATION.md).
+
+## MidiQuest extractor usage
 
 ```text
 MidiQuest_Extractor <input-file> <output-directory>
