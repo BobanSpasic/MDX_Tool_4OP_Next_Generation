@@ -235,3 +235,5 @@ CI runs the extractor against the supplied DX7.SQL and checks that all 5,697 ban
 #### BODY payload framing classification
 
 SQLB extraction now adds a conservative framing summary for each BODY payload: the number of complete `F0 ... F7` byte frames, how many of those frames contain only seven-bit interior bytes, and the number of unterminated `F0` starts. This is a byte-pattern classifier only. It does not identify a manufacturer, model, message type, patch format, or prove that a BODY without such a frame is invalid. Original BODY files and complete bank records are preserved unchanged.
+
+The SQLB manifest also reports library-wide BODY inventory totals: aggregate payload bytes, minimum and maximum BODY sizes, BODYs with/without complete SysEx-looking frames, complete frame totals, seven-bit complete frame totals, and unterminated `F0` counts. These are descriptive statistics, not a format interpretation. The current scanner intentionally does not label non-SysEx BODY payloads as errors.
