@@ -54,11 +54,11 @@ begin
     Check(Pos('VersionFieldLE=4', L.Text) > 0, 'little-endian version field');
     Check(Pos('RECORD 0 ID="CVER" offset=260 size=3', L.Text) > 0,
       'first typed record recognized');
-    Check(Pos('OpaqueTailSize=4', L.Text) > 0, 'opaque tail preserved and reported');
+    Check(Pos('OpaqueTailSize=1', L.Text) > 0, 'opaque tail preserved and reported');
 
     S.Clear;
     PutID(S, 'FORM');
-    PutBE32(S, 16);
+    PutBE32(S, 20);
     PutID(S, 'SYSXDESC');
     PutID(S, 'DATA');
     PutBE32(S, 4);
