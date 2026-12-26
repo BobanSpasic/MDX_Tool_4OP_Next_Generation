@@ -14,7 +14,8 @@ var
   Frames: TSysExFrames;
   B: array[0..8] of Byte = ($01, $F0, $43, $00, $01, $7F, $F7, $02, $03);
   P: array[0..2] of Byte = ($F0, $43, $F7);
-  Q: array[0..1] of Byte = ($F0, $43);\n  Nested: array[0..5] of Byte = ($F0, $43, $01, $F0, $43, $F7);
+  Q: array[0..1] of Byte = ($F0, $43);
+  Nested: array[0..5] of Byte = ($F0, $43, $01, $F0, $43, $F7);
 begin
   S := TMemoryStream.Create;
   try
@@ -35,7 +36,16 @@ begin
     Check(PosBytes(Q, S, 0) = 0, 'prefix pattern is found');
     Check(PosBytes(P, S, 1) = -1, 'out-of-range search returns not found');
     Check(SafeFileName('CON.txt') <> 'CON.txt', 'Windows reserved name is changed');
-    Check(SafeFileName('') <> '', 'empty filename has a safe fallback');\n    S.Clear;\n    S.WriteBuffer(Nested, SizeOf(Nested));\n    ScanSysEx(S, Frames, True);\n    Check(Length(Frames) = 2, 'scanner resynchronizes at nested F0');\n    Check(not Frames[0].Terminated, 'first nested frame is marked incomplete');\n    Check(Frames[1].Terminated, 'second nested frame is retained');
+    Check(SafeFileName('') <> '', 'empty filename has a safe fallback');
+
+    S.Clear;
+    S.WriteBuffer(Nested, SizeOf(Nested));
+    ScanSysEx(S, Frames, True);
+    Check(Length(Frames) = 2, 'scanner resynchronizes at nested F0');
+    Check(not Frames[0].Terminated, 'first nested frame is marked incomplete');
+    Check(Frames[1].Terminated, 'second nested frame is retained');
     WriteLn('All scanner and utility tests passed.');
-  finally S.Free; end;
+  finally
+    S.Free;
+  end;
 end.
