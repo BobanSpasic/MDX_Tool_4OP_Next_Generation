@@ -50,7 +50,7 @@ The GUI project requires the Lazarus LCL. The command-line projects do not.
 
 ## Command-line usage
 
-The first CLI increment is deliberately read-only:
+Inspection and validation commands are read-only; split and join write only to explicitly selected output paths:
 
 \`\`\`text
 MDX4OP_CLI --info <file>
