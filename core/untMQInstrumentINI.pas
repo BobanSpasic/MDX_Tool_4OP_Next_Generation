@@ -126,8 +126,12 @@ begin
             if (Length(KeyText) > 2) and (Copy(KeyText, 1, 2) = 'ID') then
             begin
               if SeenIDs.IndexOf(KeyText) >= 0 then
-                Duplicates.Add(Format('%s line=%d value="%s"',
-                  [KeyText, LineNo + 1, ValueText]))
+              begin
+                ResourceMatch := FindResourceCaseInsensitive(ResourceDir, ValueText);
+                if ResourceMatch = '' then ResourceMatch := '<not-found>';
+                Duplicates.Add(Format('%s line=%d value="%s" resource_match="%s"',
+                  [KeyText, LineNo + 1, ValueText, ResourceMatch]));
+              end
               else
                 SeenIDs.Add(KeyText);
             end;
