@@ -56,6 +56,7 @@ var
   RecordSize: Int64;
 begin
   ADest.Clear;
+  ForceDirectories(AOutputDir);
   ScanChunkContainers(AStream, Chunks);
   ADest.Add('Format=GenericFORMBANKExtraction');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
