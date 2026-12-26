@@ -4,7 +4,7 @@ program MDX4OP_CLI;
 
 uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
   untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
-  unt4OPVoice, unt4OPBank;
+  unt4OPVoice, unt4OPBank, untYamaha4OPRepair;
 
 procedure Help;
 begin
@@ -24,10 +24,12 @@ begin
   WriteLn('  MDX4OP_CLI --compare <voice1.syx> <voice2.syx> [level]');
   WriteLn('  MDX4OP_CLI --dupes <directory> [level]');
   WriteLn('  MDX4OP_CLI --normalize-v50 <input.syx> <output.syx>');
+  WriteLn('  MDX4OP_CLI --repair-checksums <input-file> <output-file>');
   WriteLn;
   WriteLn('--validate-v50 applies the V50 reference ranges to VCED payloads.');
   WriteLn('Do not use it as a TX81Z or DX11 range validator.');
-  WriteLn('All commands are read-only.');
+  WriteLn('Inspection commands are read-only. Repair, normalization, split and join');
+  WriteLn('write only to explicit output paths and preserve the input files.');
 end;
 
 procedure AnalyzeFile(const FileName: string; AYamahaOnly, AValidateV50: Boolean);
@@ -380,6 +382,32 @@ begin
   end;
 end;
 
+procedure RepairChecksumsFile(const AInputFile, AOutputFile: string);
+var
+  Input, Output: TMemoryStream;
+  Report: TStringList;
+  I: Integer;
+begin
+  if SameText(ExpandFileName(AInputFile), ExpandFileName(AOutputFile)) then
+    raise Exception.Create('Input and output paths must be different');
+  Input := TMemoryStream.Create; Output := TMemoryStream.Create;
+  Report := TStringList.Create;
+  try
+    Input.LoadFromFile(AInputFile);
+    if not RepairYamaha4OPChecksums(Input, Output, Report) then
+    begin
+      for I := 0 to Report.Count - 1 do WriteLn(Report[I]);
+      raise Exception.Create('Checksum repair refused; no output file written');
+    end;
+    Output.SaveToFile(AOutputFile);
+    WriteLn('Checksum-repaired copy written to ', ExpandFileName(AOutputFile));
+    for I := 0 to Report.Count - 1 do WriteLn('  ', Report[I]);
+    if Report.Count = 0 then WriteLn('No checksum changes were needed.');
+  finally
+    Report.Free; Output.Free; Input.Free;
+  end;
+end;
+
 procedure Run;
 var
   Files: TStringList;
@@ -411,6 +439,12 @@ begin
     Level := 3;
     if ParamCount = 3 then Level := StrToIntDef(ParamStr(3), 3);
     HashVoice(ParamStr(2), Level);
+    Exit;
+  end;
+
+  if (Command = '--repair-checksums') and (ParamCount = 3) then
+  begin
+    RepairChecksumsFile(ParamStr(2), ParamStr(3));
     Exit;
   end;
 
