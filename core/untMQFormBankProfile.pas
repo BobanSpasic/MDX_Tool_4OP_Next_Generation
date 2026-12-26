@@ -70,8 +70,9 @@ var
   Chunks: TContainerChunks;
   I, J, BankIndex, ChildIndex, N: Integer;
   FormType: AnsiString;
-  Bytes: TBytes;
+  Bytes, EdgeBytes: TBytes;
   HashValue, PrefixHex, SuffixHex: string;
+  EdgeSize: Int64;
 begin
   ADest.Clear;
   ScanChunkContainers(AStream, Chunks);
@@ -90,23 +91,40 @@ begin
     for J := 0 to High(Chunks) do
       if Chunks[J].ParentIndex = I then
       begin
-        if not ReadPayload(AStream, Chunks[J].DataOffset,
-          Chunks[J].DataSize, Bytes) then
-          raise Exception.CreateFmt('Cannot read chunk payload at %d',
-            [Chunks[J].DataOffset]);
-        N := Length(Bytes);
-        PrefixHex := BytesHex(Bytes, 0, 16);
-        SuffixHex := '';
-        if N > 16 then SuffixHex := BytesHex(Bytes, N - 16, 16)
-        else SuffixHex := PrefixHex;
         if Chunks[J].DataSize <= AMaxPayloadForHash then
-          HashValue := SHA256BytesHex(Bytes)
+        begin
+          if not ReadPayload(AStream, Chunks[J].DataOffset,
+            Chunks[J].DataSize, Bytes) then
+            raise Exception.CreateFmt('Cannot read chunk payload at %d',
+              [Chunks[J].DataOffset]);
+          N := Length(Bytes);
+          PrefixHex := BytesHex(Bytes, 0, 16);
+          if N > 16 then SuffixHex := BytesHex(Bytes, N - 16, 16)
+          else SuffixHex := PrefixHex;
+          HashValue := SHA256BytesHex(Bytes);
+          AddPrintableRuns(ADest, Bytes, BankIndex, ChildIndex);
+        end
         else
+        begin
+          // Keep memory use bounded for unusually large opaque chunks.
+          EdgeSize := 16;
+          if Chunks[J].DataSize < EdgeSize then EdgeSize := Chunks[J].DataSize;
+          if not ReadPayload(AStream, Chunks[J].DataOffset, EdgeSize, EdgeBytes) then
+            raise Exception.CreateFmt('Cannot read payload prefix at %d',
+              [Chunks[J].DataOffset]);
+          PrefixHex := BytesHex(EdgeBytes, 0, Length(EdgeBytes));
+          if not ReadPayload(AStream, Chunks[J].DataOffset +
+            Chunks[J].DataSize - EdgeSize, EdgeSize, EdgeBytes) then
+            raise Exception.CreateFmt('Cannot read payload suffix at %d',
+              [Chunks[J].DataOffset + Chunks[J].DataSize - EdgeSize]);
+          SuffixHex := BytesHex(EdgeBytes, 0, Length(EdgeBytes));
           HashValue := 'skipped_over_limit';
+          ADest.Add(Format('PRINTABLE_SCAN_SKIPPED bank=%d child=%d reason="payload_over_hash_limit"',
+            [BankIndex, ChildIndex]));
+        end;
         ADest.Add(Format('META bank=%d child=%d id="%s" offset=%d size=%d sha256=%s prefix="%s" suffix="%s"',
           [BankIndex, ChildIndex, String(Chunks[J].ID), Chunks[J].DataOffset,
            Chunks[J].DataSize, HashValue, PrefixHex, SuffixHex]));
-        AddPrintableRuns(ADest, Bytes, BankIndex, ChildIndex);
         Inc(ChildIndex);
       end;
     ADest.Add(Format('BANK_CHILD_CHUNKS bank=%d count=%d',
