@@ -43,6 +43,7 @@ jobs:
           test "$(find work/sqz-check -type f | wc -l)" -eq 183
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
+          test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
           grep -q 'SYSEX 0 ' work/dx7sql-scan.txt
       - name: Build MDX4OP CLI
         run: fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
