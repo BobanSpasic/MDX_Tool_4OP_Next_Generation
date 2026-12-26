@@ -188,6 +188,9 @@ begin
   Voice := T4OPVoiceContainer.Create; S := TMemoryStream.Create;
   try
     FindFilesRecursive(AInputDir, '*.syx', Files);
+    for I := Files.Count - 1 downto 0 do
+      if SameText(ExpandFileName(Files[I]), ExpandFileName(AOutputFile)) then
+        Files.Delete(I);
     Files.Sort;
     if Files.Count = 0 then raise Exception.Create('No .syx voice files found');
     Loaded := 0;
