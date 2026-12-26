@@ -23,6 +23,10 @@ begin
     Input.Position := 0;
     Check(Bank.TryLoadBankFromStream(Input, 0), 'exact 4096-byte bank loads');
     Check(not Bank.TryLoadBankFromStream(Input, 1), 'short trailing bank rejected');
+    Input.Position := 0;
+    Input.WriteByte($80);
+    Input.Position := 0;
+    Check(not Bank.TryLoadBankFromStream(Input, 0), 'non-7-bit raw VMEM byte rejected');
     Bank.SysExBankToStream(16, Output);
     Check(Output.Size = 4104, 'bulk VMEM SysEx size');
     Output.Position := 0;
