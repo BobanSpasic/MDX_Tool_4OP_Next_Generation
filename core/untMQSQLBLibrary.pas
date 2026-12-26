@@ -25,7 +25,7 @@ begin
   Output := TFileStream.Create(AFileName, fmCreate);
   try
     AInput.Position := AOffset;
-    Output.CopyFrom(AInput, ALength);
+    if ALength > 0 then Output.CopyFrom(AInput, ALength);
   finally
     Output.Free;
   end;
