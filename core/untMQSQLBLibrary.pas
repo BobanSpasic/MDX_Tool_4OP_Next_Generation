@@ -365,9 +365,25 @@ begin
         else
         begin
           if BodyRangesEqual(AStream, BodyRefs[L].Offset,
-            BodyRefs[K].Offset, BodyRefs[L].Size) then Inc(PrefixMatches);
+            BodyRefs[K].Offset, BodyRefs[L].Size) then
+          begin
+            Inc(PrefixMatches);
+            if PrefixMatches <= 50 then
+              ADest.Add(Format('BODY_PREFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d extra_length=1',
+                [BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
+                 BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex,
+                 BodyRefs[L].Size]));
+          end;
           if BodyRangesEqual(AStream, BodyRefs[L].Offset,
-            BodyRefs[K].Offset + 1, BodyRefs[L].Size) then Inc(SuffixMatches);
+            BodyRefs[K].Offset + 1, BodyRefs[L].Size) then
+          begin
+            Inc(SuffixMatches);
+            if SuffixMatches <= 50 then
+              ADest.Add(Format('BODY_SUFFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d',
+                [BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
+                 BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex,
+                 BodyRefs[L].Size]));
+          end;
         end;
       end;
   ADest.Add('BodyOneByteExtensionPrefixMatches=' + IntToStr(PrefixMatches));
