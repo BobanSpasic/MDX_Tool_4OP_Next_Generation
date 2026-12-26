@@ -141,11 +141,9 @@ begin
         for J := I + 1 to High(Items) do
         begin
           OtherKey := Items[J].ID + ':' + IntToStr(Length(Items[J].Data));
-          if OtherKey = GroupKey then
-          begin
-            IsFirst := Items[J].Data[K] = Items[I].Data[K];
-            Break;
-          end;
+          if (OtherKey = GroupKey) and
+             (Items[J].Data[K] <> Items[I].Data[K]) then
+            IsFirst := False;
         end;
         if IsFirst then Inc(InvariantCount) else Inc(VariableCount);
       end;
