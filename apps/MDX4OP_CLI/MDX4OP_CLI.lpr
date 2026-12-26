@@ -2,7 +2,7 @@ program MDX4OP_CLI;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
+uses Classes, SysUtils, Math, TypInfo, untSysExScanner, untSafeFileUtils,
   untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
   unt4OPVoice, unt4OPBank;
 
@@ -21,6 +21,8 @@ begin
   WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [model]');
   WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
+  WriteLn('  MDX4OP_CLI --compare <voice1.syx> <voice2.syx> [level]');
+  WriteLn('  MDX4OP_CLI --dupes <directory> [level]');
   WriteLn;
   WriteLn('--validate-v50 applies the V50 reference ranges to VCED payloads.');
   WriteLn('Do not use it as a TX81Z or DX11 range validator.');
@@ -230,10 +232,105 @@ begin
   S := TMemoryStream.Create; Voice := T4OPVoiceContainer.Create;
   try
     S.LoadFromFile(AFileName);
-    if not Voice.Load_Voice_FromStream(S, 0) then
+    if not LoadVoiceStrict(S, Voice) then
       raise Exception.Create('Not a recognized Yamaha 4OP voice file');
     WriteLn(Voice.CalculateHash(ALevel));
   finally Voice.Free; S.Free; end;
+end;
+
+procedure CompareVoiceFiles(const AFile1, AFile2: string; ALevel: Integer);
+var
+  S1, S2: TMemoryStream;
+  V1, V2: T4OPVoiceContainer;
+  B1, B2: array of Byte;
+  H1, H2: string;
+  I, Differences, MinLength: Integer;
+begin
+  if (ALevel < 1) or (ALevel > 4) then
+    raise Exception.Create('Hash level must be between 1 and 4');
+  S1 := TMemoryStream.Create; S2 := TMemoryStream.Create;
+  V1 := T4OPVoiceContainer.Create; V2 := T4OPVoiceContainer.Create;
+  try
+    S1.LoadFromFile(AFile1); S2.LoadFromFile(AFile2);
+    if not LoadVoiceStrict(S1, V1) then
+      raise Exception.Create('Invalid Yamaha 4OP voice: ' + AFile1);
+    if not LoadVoiceStrict(S2, V2) then
+      raise Exception.Create('Invalid Yamaha 4OP voice: ' + AFile2);
+    H1 := V1.CalculateHash(ALevel); H2 := V2.CalculateHash(ALevel);
+    S1.Clear; S2.Clear;
+    V1.Save_VMEM_ToStream(S1); V2.Save_VMEM_ToStream(S2);
+    SetLength(B1, S1.Size); SetLength(B2, S2.Size);
+    S1.Position := 0; S2.Position := 0;
+    if Length(B1) > 0 then S1.ReadBuffer(B1[0], Length(B1));
+    if Length(B2) > 0 then S2.ReadBuffer(B2[0], Length(B2));
+    Differences := Abs(Length(B1) - Length(B2));
+    MinLength := Min(Length(B1), Length(B2));
+    for I := 0 to MinLength - 1 do
+      if B1[I] <> B2[I] then Inc(Differences);
+    WriteLn('Voice 1: ', AFile1);
+    WriteLn('Voice 2: ', AFile2);
+    if H1 = H2 then WriteLn('Fingerprints match at level ', ALevel)
+    else WriteLn('Fingerprints differ at level ', ALevel);
+    WriteLn('Packed VMEM byte differences: ', Differences);
+  finally
+    V2.Free; V1.Free; S2.Free; S1.Free;
+  end;
+end;
+
+procedure FindDuplicateVoices(const ADirectory: string; ALevel: Integer);
+var
+  Files, Entries: TStringList;
+  S: TMemoryStream;
+  Voice: T4OPVoiceContainer;
+  I, J, InvalidCount: Integer;
+  Hash: string;
+  Found: Boolean;
+begin
+  if (ALevel < 1) or (ALevel > 4) then
+    raise Exception.Create('Hash level must be between 1 and 4');
+  if not DirectoryExists(ADirectory) then
+    raise Exception.Create('Directory not found: ' + ADirectory);
+  Files := TStringList.Create; Entries := TStringList.Create;
+  S := TMemoryStream.Create; Voice := T4OPVoiceContainer.Create;
+  try
+    FindFilesRecursive(ADirectory, '*.syx', Files);
+    Files.Sort;
+    Entries.NameValueSeparator := '=';
+    InvalidCount := 0;
+    for I := 0 to Files.Count - 1 do
+    begin
+      S.Clear; S.LoadFromFile(Files[I]);
+      if LoadVoiceStrict(S, Voice) then
+      begin
+        Hash := Voice.CalculateHash(ALevel);
+        Entries.Add(Hash + '=' + Files[I]);
+      end
+      else Inc(InvalidCount);
+    end;
+    Entries.Sort;
+    Found := False;
+    I := 0;
+    while I < Entries.Count do
+    begin
+      J := I + 1;
+      while (J < Entries.Count) and (Entries.Names[J] = Entries.Names[I]) do Inc(J);
+      if J - I > 1 then
+      begin
+        Found := True;
+        WriteLn('Duplicate group (level ', ALevel, '): ', Entries.Names[I]);
+        while I < J do
+        begin
+          WriteLn('  ', Entries.ValueFromIndex[I]);
+          Inc(I);
+        end;
+      end
+      else Inc(I);
+    end;
+    if not Found then WriteLn('No duplicate voice fingerprints found.');
+    WriteLn('Valid voices: ', Entries.Count, '; skipped invalid files: ', InvalidCount);
+  finally
+    Voice.Free; S.Free; Entries.Free; Files.Free;
+  end;
 end;
 
 procedure Run;
@@ -267,6 +364,22 @@ begin
     Level := 3;
     if ParamCount = 3 then Level := StrToIntDef(ParamStr(3), 3);
     HashVoice(ParamStr(2), Level);
+    Exit;
+  end;
+
+  if (Command = '--compare') and (ParamCount >= 3) and (ParamCount <= 4) then
+  begin
+    Level := 3;
+    if ParamCount = 4 then Level := StrToIntDef(ParamStr(4), 3);
+    CompareVoiceFiles(ParamStr(2), ParamStr(3), Level);
+    Exit;
+  end;
+
+  if (Command = '--dupes') and (ParamCount >= 2) and (ParamCount <= 3) then
+  begin
+    Level := 3;
+    if ParamCount = 3 then Level := StrToIntDef(ParamStr(3), 3);
+    FindDuplicateVoices(ParamStr(2), Level);
     Exit;
   end;
 
