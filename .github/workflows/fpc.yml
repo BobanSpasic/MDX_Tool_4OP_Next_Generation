@@ -96,9 +96,10 @@ jobs:
           ./bin/MidiQuest_Extractor --directory-compare work/midiquest6/DX work/sqz-check/TX81Z > work/midiquest-version-comparison/midiquest6-vs-12.2-tx81z.txt
           grep -q 'Format=GenericDirectoryComparison' work/midiquest-version-comparison/midiquest6-vs-12.2-tx81z.txt
           grep -q 'ComparisonComplete=True' work/midiquest-version-comparison/midiquest6-vs-12.2-tx81z.txt
-          ./bin/MidiQuest_Extractor --directory-compare work/sqz-check/TX81Z work/sqz-DX11/TX81Z > work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
+          ./bin/MidiQuest_Extractor --directory-compare work/sqz-check work/sqz-DX11 > work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
           grep -q 'SamePathIdentical=182' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
-          grep -q 'SamePathBytesChanged=1' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
+          grep -q 'LeftOnly=1' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
+          grep -q 'RightOnly=1' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
