@@ -100,6 +100,12 @@ jobs:
           grep -q 'SamePathIdentical=182' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
           grep -q 'LeftOnly=1' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
           grep -q 'RightOnly=1' work/midiquest-version-comparison/mq12-tx81z-vs-dx11.txt
+          for model in DX100 V50; do
+            ./bin/MidiQuest_Extractor --directory-compare work/sqz-check "work/sqz-$model" > "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
+            grep -q 'SamePathIdentical=182' "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
+            grep -q 'LeftOnly=1' "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
+            grep -q 'RightOnly=1' "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
+          done
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
