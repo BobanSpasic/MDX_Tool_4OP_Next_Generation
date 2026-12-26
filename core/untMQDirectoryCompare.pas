@@ -46,7 +46,7 @@ begin
           try
             Item.RelativeName := Copy(FullName,
               Length(IncludeTrailingPathDelimiter(ABase)) + 1, MaxInt);
-            Item.RelativeName := StringReplace(Item.RelativeName, '\', '/',
+            Item.RelativeName := StringReplace(Item.RelativeName, #92, '/',
               [rfReplaceAll]);
             Item.FullName := FullName;
             Item.FileSize := S.Size;
