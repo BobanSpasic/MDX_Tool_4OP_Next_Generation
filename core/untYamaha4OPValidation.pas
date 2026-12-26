@@ -39,6 +39,7 @@ function NormalizeV50Voice(AVoice: T4OPVoiceContainer;
   AReport: TStrings): Boolean;
 var
   P: T4OP_V50_VCED_Params;
+  VCEDData: array[0..92] of Byte;
   Names: array of string;
   I: Integer;
 begin
@@ -53,8 +54,13 @@ begin
   P := AVoice.Get_VCED_Params;
 
   SetLength(Names, 93);
-  for I := 0 to 92 do Names[I] := V50_VCED_NAMES[I, 0];
-  ClampBlock(P.VCED.params, V50VCED, Names, 'VCED', AReport);
+  for I := 0 to 92 do
+  begin
+    Names[I] := V50_VCED_NAMES[I, 0];
+    VCEDData[I] := P.VCED.params[I];
+  end;
+  ClampBlock(VCEDData, V50VCED, Names, 'VCED', AReport);
+  for I := 0 to 92 do P.VCED.params[I] := VCEDData[I];
 
   SetLength(Names, 23);
   for I := 0 to 22 do Names[I] := V50_ACED_NAMES[I, 0];
