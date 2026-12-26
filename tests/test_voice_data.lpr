@@ -60,8 +60,9 @@ begin
     Check(Length(Frames) = 2, 'TX81Z emits VCED and ACED only');
     ScanYamaha4OP(S2, Dumps, True);
     Check(Length(Dumps) = 2, 'TX81Z extension structure count');
-    Check(Dumps[1].ExtensionID = 'LM  8976AE', 'TX81Z ACED identifier is raw 10-byte ASCII');
-    Check(Dumps[1].DeclaredDataLength = 33, 'TX81Z ACED length includes identifier and 23 data bytes');
+    Check(Dumps[0].ExtensionID = 'LM  8976AE', 'TX81Z ACED identifier is raw 10-byte ASCII');
+    Check(Dumps[0].DeclaredDataLength = 33, 'TX81Z ACED length includes identifier and 23 data bytes');
+    Check(Dumps[1].Kind = ydkVCED, 'TX81Z VCED follows ACED');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('TX81Z frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -74,8 +75,9 @@ begin
     Check(Length(Frames) = 2, 'DX11 emits VCED and ACED2 only');
     ScanYamaha4OP(S2, Dumps, True);
     Check(Length(Dumps) = 2, 'DX11 extension structure count');
-    Check(Dumps[1].ExtensionID = 'LM  8023AE', 'DX11 ACED2 identifier is raw 10-byte ASCII');
-    Check(Dumps[1].DeclaredDataLength = 20, 'DX11 ACED2 length includes identifier and 10 data bytes');
+    Check(Dumps[0].ExtensionID = 'LM  8023AE', 'DX11 ACED2 identifier is raw 10-byte ASCII');
+    Check(Dumps[0].DeclaredDataLength = 20, 'DX11 ACED2 length includes identifier and 10 data bytes');
+    Check(Dumps[1].Kind = ydkVCED, 'DX11 VCED follows ACED2');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -88,9 +90,10 @@ begin
     Check(Length(Frames) = 4, 'V50 emits VCED, ACED, ACED2 and ACED3');
     ScanYamaha4OP(S2, Dumps, True);
     Check(Length(Dumps) = 4, 'V50 extension structure count');
-    Check(Dumps[1].ExtensionID = 'LM  8976AE', 'V50 ACED identifier');
-    Check(Dumps[2].ExtensionID = 'LM  8023AE', 'V50 ACED2 identifier');
-    Check(Dumps[3].ExtensionID = 'LM  8073AE', 'V50 ACED3 identifier');
+    Check(Dumps[0].ExtensionID = 'LM  8073AE', 'V50 ACED3 identifier is first');
+    Check(Dumps[1].ExtensionID = 'LM  8023AE', 'V50 ACED2 identifier is second');
+    Check(Dumps[2].ExtensionID = 'LM  8976AE', 'V50 ACED identifier is third');
+    Check(Dumps[3].Kind = ydkVCED, 'V50 VCED is transmitted last');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('V50 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
