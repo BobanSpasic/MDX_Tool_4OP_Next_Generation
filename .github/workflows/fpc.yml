@@ -123,6 +123,8 @@ jobs:
           done < <(find work/midiquest6 -type f \( -iname '*.VBK' -o -iname '*.VCE' -o -iname '*.SQG' \) | sort)
           test "$index" -eq 20
           test "$(find work/native-form-bank -name bank_record.form | wc -l)" -eq 20
+          test "$(find work/native-form-bank -path '*/chunks/*.bin' | wc -l)" -eq 179
+          test "$(find work/native-form-bank -path '*/payloads/*.payload.bin' | wc -l)" -eq 179
           test "$bulk_frame_count" -eq 16
           echo "Standalone/legacy native bank-like samples scanned: $index; FORM BANK records exported: 20; 4104-byte BODY frame candidates: $bulk_frame_count"
           mkdir -p work/sqg-chunk-inventory
