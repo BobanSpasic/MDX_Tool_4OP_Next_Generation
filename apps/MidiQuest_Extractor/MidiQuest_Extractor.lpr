@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract;
+uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -112,6 +112,22 @@ begin
   end;
 end;
 
+procedure RunFormBankProfile(const AFileName: string);
+var
+  Input: TFileStream;
+  Report: TStringList;
+begin
+  Input := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  Report := TStringList.Create;
+  try
+    ProfileFormBankRecords(Input, Report);
+    WriteLn(Report.Text);
+  finally
+    Report.Free;
+    Input.Free;
+  end;
+end;
+
 procedure RunFormBankExtract(const AFileName, AOutputDir: string);
 var
   Input: TFileStream;
@@ -179,7 +195,7 @@ begin
     WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
     WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
     WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
-    WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
+    WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');\n    WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
     WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
     Halt(2);
   end;
