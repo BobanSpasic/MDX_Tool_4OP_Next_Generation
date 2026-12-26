@@ -41,18 +41,18 @@ These questions require actual sample files; no undocumented layout should be in
 
 ## Findings from Sound Quest's published documentation
 
-The public documentation confirms that "MidiQuest file" is not one single file type:
+The public documentation confirms that "MidiQuest file" is not one single file type. The standard Sound Quest application extensions include `.SQS` Set, `.SQL` Library, `.SQC` Collection, `.SQ9` Studio, `.SQW` Desktop, `.SQZ` instrument module, `.MQR` Remote and `.MQOSC` OSC layout files. Patch/bank components can also use instrument-driver-specific extensions:
 
-* Midi Quest uses native files for different editor/data objects (patches, banks, libraries, sets and collections), and their extensions vary by instrument and object type. The iPad import documentation lists examples such as `.bnk`, `.pat`, `.pch`, `.vce`, `.bk1` and `.FnB`, while Collections use `.sqc`.
+* Midi Quest uses native files for different editor/data objects (patches, banks, libraries, sets and collections), and their extensions vary by instrument and object type. A generic extension-based parser is therefore insufficient.
 * Sound Quest's native data format stores more than raw SysEx: comments, file-search codes and transmission information are stored with complete MIDI System Exclusive messages.
 * Instrument modules use `.sqz` files. Sound Quest describes these as proprietary compressed module files that Midi Quest itself expands and installs. They should be treated as a separate module-package format, not assumed to be patch/bank containers.
 * Midi Quest also supports standard MIDIX binary SysEx files (`.syx`) and Standard MIDI Files (`.mid`). These are distinct from its richer native data files.
 
 Sources:
 * [Sound Quest — File Conversion Window](https://www.soundquest.org/Help/MidiQuest13/fileconv.htm)
-* [Sound Quest — Importing SysEx and Midi Quest Files](https://www.soundquest.org/Help/MidiQuesti12/import.htm)
-* [Sound Quest — Uninstalling Midi Quest](https://www.soundquest.org/Help/MidiQuest13/uninstalling_midi_quest.htm)
-* [Sound Quest — Export formats](https://www.soundquest.org/Help/MidiQuest13/commele-export.htm)
+* [Sound Quest — File Menu / Open and native application extensions](https://www.soundquest.org/Help/MidiQuest13/filesmenu-open.htm)
+* [Sound Quest — Installing instrument modules (.sqz)](https://www.soundquest.org/Help/MidiQuest13/studio-installinstrdisk.htm)
+* [Sound Quest — Importing .syx and .mid files](https://www.soundquest.org/Help/MidiQuest13/studio-importing_syx_and_mid_f.htm)
 
 ## Consequences for this extractor
 
