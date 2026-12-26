@@ -232,7 +232,7 @@ begin
       ADest.Add('MODEL_COUNTS model=' + QuoteValue(Models[I].ModelName) +
         ' missing_id_slots=' + IntToStr(MissingIDs) +
         ' missing_resource_files=' + IntToStr(MissingResources) +
-        ' duplicate_id_entries=' + IntToStr(Models[I].DuplicateKeys.Count));
+        ' duplicate_source_keys=' + IntToStr(Models[I].DuplicateKeys.Count));
     end;
     ADest.Add('ComparisonComplete=True');
   finally
