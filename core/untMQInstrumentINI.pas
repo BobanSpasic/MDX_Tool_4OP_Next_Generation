@@ -17,7 +17,7 @@ var
   Ini: TMemIniFile;
   ModelName, DriverName: string;
   DriverCount, I, PresentIDs, MissingIDs: Integer;
-  HasIns, HasAuto: Boolean;
+  HasIns, HasAuto, InInstrument: Boolean;\n  Lines, SeenIDs, Duplicates: TStringList;\n  LineText, KeyText, ValueText: string;\n  EqPos, LineNo: Integer;
 begin
   ADest.Clear;
   if not FileExists(AFileName) then
