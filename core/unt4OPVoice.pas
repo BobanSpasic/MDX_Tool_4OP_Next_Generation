@@ -17,7 +17,7 @@ unit unt4OPVoice;
 interface
 
 uses
-  Classes, SysUtils, untParConst, untUtils, Math, untSHA256;
+  Classes, SysUtils, untParConst, untUtils, Math, untSHA256, untYamaha4OPProfiles;
 
 type
   T4OP_VCED_Dump = array [0..93] of byte;    //DX21
@@ -417,6 +417,7 @@ type
     FHasACED3: boolean;
     FHasDELAY: boolean;
     FHasEFEDS: boolean;
+    FModel: TYamaha4OPModel;
   public
     //translation functions are here part of the class because of FHas... properties
     function VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
@@ -467,6 +468,7 @@ type
     property HasACED3: boolean read FHasACED3 write FHasACED3;
     property HasDELAY: boolean read FHasDELAY write FHasDELAY;
     property HasEFEDS: boolean read FHasEFEDS write FHasEFEDS;
+    property Model: TYamaha4OPModel read FModel write FModel;
   end;
 
 implementation
@@ -1215,6 +1217,7 @@ begin
   FHasACED3 := False;
   FHasDELAY := False;
   FHasEFEDS := False;
+  FModel := ymV50;
 end;
 
 function T4OPVoiceContainer.GetVoiceName: string;
@@ -1351,14 +1354,20 @@ end;
 procedure T4OPVoiceContainer.SysExVoiceToStream(aCh: integer;
   var aStream: TMemoryStream);
 var
-  FCh: byte;
+  FCh: Byte;
+  Policy: TYamaha4OPExtensionPolicy;
 begin
+  if (aCh < 1) or (aCh > 16) then
+    raise ERangeError.Create('MIDI channel must be between 1 and 16');
+  if not Assigned(aStream) then
+    raise EArgumentNilException.Create('Output stream is nil');
   FCh := aCh - 1;
+  Policy := GetExtensionPolicy(FModel);
+
   aStream.Clear;
-  aStream.Position := 0;
   aStream.WriteByte($F0);
   aStream.WriteByte($43);
-  aStream.WriteByte($00 + FCh); //MIDI channel
+  aStream.WriteByte(FCh);
   aStream.WriteByte($03);
   aStream.WriteByte($00);
   aStream.WriteByte($5D);
@@ -1366,167 +1375,135 @@ begin
   aStream.WriteByte(GetVCEDChecksum);
   aStream.WriteByte($F7);
 
-  //  if FHasACED then
-  //  begin
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte($00 + FCh); //MIDI channel
-  aStream.WriteByte($7E);
-  aStream.WriteByte($00);
-  aStream.WriteByte($21);
-  aStream.WriteAnsiString('LM  8976AE');
-  Add_ACED_ToStream(aStream);
-  aStream.WriteByte(GetACEDChecksum);
-  aStream.WriteByte($F7);
-  //  end;
-  //  if FHasACED2 then
-  //  begin
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte($00 + FCh); //MIDI channel
-  aStream.WriteByte($7E);
-  aStream.WriteByte($00);
-  aStream.WriteByte($14);
-  aStream.WriteAnsiString('LM  8023AE');
-  Add_ACED2_ToStream(aStream);
-  aStream.WriteByte(GetACED2Checksum);
-  aStream.WriteByte($F7);
-  //  end;
-  //  if FHasACED3 then
-  //  begin
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte($00 + FCh); //MIDI channel
-  aStream.WriteByte($7E);
-  aStream.WriteByte($00);
-  aStream.WriteByte($1E);
-  aStream.WriteAnsiString('LM  8073AE');
-  Add_ACED3_ToStream(aStream);
-  aStream.WriteByte(GetACED3Checksum);
-  aStream.WriteByte($F7);
-  //  end;
-  //  if FHasDELAY then
-  //  begin
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte($00 + FCh); //MIDI channel
-  aStream.WriteByte($7E);
-  aStream.WriteByte($00);
-  aStream.WriteByte($0C);
-  aStream.WriteAnsiString('LM  8054DL');
-  Add_DELAY_ToStream(aStream);
-  aStream.WriteByte(GetDELAYChecksum);
-  aStream.WriteByte($F7);
-  //  end;
-  //  if FHasEFEDS then
-  //  begin
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte($00 + FCh); //MIDI channel
-  aStream.WriteByte($7E);
-  aStream.WriteByte($00);
-  aStream.WriteByte($0D);
-  aStream.WriteAnsiString('LM  8036EF');
-  Add_EFEDS_ToStream(aStream);
-  aStream.WriteByte(GetEFEDSChecksum);
-  aStream.WriteByte($F7);
-  //  end;
+  if Policy.HasACED and FHasACED then
+  begin
+    aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($21);
+    aStream.WriteAnsiString('LM  8976AE');
+    Add_ACED_ToStream(aStream);
+    aStream.WriteByte(GetACEDChecksum); aStream.WriteByte($F7);
+  end;
+
+  if Policy.HasACED2 and FHasACED2 then
+  begin
+    aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($14);
+    aStream.WriteAnsiString('LM  8023AE');
+    Add_ACED2_ToStream(aStream);
+    aStream.WriteByte(GetACED2Checksum); aStream.WriteByte($F7);
+  end;
+
+  if Policy.HasACED3 and FHasACED3 then
+  begin
+    aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($1E);
+    aStream.WriteAnsiString('LM  8073AE');
+    Add_ACED3_ToStream(aStream);
+    aStream.WriteByte(GetACED3Checksum); aStream.WriteByte($F7);
+  end;
+
+  // DELAY and EFEDS are deliberately not emitted as TX81Z/DX11/V50
+  // voice extensions. They belong to separate Yamaha product families.
+end;
+
+function StreamChecksum(AStream: TStream): Byte;
+var
+  OldPosition: Int64;
+  B: Byte;
+  Sum: QWord;
+begin
+  OldPosition := AStream.Position;
+  try
+    AStream.Position := 0;
+    Sum := 0;
+    while AStream.Read(B, 1) = 1 do Inc(Sum, B);
+    Result := Byte((128 - (Sum and $7F)) and $7F);
+  finally
+    AStream.Position := OldPosition;
+  end;
 end;
 
 function T4OPVoiceContainer.GetVCEDChecksum: byte;
 var
-  checksum: integer;
-  i: integer;
+  S: TMemoryStream;
 begin
-  checksum := 0;
-  for i := 0 to 92 do
-    checksum := checksum + F4OP_V50_VCED_Params.VCED.params[i];
-  Result := ((not (checksum and 255)) and 127) + 1;
+  S := TMemoryStream.Create;
+  try
+    Add_VCED_ToStream(S);
+    Result := StreamChecksum(S);
+  finally
+    S.Free;
+  end;
 end;
 
 function T4OPVoiceContainer.GetACEDChecksum: byte;
 var
-  checksum: integer;
-  i: integer;
-  tmpStream: TMemoryStream;
+  S: TMemoryStream;
 begin
-  checksum := 0;
-  tmpStream := TMemoryStream.Create;
-  tmpStream.WriteAnsiString('LM  8976AE');
-  Add_ACED_ToStream(tmpStream);
-  tmpStream.Position := 0;
-  for i := 0 to 32 do
-    checksum := checksum + tmpStream.ReadByte;
-  Result := ((not (checksum and 255)) and 127) + 1;
-  tmpStream.Free;
+  S := TMemoryStream.Create;
+  try
+    S.WriteAnsiString('LM  8976AE');
+    Add_ACED_ToStream(S);
+    Result := StreamChecksum(S);
+  finally
+    S.Free;
+  end;
 end;
 
 function T4OPVoiceContainer.GetACED2Checksum: byte;
 var
-  checksum: integer;
-  i: integer;
-  tmpStream: TMemoryStream;
+  S: TMemoryStream;
 begin
-  checksum := 0;
-  tmpStream := TMemoryStream.Create;
-  tmpStream.WriteAnsiString('LM  8023AE');
-  Add_ACED2_ToStream(tmpStream);
-  tmpStream.Position := 0;
-  for i := 0 to 19 do
-    checksum := checksum + tmpStream.ReadByte;
-  Result := ((not (checksum and 255)) and 127) + 1;
-  tmpStream.Free;
+  S := TMemoryStream.Create;
+  try
+    S.WriteAnsiString('LM  8023AE');
+    Add_ACED2_ToStream(S);
+    Result := StreamChecksum(S);
+  finally
+    S.Free;
+  end;
 end;
 
 function T4OPVoiceContainer.GetACED3Checksum: byte;
 var
-  checksum: integer;
-  i: integer;
-  tmpStream: TMemoryStream;
+  S: TMemoryStream;
 begin
-  checksum := 0;
-  tmpStream := TMemoryStream.Create;
-  tmpStream.WriteAnsiString('LM  8073AE');
-  Add_ACED3_ToStream(tmpStream);
-  tmpStream.Position := 0;
-  for i := 0 to 29 do
-    checksum := checksum + tmpStream.ReadByte;
-  Result := ((not (checksum and 255)) and 127) + 1;
-  tmpStream.Free;
+  S := TMemoryStream.Create;
+  try
+    S.WriteAnsiString('LM  8073AE');
+    Add_ACED3_ToStream(S);
+    Result := StreamChecksum(S);
+  finally
+    S.Free;
+  end;
 end;
 
 function T4OPVoiceContainer.GetDELAYChecksum: byte;
 var
-  checksum: integer;
-  i: integer;
-  tmpStream: TMemoryStream;
+  S: TMemoryStream;
 begin
-  checksum := 0;
-  tmpStream := TMemoryStream.Create;
-  tmpStream.WriteAnsiString('LM  8054DL');
-  Add_DELAY_ToStream(tmpStream);
-  tmpStream.Position := 0;
-  for i := 0 to 11 do
-    checksum := checksum + tmpStream.ReadByte;
-  Result := ((not (checksum and 255)) and 127) + 1;
-  tmpStream.Free;
+  S := TMemoryStream.Create;
+  try
+    S.WriteAnsiString('LM  8054DL');
+    Add_DELAY_ToStream(S);
+    Result := StreamChecksum(S);
+  finally
+    S.Free;
+  end;
 end;
 
 function T4OPVoiceContainer.GetEFEDSChecksum: byte;
 var
-  checksum: integer;
-  i: integer;
-  tmpStream: TMemoryStream;
+  S: TMemoryStream;
 begin
-  checksum := 0;
-  tmpStream := TMemoryStream.Create;
-  tmpStream.WriteAnsiString('LM  8036EF');
-  Add_EFEDS_ToStream(tmpStream);
-  tmpStream.Position := 0;
-  for i := 0 to 12 do
-    checksum := checksum + tmpStream.ReadByte;
-  Result := ((not (checksum and 255)) and 127) + 1;
-  tmpStream.Free;
+  S := TMemoryStream.Create;
+  try
+    S.WriteAnsiString('LM  8036EF');
+    Add_EFEDS_ToStream(S);
+    Result := StreamChecksum(S);
+  finally
+    S.Free;
+  end;
 end;
 
 function T4OPVoiceContainer.GetChecksumPart: integer;
