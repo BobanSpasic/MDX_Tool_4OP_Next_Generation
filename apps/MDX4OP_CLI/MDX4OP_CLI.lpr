@@ -16,6 +16,10 @@ begin
   WriteLn('  MDX4OP_CLI --yamaha4op <file>');
   WriteLn('  MDX4OP_CLI --validate-v50 <file>');
   WriteLn('  MDX4OP_CLI --batch <directory>');
+  WriteLn('  MDX4OP_CLI --voices <bank-file>');
+  WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [model]');
+  WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [model]');
+  WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
   WriteLn;
   WriteLn('--validate-v50 applies the V50 reference ranges to VCED payloads.');
   WriteLn('Do not use it as a TX81Z or DX11 range validator.');
@@ -81,11 +85,141 @@ begin
   end;
 end;
 
+function ParseModel(const AText: string; out AModel: TYamaha4OPModel): Boolean;
+var S: string;
+begin
+  S := LowerCase(Trim(AText));
+  Result := True;
+  if S = 'dx21' then AModel := ymDX21
+  else if S = 'tx81z' then AModel := ymTX81Z
+  else if S = 'dx11' then AModel := ymDX11
+  else if S = 'v50' then AModel := ymV50
+  else Result := False;
+end;
+
+function LoadBank(AStream: TMemoryStream; ABank: T4OPBankContainer): Boolean;
+var Dumps: TYamaha4OPDumps; I: Integer;
+begin
+  Result := False;
+  ScanYamaha4OP(AStream, Dumps, True);
+  for I := 0 to High(Dumps) do
+    if (Dumps[I].Kind = ydkVMEM) and (Dumps[I].Status = ypsValid) then
+      if ABank.TryLoadBankFromStream(AStream, Dumps[I].Offset + 6) then
+        Exit(True);
+  if AStream.Size = 4096 then
+    Result := ABank.TryLoadBankFromStream(AStream, 0);
+end;
+
+procedure ListVoices(const AFileName: string);
+var S: TMemoryStream; Bank: T4OPBankContainer; I: Integer;
+begin
+  S := TMemoryStream.Create; Bank := T4OPBankContainer.Create;
+  try
+    S.LoadFromFile(AFileName);
+    if not LoadBank(S, Bank) then
+      raise Exception.Create('No valid 4096-byte Yamaha 4OP VMEM bank found');
+    for I := 1 to 32 do
+      WriteLn(Format('%2.2d  %s', [I, Bank.GetVoiceName(I)]));
+  finally Bank.Free; S.Free; end;
+end;
+
+procedure SplitBank(const AFileName, AOutputDir: string; AModel: TYamaha4OPModel);
+var
+  S, VoiceStream: TMemoryStream;
+  Bank: T4OPBankContainer;
+  Voice: T4OPVoiceContainer;
+  Policy: TYamaha4OPExtensionPolicy;
+  Manifest: TStringList;
+  I: Integer;
+  VoiceName, OutputName: string;
+begin
+  S := TMemoryStream.Create; VoiceStream := TMemoryStream.Create;
+  Bank := T4OPBankContainer.Create; Voice := T4OPVoiceContainer.Create;
+  Manifest := TStringList.Create;
+  try
+    S.LoadFromFile(AFileName);
+    if not LoadBank(S, Bank) then
+      raise Exception.Create('No valid 4096-byte Yamaha 4OP VMEM bank found');
+    ForceDirectories(AOutputDir);
+    Policy := GetExtensionPolicy(AModel);
+    Manifest.Add('VoiceIndex=Filename=VoiceName');
+    for I := 1 to 32 do
+    begin
+      if not Bank.GetVoice(I, Voice) then
+        raise Exception.CreateFmt('Unable to read voice %d', [I]);
+      Voice.Model := AModel;
+      Voice.HasACED := Policy.HasACED;
+      Voice.HasACED2 := Policy.HasACED2;
+      Voice.HasACED3 := Policy.HasACED3;
+      Voice.HasDELAY := False;
+      Voice.HasEFEDS := False;
+      VoiceName := Trim(Voice.GetVoiceName);
+      if VoiceName = '' then VoiceName := 'Unnamed';
+      OutputName := IncludeTrailingPathDelimiter(AOutputDir) +
+        Format('%.2d_', [I]) + SafeFileName(VoiceName) + '.syx';
+      Voice.SysExVoiceToStream(1, VoiceStream);
+      VoiceStream.SaveToFile(OutputName);
+      Manifest.Add(Format('%.2d=%s=%s', [I, ExtractFileName(OutputName), VoiceName]));
+    end;
+    Manifest.SaveToFile(IncludeTrailingPathDelimiter(AOutputDir) + 'voices.lst');
+    WriteLn('Split 32 voices into ', ExpandFileName(AOutputDir));
+  finally
+    Manifest.Free; Voice.Free; Bank.Free; VoiceStream.Free; S.Free;
+  end;
+end;
+
+procedure JoinVoices(const AInputDir, AOutputFile: string; AModel: TYamaha4OPModel);
+var
+  Files: TStringList; Bank: T4OPBankContainer; Voice: T4OPVoiceContainer;
+  S: TMemoryStream; I, Loaded: Integer;
+begin
+  if not DirectoryExists(AInputDir) then
+    raise Exception.Create('Input directory not found: ' + AInputDir);
+  Files := TStringList.Create; Bank := T4OPBankContainer.Create;
+  Voice := T4OPVoiceContainer.Create; S := TMemoryStream.Create;
+  try
+    FindFilesRecursive(AInputDir, '*.syx', Files);
+    Files.Sort;
+    if Files.Count = 0 then raise Exception.Create('No .syx voice files found');
+    Loaded := 0;
+    for I := 0 to Files.Count - 1 do
+    begin
+      if Loaded = 32 then Break;
+      S.Clear; S.LoadFromFile(Files[I]);
+      if not Voice.Load_Voice_FromStream(S, 0) then
+        raise Exception.Create('Not a recognized 4OP voice file: ' + Files[I]);
+      Voice.Model := AModel;
+      Inc(Loaded);
+      if not Bank.SetVoice(Loaded, Voice) then
+        raise Exception.CreateFmt('Unable to assign voice %d', [Loaded]);
+    end;
+    Bank.SaveBankToSysExFile(AOutputFile);
+    WriteLn('Created VMEM bank with ', Loaded, ' supplied voice(s).');
+    if Loaded < 32 then WriteLn('Remaining slots contain initialized default voices.');
+  finally S.Free; Voice.Free; Bank.Free; Files.Free; end;
+end;
+
+procedure HashVoice(const AFileName: string; ALevel: Integer);
+var S: TMemoryStream; Voice: T4OPVoiceContainer;
+begin
+  if (ALevel < 1) or (ALevel > 4) then
+    raise Exception.Create('Hash level must be between 1 and 4');
+  S := TMemoryStream.Create; Voice := T4OPVoiceContainer.Create;
+  try
+    S.LoadFromFile(AFileName);
+    if not Voice.Load_Voice_FromStream(S, 0) then
+      raise Exception.Create('Not a recognized Yamaha 4OP voice file');
+    WriteLn(Voice.CalculateHash(ALevel));
+  finally Voice.Free; S.Free; end;
+end;
+
 procedure Run;
 var
   Files: TStringList;
   I: Integer;
   Command: string;
+  Model: TYamaha4OPModel;
+  Level: Integer;
 begin
   if ParamCount = 0 then begin Help; Halt(2); end;
   Command := ParamStr(1);
@@ -102,6 +236,35 @@ begin
       Command = '--validate-v50');
     Exit;
   end;
+  if (Command = '--voices') and (ParamCount = 2) then
+  begin ListVoices(ParamStr(2)); Exit; end;
+
+  if (Command = '--hash') and (ParamCount >= 2) and (ParamCount <= 3) then
+  begin
+    Level := 3;
+    if ParamCount = 3 then Level := StrToIntDef(ParamStr(3), 3);
+    HashVoice(ParamStr(2), Level);
+    Exit;
+  end;
+
+  if (Command = '--split') and (ParamCount >= 3) and (ParamCount <= 4) then
+  begin
+    Model := ymV50;
+    if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
+      raise Exception.Create('Unknown model: ' + ParamStr(4));
+    SplitBank(ParamStr(2), ParamStr(3), Model);
+    Exit;
+  end;
+
+  if (Command = '--join') and (ParamCount >= 3) and (ParamCount <= 4) then
+  begin
+    Model := ymV50;
+    if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
+      raise Exception.Create('Unknown model: ' + ParamStr(4));
+    JoinVoices(ParamStr(2), ParamStr(3), Model);
+    Exit;
+  end;
+
   if (Command = '--batch') and (ParamCount = 2) then
   begin
     if not DirectoryExists(ParamStr(2)) then
