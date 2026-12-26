@@ -163,7 +163,7 @@ var
   BodyRefs: TSQLBBodyRefs;
   BodySizes: TStringList;
   K, L, DuplicatePairs: Integer;
-  SizeKey, SizeValue: string;
+  SizeKey: string;
 begin
   ADest.Clear;
   if not IsSQLBRoot(AStream) then
@@ -197,8 +197,7 @@ begin
   MaxBodySize := 0;
   SetLength(BodyRefs, 0);
   BodySizes := TStringList.Create;
-  BodySizes.Sorted := True;
-  BodySizes.Duplicates := dupIgnore;
+  BodySizes.Sorted := False;
   try
   ADest.Add('Format=MidiQuestSQLBLibrary');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
