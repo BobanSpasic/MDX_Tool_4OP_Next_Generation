@@ -63,10 +63,11 @@ MDX4OP_CLI --hash <voice-file> [level]
 MDX4OP_CLI --compare <voice1.syx> <voice2.syx> [level]
 MDX4OP_CLI --dupes <directory> [level]
 MDX4OP_CLI --normalize-v50 <input.syx> <output.syx>
+MDX4OP_CLI --repair-checksums <input-file> <output-file>
 MDX4OP_CLI --validate-v50 <file>
 \`\`\`
 
-The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice listing, model-aware bank splitting/joining, and SHA-256 voice fingerprints are now available. V50 parameter validation and normalization are explicitly opt-in; normalization refuses unknown/non-V50 extensions, never overwrites the input, and leaves DELAY/EFEDS data outside the V50 profile. Safe repair, normalization, file renaming and advanced MidiQuest legacy recovery remain to be migrated. See [CLI migration notes](docs/CLI_MIGRATION.md).
+The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice listing, model-aware bank splitting/joining, and SHA-256 voice fingerprints are now available. V50 parameter validation and normalization are explicitly opt-in; normalization refuses unknown/non-V50 extensions, never overwrites the input, and leaves DELAY/EFEDS data outside the V50 profile. Checksum repair only changes checksum bytes on otherwise well-formed frames and refuses malformed data. Safe repair, normalization, file renaming and advanced MidiQuest legacy recovery remain to be migrated. See [CLI migration notes](docs/CLI_MIGRATION.md).
 
 ## MidiQuest extractor usage
 
