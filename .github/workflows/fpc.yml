@@ -129,6 +129,10 @@ jobs:
           test "$(find work/native-form-bank -path '*/chunks/*.bin' | wc -l)" -eq 179
           test "$(find work/native-form-bank -path '*/payloads/*.payload.bin' | wc -l)" -eq 179
           test "$bulk_frame_count" -eq 16
+          ./bin/MidiQuest_Extractor --form-bank-compare work/native-form-bank > work/native-form-bank-comparison.txt
+          grep -q 'Format=GenericFORMBANKPayloadComparison' work/native-form-bank-comparison.txt
+          grep -q 'ComparisonComplete=True' work/native-form-bank-comparison.txt
+          grep -q 'GROUP id="BODY"' work/native-form-bank-comparison.txt
           # Corpus-specific comparisons: hashes are followed by direct byte comparisons.
           for pair in "2 3" "4 5" "7 8"; do
             set -- $pair
