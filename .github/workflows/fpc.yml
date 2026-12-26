@@ -101,6 +101,16 @@ jobs:
           grep -q 'BankRecords=5697' work/sqlb-dx7-report.txt
           test "$(find work/sqlb-dx7/banks -name bank_record.form | wc -l)" -eq 5697
           test "$(find work/sqlb-dx7/banks -name 'body_*.bin' | wc -l)" -gt 0
+          mkdir -p work/native-form-bank
+          index=0
+          while IFS= read -r sample; do
+            sample_id="$(printf '%04d' "$index")"
+            ./bin/MidiQuest_Extractor --form-bank-extract "$sample" "work/native-form-bank/sample_$sample_id" > "work/native-form-bank/sample_$sample_id.log"
+            test -f "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt"
+            index=$((index + 1))
+          done < <(find work/midiquest6 -type f \( -iname '*.VBK' -o -iname '*.VCE' -o -iname '*.SQG' \) | sort)
+          test "$index" -gt 0
+          echo "Standalone/legacy native bank-like samples scanned: $index"
           test "$(find work/sqlb-dx7/banks -path '*/frames/*.bin' | wc -l)" -eq 110
           grep -q 'BODY_FRAME_TRAILING size=164 trailing=1 count=106' work/sqlb-dx7-report.txt
           grep -q 'BODY_FRAME_TRAILING size=163 trailing=0 count=4' work/sqlb-dx7-report.txt
