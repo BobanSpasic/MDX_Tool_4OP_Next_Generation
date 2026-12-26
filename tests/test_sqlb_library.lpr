@@ -1,0 +1,116 @@
+program test_sqlb_library;
+
+{$mode ObjFPC}{$H+}
+
+uses Classes, SysUtils, untMQSQLBLibrary;
+
+procedure Check(ACondition: Boolean; const AMessage: string);
+begin
+  if not ACondition then raise Exception.Create('FAIL: ' + AMessage);
+end;
+
+procedure PutBE32(S: TStream; V: LongWord);
+begin
+  S.WriteByte((V shr 24) and $FF);
+  S.WriteByte((V shr 16) and $FF);
+  S.WriteByte((V shr 8) and $FF);
+  S.WriteByte(V and $FF);
+end;
+
+procedure PatchBE32(S: TMemoryStream; AOffset: Int64; V: LongWord);
+var
+  SavePos: Int64;
+begin
+  SavePos := S.Position;
+  S.Position := AOffset;
+  PutBE32(S, V);
+  S.Position := SavePos;
+end;
+
+procedure PutID(S: TStream; const ID: AnsiString);
+begin
+  S.WriteBuffer(ID[1], 4);
+end;
+
+procedure PutChunk(S: TStream; const ID: AnsiString; const Data: array of Byte);
+var
+  I: Integer;
+begin
+  PutID(S, ID);
+  PutBE32(S, Length(Data));
+  for I := 0 to High(Data) do S.WriteByte(Data[I]);
+end;
+
+function ReadFileBytes(const AFileName: string): TBytes;
+var
+  S: TFileStream;
+begin
+  S := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Result, S.Size);
+    if S.Size > 0 then S.ReadBuffer(Result[0], S.Size);
+  finally
+    S.Free;
+  end;
+end;
+
+var
+  S: TMemoryStream;
+  Report: TStringList;
+  BankStart, RootStart: Int64;
+  OutputDir: string;
+  B: TBytes;
+begin
+  S := TMemoryStream.Create;
+  Report := TStringList.Create;
+  try
+    PutID(S, 'LIST');
+    PutBE32(S, 0); // patched below
+    PutID(S, 'SQLB');
+    PutChunk(S, 'PROP', [$50, $52]);
+
+    BankStart := S.Position;
+    PutID(S, 'FORM');
+    PutBE32(S, 0); // patched below
+    PutID(S, 'BANK');
+    PutChunk(S, 'SHDR', [$01]);
+    PutChunk(S, 'BODY', [$F0, $43, $F7]);
+    PutChunk(S, 'BODY', [$11, $22]);
+    PatchBE32(S, BankStart + 4, S.Position - BankStart - 8);
+
+    RootStart := S.Position;
+    PatchBE32(S, 4, RootStart - 8);
+
+    OutputDir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+      'mq_sqlb_extractor_test';
+    ExtractSQLBLibrary(S, OutputDir, Report);
+
+    Check(Pos('PropertyRecords=1', Report.Text) > 0,
+      'one library property record');
+    Check(Pos('BankRecords=1', Report.Text) > 0,
+      'one bank record');
+    Check(Pos('BodyPayloads=2', Report.Text) > 0,
+      'two BODY payloads');
+
+    Check(FileExists(OutputDir + PathDelim + 'properties' + PathDelim +
+      'prop_0000.bin'), 'PROP record preserved');
+    Check(FileExists(OutputDir + PathDelim + 'banks' + PathDelim +
+      'bank_0000' + PathDelim + 'bank_record.form'),
+      'complete FORM BANK record preserved');
+
+    B := ReadFileBytes(OutputDir + PathDelim + 'banks' + PathDelim +
+      'bank_0000' + PathDelim + 'body_0000.bin');
+    Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and
+      (B[2] = $F7), 'first BODY extracted byte-for-byte');
+
+    B := ReadFileBytes(OutputDir + PathDelim + 'banks' + PathDelim +
+      'bank_0000' + PathDelim + 'body_0001.bin');
+    Check((Length(B) = 2) and (B[0] = $11) and (B[1] = $22),
+      'second BODY extracted byte-for-byte');
+
+    WriteLn('All SQLB library extraction tests passed.');
+  finally
+    Report.Free;
+    S.Free;
+  end;
+end.
