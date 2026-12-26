@@ -169,6 +169,9 @@ begin
   end;
 end;
 
+function LoadVoiceStrict(AStream: TMemoryStream;
+  AVoice: T4OPVoiceContainer): Boolean; forward;
+
 procedure JoinVoices(const AInputDir, AOutputFile: string; AModel: TYamaha4OPModel);
 var
   Files: TStringList; Bank: T4OPBankContainer; Voice: T4OPVoiceContainer;
