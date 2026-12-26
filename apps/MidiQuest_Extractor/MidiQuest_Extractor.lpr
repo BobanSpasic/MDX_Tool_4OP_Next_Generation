@@ -342,6 +342,8 @@ begin
     end
     else if (ParamCount = 3) and (ParamStr(1) = '--sqlb-extract') then
       RunSQLBExtract(ParamStr(2), ParamStr(3))
+    else if (ParamCount = 2) and (ParamStr(1) = '--form-bank-profile') then
+      RunFormBankProfile(ParamStr(2))
     else if (ParamCount = 3) and (ParamStr(1) = '--form-bank-extract') then
       RunFormBankExtract(ParamStr(2), ParamStr(3))
     else if (ParamCount = 2) and (ParamStr(1) = '--chunk-list') then
