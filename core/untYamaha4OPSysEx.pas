@@ -82,9 +82,17 @@ var
   ID: string;
   ExpectedFrameLength: Int64;
 begin
-  FillChar(ADump, SizeOf(ADump), 0);
   ADump.Offset := AFrame.Offset;
   ADump.FrameLength := AFrame.Length;
+  ADump.Channel := 0;
+  ADump.FormatByte := 0;
+  ADump.DeclaredDataLength := 0;
+  ADump.ActualDataLength := 0;
+  ADump.Checksum := 0;
+  ADump.CalculatedChecksum := 0;
+  ADump.Kind := ydkUnknown;
+  ADump.ExtensionID := '';
+  ADump.Detail := '';
   ADump.Status := ypsNotYamaha;
   Result := False;
 
