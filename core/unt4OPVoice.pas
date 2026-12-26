@@ -1653,7 +1653,7 @@ var
   i: integer;
 begin
   if FModel <> ymV50 then
-    raise EInvalidOpException.Create('V50 normalization cannot be applied to ' + ModelName(FModel));
+    raise Exception.Create('V50 normalization cannot be applied to ' + ModelName(FModel));
 
   SetLength(arMin, 93); SetLength(arMax, 93);
   if not GetDefinedValues(V50VCED, fMin, arMin) or
