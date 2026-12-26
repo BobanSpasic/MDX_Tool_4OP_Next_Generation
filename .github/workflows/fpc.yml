@@ -130,6 +130,13 @@ jobs:
           grep -q 'BODY_FRAME_TRAILING size=164 trailing=1 count=106' work/sqlb-dx7-report.txt
           grep -q 'BODY_FRAME_TRAILING size=163 trailing=0 count=4' work/sqlb-dx7-report.txt
           grep -E '^(Body|BODY_SIZE|BODY_FIRST_BYTE|BODY_LAST_BYTE|BODY_POSITION|BODY_FRAME_BOUNDARY|BODY_FRAME_TRAILING|BODY_FRAME_CANDIDATE|BODY_DUPLICATE|BODY_PREFIX|BODY_SUFFIX|BodiesWith|CompleteSysEx|SevenBitComplete|IncompleteF0)' work/sqlb-dx7-report.txt
+      - name: Publish generic FORM BANK extraction samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest6-form-bank-extracts
+          path: work/native-form-bank/
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish SQG chunk hierarchy inventory
         uses: actions/upload-artifact@v4
         with:
