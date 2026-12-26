@@ -25,19 +25,19 @@ This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanS
 
 ## Current status
 
-The initial foundation provides:
-* A bounded binary chunk walker for IFF/FORM-style and RIFF/LIST-style containers, including embedded FORM/RIFF/BODY candidates inside opaque wrappers.
-* Generic extraction of embedded `F0 ... F7` SysEx frames.
-* Structural parsing of Standard MIDI Files and extraction of their SysEx events, regardless of manufacturer.
-* Raw chunk payload extraction and a machine-readable text manifest.
-* A standalone MidiQuest extractor CLI.
-* A basic shared SysEx stream scanner, CLI and Lazarus GUI shells.
-* Initial tests for byte scanning, container extraction, Yamaha framing and V50 range validation.
-* A strict Yamaha 4-OP frame parser with VCED/VMEM length and checksum checks.
-* Initial model extension profiles and V50 parameter range validation.
+Implemented and under regression testing:
 
-This is a foundation, not a claim that every historical MidiQuest version has been reverse-engineered. MidiQuest has used different container layouts over time. Real old/new sample files are required to add and verify format-specific handlers. Unknown data is preserved rather than guessed.
+* Bounded IFF/FORM and RIFF chunk walking, including embedded chunk candidates in opaque wrappers.
+* Generic raw SysEx scanning and Standard MIDI File track parsing, with manufacturer-independent SysEx extraction.
+* Original container preservation, raw chunk extraction and forensic manifests.
+* Ported Yamaha 4OP voice and bank records, with packed-layout checks and SHA-256 fingerprints.
+* Strict VCED/VMEM framing and checksum checks; explicit DX21, TX81Z, DX11 and V50 extension policies.
+* V50-only parameter range validation, deliberately kept separate from TX81Z/DX11 validation.
+* CLI commands for analysis, batch inspection, bank voice listing, model-aware split/join and voice hashing.
+* GUI workflows for analysis, bank listing, splitting and joining.
 
+This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
+ 
 ## Build
 
 Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the project unit paths.
