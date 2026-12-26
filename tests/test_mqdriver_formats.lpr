@@ -33,7 +33,7 @@ end;
 var
   S: TMemoryStream;
   L: TStringList;
-  Header: array[0..247] of Byte;
+  Header: array[0..243] of Byte;
 begin
   S := TMemoryStream.Create;
   L := TStringList.Create;
