@@ -29,10 +29,10 @@ function QuoteValue(const S: string): string;
 var
   T: string;
 begin
-  T := StringReplace(S, '\\', '\\\\', [rfReplaceAll]);
-  T := StringReplace(T, '"', '\\"', [rfReplaceAll]);
-  T := StringReplace(T, #13, '\\r', [rfReplaceAll]);
-  T := StringReplace(T, #10, '\\n', [rfReplaceAll]);
+  T := StringReplace(S, #92, #92 + #92, [rfReplaceAll]);
+  T := StringReplace(T, '"', #92 + '"', [rfReplaceAll]);
+  T := StringReplace(T, #13, #92 + 'r', [rfReplaceAll]);
+  T := StringReplace(T, #10, #92 + 'n', [rfReplaceAll]);
   Result := '"' + T + '"';
 end;
 
