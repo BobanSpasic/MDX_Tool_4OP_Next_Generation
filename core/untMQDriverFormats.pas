@@ -181,6 +181,27 @@ begin
   end;
 end;
 
+function ReadASCIIBytes(AStream: TStream; AOffset, ALength: Int64): string;
+var
+  B: array of Byte;
+  I: Integer;
+begin
+  Result := '';
+  if (ALength < 0) or (ALength > 1024 * 1024) or
+     not IsRangeValid(AOffset, ALength, AStream.Size) then Exit;
+  SetLength(B, ALength);
+  if ALength > 0 then
+  begin
+    AStream.Position := AOffset;
+    if AStream.Read(B[0], ALength) <> ALength then Exit;
+  end;
+  for I := 0 to High(B) do
+    if (B[I] >= $20) and (B[I] <= $7E) then
+      Result := Result + AnsiChar(B[I])
+    else
+      Result := Result + '.';
+end;
+
 procedure InspectSysXDataRecords(AStream: TStream; ADest: TStrings);
 var
   Chunks: TContainerChunks;
@@ -270,6 +291,8 @@ begin
 
       ADest.Add('  TemplateLength=' + IntToStr(TemplateLength));
       ADest.Add('  TemplateHex=' + ReadHexBytes(AStream,
+        TemplateOffset, TemplateLength));
+      ADest.Add('  TemplateASCII=' + ReadASCIIBytes(AStream,
         TemplateOffset, TemplateLength));
       if TemplateLength > 0 then
       begin
