@@ -33,3 +33,5 @@ jobs:
           ./bin/test_sha256
           fpc -Fu./core -FE./bin -FU./lib tests/test_voice_data.lpr
           ./bin/test_voice_data
+          fpc -Fu./core -FE./bin -FU./lib tests/test_bank_data.lpr
+          ./bin/test_bank_data
