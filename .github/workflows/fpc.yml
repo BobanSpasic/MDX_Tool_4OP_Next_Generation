@@ -36,6 +36,31 @@ jobs:
           ./bin/MidiQuest_Extractor --help > work/help.txt
           grep -q -- '--mq-ini-compare' work/help.txt
           grep -q -- '--sqlb-extract' work/help.txt
+          python3 - <<'PY'
+          import stat, zipfile
+          with zipfile.ZipFile('work/zip-duplicate.zip', 'w') as z:
+              z.writestr('same.bin', b'first')
+              z.writestr('same.bin', b'second')
+          with zipfile.ZipFile('work/zip-traversal.zip', 'w') as z:
+              z.writestr('../escape.bin', b'blocked')
+          info = zipfile.ZipInfo('symlink-entry')
+          info.create_system = 3
+          info.external_attr = (stat.S_IFLNK | 0o777) << 16
+          with zipfile.ZipFile('work/zip-symlink.zip', 'w') as z:
+              z.writestr(info, 'target.bin')
+          PY
+          if ./bin/MidiQuest_Extractor --zip-extract work/zip-duplicate.zip work/zip-duplicate-out > work/zip-duplicate.log 2>&1; then
+            echo "Duplicate ZIP entry was unexpectedly accepted" >&2; exit 1
+          fi
+          grep -q 'Duplicate ZIP entry path rejected' work/zip-duplicate.log
+          if ./bin/MidiQuest_Extractor --zip-extract work/zip-traversal.zip work/zip-traversal-out > work/zip-traversal.log 2>&1; then
+            echo "Traversal ZIP entry was unexpectedly accepted" >&2; exit 1
+          fi
+          grep -q 'Unsafe ZIP entry path rejected' work/zip-traversal.log
+          if ./bin/MidiQuest_Extractor --zip-extract work/zip-symlink.zip work/zip-symlink-out > work/zip-symlink.log 2>&1; then
+            echo "Symbolic-link ZIP entry was unexpectedly accepted" >&2; exit 1
+          fi
+          grep -q 'ZIP symbolic link rejected' work/zip-symlink.log
           ./bin/MidiQuest_Extractor --zip-list DX_MidiQuest6.ZIP > work/zip-list.txt
           grep -q 'ZIP entries=24' work/zip-list.txt
           ./bin/MidiQuest_Extractor --zip-extract DX_MidiQuest6.ZIP work/zip-check
