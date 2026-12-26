@@ -3,7 +3,7 @@ program test_yamaha_validation;
 {$mode ObjFPC}{$H+}
 
 uses Classes, SysUtils, untParConst, untYamaha4OPProfiles,
-  untYamaha4OPValidation, untYamaha4OPSysEx;
+  untYamaha4OPValidation, untYamaha4OPSysEx, unt4OPVoice;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
 begin
@@ -15,9 +15,12 @@ var
   Report: TStringList;
   P: TYamaha4OPExtensionPolicy;
   S: TMemoryStream;
+  Voice: T4OPVoiceContainer;
+  Params: T4OP_V50_VCED_Params;
 begin
   Report := TStringList.Create;
   S := TMemoryStream.Create;
+  Voice := T4OPVoiceContainer.Create;
   try
     SetLength(VCED, 93);
     SetLength(ACED, 23);
@@ -60,8 +63,30 @@ begin
     P := GetExtensionPolicy(ymV50);
     Check(P.HasACED and P.HasACED2 and P.HasACED3,
       'V50 extension profile');
+
+    Voice.InitVoice;
+    Voice.Model := ymV50;
+    Params := Voice.Get_VCED_Params;
+    Params.VCED.params[0] := 255;
+    Params.VCED.params[93] := 250; // operator on/off is not in the 93-byte VCED dump
+    Params.ACED.params[0] := 255;
+    Params.DELAY.params[0] := 99;
+    Params.EFEDS.params[0] := 99;
+    Check(Voice.Set_VCED_Params(Params), 'inject out-of-range V50 values');
+    Report.Clear;
+    Check(NormalizeV50Voice(Voice, Report), 'V50 normalization succeeds');
+    Params := Voice.Get_VCED_Params;
+    Check(Params.VCED.params[0] < 255, 'V50 VCED value is clamped');
+    Check(Params.ACED.params[0] < 255, 'V50 ACED value is clamped');
+    Check(Params.VCED.params[93] = 250, 'non-transmitted operator switch is not clamped');
+    Check(Params.DELAY.params[0] = 99, 'DELAY is left untouched');
+    Check(Params.EFEDS.params[0] = 99, 'EFEDS is left untouched');
+    Voice.Model := ymDX11;
+    Report.Clear;
+    Check(not NormalizeV50Voice(Voice, Report), 'V50 normalization refuses DX11 model');
     WriteLn('All Yamaha validation/profile tests passed.');
   finally
+    Voice.Free;
     S.Free;
     Report.Free;
   end;
