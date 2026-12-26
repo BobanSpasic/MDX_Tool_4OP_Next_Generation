@@ -52,7 +52,7 @@ var
   Chunks: TContainerChunks;
   I, J, BankIndex, ChildIndex: Integer;
   FormType: AnsiString;
-  BankDir, FileName: string;
+  BankDir, FileName, PayloadFileName: string;
   RecordSize: Int64;
 begin
   ADest.Clear;
@@ -96,10 +96,14 @@ begin
         CopyRange(AStream, Chunks[J].Offset,
           8 + Chunks[J].DataSize,
           BankDir + PathDelim + 'chunks' + PathDelim + FileName);
-        ADest.Add(Format('BANK_CHUNK bank=%d index=%d id="%s" offset=%d data_offset=%d data_size=%d record_size=%d file="bank_%4.4d/chunks/%s"',
+        PayloadFileName := ChangeFileExt(FileName, '.payload.bin');
+        CopyRange(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
+          BankDir + PathDelim + 'payloads' + PathDelim + PayloadFileName);
+        ADest.Add(Format('BANK_CHUNK bank=%d index=%d id="%s" offset=%d data_offset=%d data_size=%d record_size=%d file="bank_%4.4d/chunks/%s" payload_file="bank_%4.4d/payloads/%s"',
           [BankIndex, ChildIndex, String(Chunks[J].ID), Chunks[J].Offset,
            Chunks[J].DataOffset, Chunks[J].DataSize,
-           8 + Chunks[J].DataSize, BankIndex, FileName]));
+           8 + Chunks[J].DataSize, BankIndex, FileName,
+           BankIndex, PayloadFileName]));
         Inc(ChildIndex);
       end;
     ADest.Add(Format('BANK_CHILD_CHUNKS bank=%d count=%d',
