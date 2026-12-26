@@ -105,6 +105,9 @@ var
   BankDir, FileName: string;
   BankBodyCount: Integer;
   FrameCount, SevenBitFrames, IncompleteStarts: Integer;
+  TotalCompleteFrames, TotalSevenBitFrames, TotalIncompleteStarts: Int64;
+  BodiesWithFrames, BodiesWithoutFrames: Integer;
+  TotalBodyBytes, MinBodySize, MaxBodySize: Int64;
 begin
   ADest.Clear;
   if not IsSQLBRoot(AStream) then
@@ -128,6 +131,14 @@ begin
   PropertyCount := 0;
   BankCount := 0;
   BodyCount := 0;
+  TotalCompleteFrames := 0;
+  TotalSevenBitFrames := 0;
+  TotalIncompleteStarts := 0;
+  BodiesWithFrames := 0;
+  BodiesWithoutFrames := 0;
+  TotalBodyBytes := 0;
+  MinBodySize := High(Int64);
+  MaxBodySize := 0;
   ADest.Add('Format=MidiQuestSQLBLibrary');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
   ADest.Add('RootType=LIST SQLB');
@@ -180,6 +191,14 @@ begin
             FileName);
           AnalyzeBody(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
             FrameCount, SevenBitFrames, IncompleteStarts);
+          Inc(TotalCompleteFrames, FrameCount);
+          Inc(TotalSevenBitFrames, SevenBitFrames);
+          Inc(TotalIncompleteStarts, IncompleteStarts);
+          Inc(TotalBodyBytes, Chunks[J].DataSize);
+          if Chunks[J].DataSize < MinBodySize then MinBodySize := Chunks[J].DataSize;
+          if Chunks[J].DataSize > MaxBodySize then MaxBodySize := Chunks[J].DataSize;
+          if FrameCount > 0 then Inc(BodiesWithFrames)
+          else Inc(BodiesWithoutFrames);
           ADest.Add(Format('BODY_ANALYSIS bank=%d index=%d complete_sysex=%d seven_bit_complete=%d incomplete_f0=%d',
             [BankIndex, BodyIndex, FrameCount, SevenBitFrames, IncompleteStarts]));
           ADest.Add(Format('BODY bank=%d index=%d offset=%d size=%d file="banks/%s/%s"',
@@ -198,6 +217,17 @@ begin
   ADest.Add('PropertyRecords=' + IntToStr(PropertyCount));
   ADest.Add('BankRecords=' + IntToStr(BankCount));
   ADest.Add('BodyPayloads=' + IntToStr(BodyCount));
+  ADest.Add('BodyTotalBytes=' + IntToStr(TotalBodyBytes));
+  if BodyCount > 0 then
+  begin
+    ADest.Add('BodyMinSize=' + IntToStr(MinBodySize));
+    ADest.Add('BodyMaxSize=' + IntToStr(MaxBodySize));
+  end;
+  ADest.Add('BodiesWithCompleteSysEx=' + IntToStr(BodiesWithFrames));
+  ADest.Add('BodiesWithoutCompleteSysEx=' + IntToStr(BodiesWithoutFrames));
+  ADest.Add('CompleteSysExFrames=' + IntToStr(TotalCompleteFrames));
+  ADest.Add('SevenBitCompleteSysExFrames=' + IntToStr(TotalSevenBitFrames));
+  ADest.Add('IncompleteF0Starts=' + IntToStr(TotalIncompleteStarts));
   if BankCount = 0 then
     ADest.Add('Warning=No direct FORM BANK records found under LIST SQLB');
 end;
