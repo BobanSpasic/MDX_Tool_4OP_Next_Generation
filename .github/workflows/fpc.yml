@@ -43,6 +43,8 @@ jobs:
               z.writestr('same.bin', b'second')
           with zipfile.ZipFile('work/zip-traversal.zip', 'w') as z:
               z.writestr('../escape.bin', b'blocked')
+          with zipfile.ZipFile('work/zip-empty-component.zip', 'w') as z:
+              z.writestr('folder//same.bin', b'blocked')
           info = zipfile.ZipInfo('symlink-entry')
           info.create_system = 3
           info.external_attr = (stat.S_IFLNK | 0o777) << 16
@@ -70,6 +72,10 @@ jobs:
             echo "Traversal ZIP entry was unexpectedly accepted" >&2; exit 1
           fi
           grep -q 'Unsafe ZIP entry path rejected' work/zip-traversal.log
+          if ./bin/MidiQuest_Extractor --zip-extract work/zip-empty-component.zip work/zip-empty-component-out > work/zip-empty-component.log 2>&1; then
+            echo "Empty-component ZIP entry was unexpectedly accepted" >&2; exit 1
+          fi
+          grep -q 'Unsafe ZIP entry path rejected' work/zip-empty-component.log
           if ./bin/MidiQuest_Extractor --zip-extract work/zip-symlink.zip work/zip-symlink-out > work/zip-symlink.log 2>&1; then
             echo "Symbolic-link ZIP entry was unexpectedly accepted" >&2; exit 1
           fi
