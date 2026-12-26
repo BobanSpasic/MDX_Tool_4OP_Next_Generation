@@ -37,8 +37,8 @@ end;
 var
   S: TMemoryStream;
   Report: TStringList;
-  Dir, BankFile, ChildFile: string;
-  BankBytes, ChildBytes: TBytes;
+  Dir, BankFile, ChildFile, PayloadFile: string;
+  BankBytes, ChildBytes, PayloadBytes: TBytes;
 begin
   S := TMemoryStream.Create;
   Report := TStringList.Create;
@@ -67,13 +67,20 @@ begin
       PathDelim + 'chunk_0000_BODY.bin';
     Check(FileExists(BankFile), 'raw FORM BANK record exported');
     Check(FileExists(ChildFile), 'raw child chunk exported');
+    PayloadFile := Dir + PathDelim + 'bank_0000' + PathDelim + 'payloads' +
+      PathDelim + 'chunk_0000_BODY.payload.bin';
+    Check(FileExists(PayloadFile), 'raw child payload exported separately');
     BankBytes := ReadFileBytes(BankFile);
     ChildBytes := ReadFileBytes(ChildFile);
+    PayloadBytes := ReadFileBytes(PayloadFile);
     Check(Length(BankBytes) = S.Size, 'bank record byte length preserved');
     Check((Length(ChildBytes) = 11) and (ChildBytes[0] = Ord('B')) and
       (ChildBytes[4] = 0) and (ChildBytes[8] = $F0) and
       (ChildBytes[9] = $43) and (ChildBytes[10] = $F7),
       'child chunk header and payload preserved');
+    Check((Length(PayloadBytes) = 3) and (PayloadBytes[0] = $F0) and
+      (PayloadBytes[1] = $43) and (PayloadBytes[2] = $F7),
+      'child payload exported without chunk header');
 
     WriteLn('All FORM BANK extraction tests passed.');
   finally
