@@ -155,3 +155,5 @@ jobs:
           ./bin/test_bank_data
           fpc -Fu./core -FE./bin -FU./lib tests/test_smf.lpr
           ./bin/test_smf
+          fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_extract.lpr
+          ./bin/test_form_bank_extract
