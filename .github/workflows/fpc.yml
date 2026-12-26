@@ -52,6 +52,10 @@ jobs:
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/MicroKbd.v7.sqt > work/sqd3-inspect.txt
           grep -q 'Format=SQD3STRG' work/sqd3-inspect.txt
           grep -q 'ID="GADG"' work/sqd3-inspect.txt
+          ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/VOICE > work/syn9-inspect.txt
+          grep -q 'Format=SYN9Channel' work/syn9-inspect.txt
+          grep -q 'ID="SHDR"' work/syn9-inspect.txt
+          grep -q 'ID="TRAN"' work/syn9-inspect.txt
           for model in DX100 DX11 V50; do
             ./bin/MidiQuest_Extractor --sqz-list "work/midiquest12/Yamaha ${model}.sqz" > "work/sqz-${model}-list.txt"
             grep -q 'SQZ members=183' "work/sqz-${model}-list.txt"
