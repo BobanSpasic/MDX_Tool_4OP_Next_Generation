@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions><Version Value="12"/><General><Title Value="MDX4OP_CLI"/></General>
+    <CompilerOptions><SearchPaths><OtherUnitFiles Value="../../core"/></SearchPaths>
+      <Target><Filename Value="../../bin/MDX4OP_CLI"/></Target></CompilerOptions>
+    <Units><Unit><Filename Value="../../apps/MDX4OP_CLI/MDX4OP_CLI.lpr"/><IsPartOfProject Value="True"/></Unit></Units>
+  </ProjectOptions>
+</CONFIG>
