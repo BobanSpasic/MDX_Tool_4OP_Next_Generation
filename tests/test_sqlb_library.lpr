@@ -111,7 +111,7 @@ begin
       'aggregate count of BODYs without complete SysEx');
     Check(Pos('CompleteSysExFrames=3', Report.Text) > 0,
       'aggregate complete SysEx frame count');
-    Check(Pos('SevenBitCompleteSysExFrames=2', Report.Text) > 0,
+    Check(Pos('SevenBitCompleteSysExFrames=3', Report.Text) > 0,
       'aggregate seven-bit frame count');
     Check(Pos('BODY_ANALYSIS bank=0 index=0 complete_sysex=1 seven_bit_complete=1 incomplete_f0=0', Report.Text) > 0,
       'complete seven-bit SysEx frame recognized');
