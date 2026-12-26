@@ -271,6 +271,16 @@ The byte-position comparison reports two invariant positions in each length coho
 
 The combination of 106 164-byte records beginning with F0 and all 164-byte records ending in 00 is particularly worth examining alongside the 110 complete SysEx-looking frames found by the independent byte-pattern scan. The boundary histograms alone do not show where the F7 occurs inside those records; the next analysis should record the last F7 offset and number of bytes following it before assigning any role to the final zero.
 
+#### Final SysEx terminator position and post-frame bytes
+
+The new frame-boundary scan confirms the exact relationship for all 110 BODY payloads containing a complete SysEx-looking frame in this DX7.SQL sample:
+
+* 106 records are 164 bytes long. Their last complete F7 is always at offset 162, followed by exactly one byte. The boundary histogram establishes that byte at offset 163 is 00.
+* 4 records are 163 bytes long. Their last complete F7 is at offset 162, with no bytes following it.
+* The aggregate trailing-byte histogram is therefore 106 records with one byte after the last F7 (164-byte cohort), and 4 records with no bytes after the last F7 (163-byte cohort).
+
+This establishes that the extra byte in those 106 SysEx-containing 164-byte BODYs is physically after the complete F7 terminator, and that it is 00 in the supplied sample. It is stronger evidence than a length-only comparison, but still does not establish whether Sound Quest treats it as a record terminator, padding, a field, or a serialization artifact. The other 5,527 164-byte BODYs do not contain a complete F0...F7 frame according to the current byte-pattern classifier; their final 00 must not be assigned the same meaning without additional evidence.
+
 #### One-byte relationship in the DX7.SQL BODY records
 
 The 5,697-record DX7.SQL inventory contains 14 exact prefix relationships between 163-byte and 164-byte BODY payloads; no corresponding suffix relationships were found. In every one of the 14 cases, the 164-byte record consists of the complete 163-byte record followed by `00`. The matched bank pairs (shorter 163-byte record → longer 164-byte record) are: 131→85, 212→183, 538→523, 1594→1473, 1593→1476, 5656→2320, 5662→2391, 5661→2654, 5666→3862, 5670→3871, 5669→3880, 5665→3881, 5664→4424, and 5654→4582 (all BODY index 0). This is evidence for an optional trailing zero in these particular records, but it does not establish whether the byte is padding, a terminator, a field, or a serialization artifact. The remaining 163/164-byte records do not have this exact one-byte relationship.
