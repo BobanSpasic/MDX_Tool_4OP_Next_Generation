@@ -44,7 +44,7 @@ begin
       'profile format identified');
     Check(Pos('META bank=0 child=0 id="BODY" offset=20 size=3 sha256=', Report.Text) > 0,
       'BODY metadata and digest reported');
-    Check(Pos('META bank=0 child=1 id="COMM" offset=40 size=9 sha256=', Report.Text) > 0,
+    Check(Pos('META bank=0 child=1 id="COMM" offset=32 size=9 sha256=', Report.Text) > 0,
       'COMM metadata and digest reported');
     Check(Pos('text="VoiceName"', Report.Text) > 0,
       'printable text run reported');
