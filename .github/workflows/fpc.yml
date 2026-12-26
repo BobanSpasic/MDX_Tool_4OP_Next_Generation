@@ -25,3 +25,5 @@ jobs:
           ./bin/test_scanner
           fpc -Fu./core -FE./bin -FU./lib tests/test_container.lpr
           ./bin/test_container
+          fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha4op.lpr
+          ./bin/test_yamaha4op
