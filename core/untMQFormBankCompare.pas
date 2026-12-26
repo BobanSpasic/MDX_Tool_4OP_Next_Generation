@@ -93,7 +93,7 @@ procedure CompareFormBankPayloadDirectory(const ADirectory: string;
 var
   Files: TStringList;
   Items: TPayloadItems;
-  I, J, K, Count, InvariantCount, VariableCount: Integer;
+  I, J, K, L, Count, InvariantCount, VariableCount: Integer;
   GroupKey, OtherKey, Values: string;
   Seen: array of Boolean;
   IsFirst: Boolean;
@@ -168,15 +168,20 @@ begin
           ADest.Add(Format('VARIABLE id="%s" size=%d offset=%d values="%s"',
             [Items[I].ID, Length(Items[I].Data), K, Values]));
       end;
+      { Compare every pair in the group. Comparing only against Items[I]
+        misses duplicate pairs when neither member equals the first item. }
       for J := I to High(Items) do
       begin
         OtherKey := Items[J].ID + ':' + IntToStr(Length(Items[J].Data));
         if OtherKey <> GroupKey then Continue;
         Seen[J] := True;
-        if J > I then
-          if SameBytes(Items[I].Data, Items[J].Data) then
+        for L := J + 1 to High(Items) do
+        begin
+          OtherKey := Items[L].ID + ':' + IntToStr(Length(Items[L].Data));
+          if (OtherKey = GroupKey) and SameBytes(Items[J].Data, Items[L].Data) then
             ADest.Add(Format('DUPLICATE id="%s" size=%d file1="%s" file2="%s"',
-              [Items[I].ID, Length(Items[I].Data), Items[I].FileName, Items[J].FileName]));
+              [Items[J].ID, Length(Items[J].Data), Items[J].FileName, Items[L].FileName]));
+        end;
       end;
     end;
     ADest.Add('ComparisonComplete=True');
