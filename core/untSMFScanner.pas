@@ -105,7 +105,8 @@ function ParseTrack(AStream: TStream; AStart, AEnd: Int64;
 var
   P, StatusOffset, DataOffset: Int64;
   Delta, EventLength: LongWord;
-  VLQBytes, DataCount, I: Integer;
+  VLQBytes, DataCount: Integer;
+  I: Int64;
   B, Status, RunningStatus: Byte;
   E: TSMFSysExEvent;
 begin
