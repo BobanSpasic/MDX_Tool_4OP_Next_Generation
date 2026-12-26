@@ -106,6 +106,9 @@ jobs:
             grep -q 'LeftOnly=1' "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
             grep -q 'RightOnly=1' "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
           done
+          ./bin/MidiQuest_Extractor --mq-ini-compare "work/sqz-check/Yamaha TX81Z.ini" "work/sqz-DX11/Yamaha DX11.ini" "work/sqz-DX100/Yamaha DX100.ini" "work/sqz-V50/Yamaha V50.ini" > work/midiquest-version-comparison/instrument-ini-comparison.txt
+          grep -q 'DUPLICATE_KEY model="Yamaha V50" detail="ID10=PCTx11' work/midiquest-version-comparison/instrument-ini-comparison.txt
+          grep -q 'DRIVER model="Yamaha V50" slot=11 id="<absent>"' work/midiquest-version-comparison/instrument-ini-comparison.txt
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
@@ -262,3 +265,5 @@ jobs:
           ./bin/test_form_bank_compare
           fpc -Fu./core -FE./bin -FU./lib tests/test_mq_directory_compare.lpr
           ./bin/test_mq_directory_compare
+          fpc -Fu./core -FE./bin -FU./lib tests/test_mq_instrument_ini_compare.lpr
+          ./bin/test_mq_instrument_ini_compare
