@@ -52,10 +52,24 @@ jobs:
           ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/MicroKbd.v7.sqt > work/sqd3-inspect.txt
           grep -q 'Format=SQD3STRG' work/sqd3-inspect.txt
           grep -q 'ID="GADG"' work/sqd3-inspect.txt
+          for model in DX100 DX11 V50; do
+            ./bin/MidiQuest_Extractor --sqz-list "work/midiquest12/Yamaha ${model}.sqz" > "work/sqz-${model}-list.txt"
+            grep -q 'SQZ members=183' "work/sqz-${model}-list.txt"
+            ./bin/MidiQuest_Extractor --sqz-extract "work/midiquest12/Yamaha ${model}.sqz" "work/sqz-${model}"
+            test "$(find "work/sqz-${model}" -type f | wc -l)" -eq 183
+            diff -qr work/sqz-check/TX81Z "work/sqz-${model}/TX81Z"
+          done
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
           grep -q 'SYSEX 0 ' work/dx7sql-scan.txt
+      - name: Publish extracted TX81Z driver resources
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest12-tx81z-driver-resources
+          path: work/sqz-check/
+          if-no-files-found: error
+          retention-days: 7
       - name: Build MDX4OP CLI
         run: fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
       - name: Build and run tests
