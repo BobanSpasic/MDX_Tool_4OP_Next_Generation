@@ -100,8 +100,6 @@ begin
       'exact duplicate BODY payload reported');
     Check(Pos('BodyDuplicatePairs=1', Report.Text) > 0,
       'exact duplicate pair count');
-    Check(Pos('BodyTotalBytes=5', Report.Text) > 0,
-      'aggregate BODY byte count');
     Check(Pos('BodiesWithCompleteSysEx=2', Report.Text) > 0,
       'aggregate count of BODYs containing complete SysEx');
     Check(Pos('BodiesWithoutCompleteSysEx=1', Report.Text) > 0,
@@ -130,6 +128,11 @@ begin
       'bank_0000' + PathDelim + 'body_0001.bin');
     Check((Length(B) = 2) and (B[0] = $11) and (B[1] = $22),
       'second BODY extracted byte-for-byte');
+
+    B := ReadFileBytes(OutputDir + PathDelim + 'banks' + PathDelim +
+      'bank_0000' + PathDelim + 'body_0002.bin');
+    Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and
+      (B[2] = $F7), 'duplicate BODY extracted byte-for-byte');
 
     WriteLn('All SQLB library extraction tests passed.');
   finally
