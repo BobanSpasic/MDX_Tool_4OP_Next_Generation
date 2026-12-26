@@ -69,3 +69,10 @@ References:
 * [Yamaha V50 Digital Synthesizer Owner's Manual — Voice data bulk dump](https://manualzz.com/doc/22289400/yamaha-v50-digital-synthesizer-product-manual)
 
 Performance edit data (PCED/PMEM), program-change tables and system/effect bulk groups are separate from single-voice VCED/ACED data and remain outside the current voice serializer.
+
+
+### Do not conflate DELAY/EFEDS with DX11 effect data
+
+The recognized extension identifiers LM  8054DL (DS55 DELAY) and LM  8036EF (YS EFEDS) are separate Yamaha-family data blocks. They are not TX81Z/DX11 voice sections. The DX11 service manual describes its own performance/effect data separately: PCED and effect groups EFG1–EFG4 (Delay/Pan/Chord). Those performance/effect structures are not the same thing as the DELAY/EFEDS extension identifiers and are not yet decoded by the voice serializer.
+
+Reference: [Yamaha DX11 Service Manual — PCED and EFG1–EFG4 effect data](https://analogpolyphonic.com/public/files/yamaha-dx11-service-manual.pdf).
