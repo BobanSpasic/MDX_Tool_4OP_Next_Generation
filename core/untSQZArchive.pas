@@ -11,7 +11,7 @@ procedure ExtractSQZArchive(const AFileName, AOutputDir: string);
 
 implementation
 
-uses ZStream;
+uses ZStream, untBinaryUtils;
 
 function ReadExact(AStream: TStream; var ABuffer; ACount: LongInt): Boolean;
 begin
