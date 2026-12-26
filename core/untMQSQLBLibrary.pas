@@ -11,7 +11,7 @@ procedure ExtractSQLBLibrary(AStream: TStream; const AOutputDir: string;
 
 implementation
 
-uses untBinaryUtils, untContainerScanner;
+uses untBinaryUtils, untContainerScanner, untSHA256;
 
 type
   TSQLBBodyRef = record
@@ -19,6 +19,7 @@ type
     BodyIndex: Integer;
     Offset: Int64;
     Size: Int64;
+    SHA256: string;
   end;
   TSQLBBodyRefs = array of TSQLBBodyRef;
 
@@ -52,8 +53,25 @@ begin
   end;
 end;
 
-procedure AddBodyRef(var ARefs: TSQLBBodyRefs; ABank, ABody: Integer;
-  AOffset, ASize: Int64);
+function BodyRangeSHA256(AStream: TStream; AOffset, ASize: Int64): string;
+var
+  Temp: TMemoryStream;
+begin
+  if not IsRangeValid(AOffset, ASize, AStream.Size) then
+    raise Exception.Create('Invalid BODY range while calculating SHA-256');
+  Temp := TMemoryStream.Create;
+  try
+    AStream.Position := AOffset;
+    if ASize > 0 then Temp.CopyFrom(AStream, ASize);
+    Temp.Position := 0;
+    Result := SHA256StreamHex(Temp);
+  finally
+    Temp.Free;
+  end;
+end;
+
+procedure AddBodyRef(AStream: TStream; var ARefs: TSQLBBodyRefs;
+  ABank, ABody: Integer; AOffset, ASize: Int64);
 var
   N: Integer;
 begin
@@ -63,6 +81,7 @@ begin
   ARefs[N].BodyIndex := ABody;
   ARefs[N].Offset := AOffset;
   ARefs[N].Size := ASize;
+  ARefs[N].SHA256 := BodyRangeSHA256(AStream, AOffset, ASize);
 end;
 
 procedure AnalyzeBody(AStream: TStream; AOffset, ASize: Int64;
@@ -245,8 +264,8 @@ begin
           BodyIndex := BankBodyCount;
           Inc(BankBodyCount);
           Inc(BodyCount);
-          AddBodyRef(BodyRefs, BankIndex, BodyIndex, Chunks[J].DataOffset,
-            Chunks[J].DataSize);
+          AddBodyRef(AStream, BodyRefs, BankIndex, BodyIndex,
+            Chunks[J].DataOffset, Chunks[J].DataSize);
           SizeKey := IntToStr(Chunks[J].DataSize);
           K := BodySizes.IndexOfName(SizeKey);
           if K < 0 then BodySizes.Add(SizeKey + '=1')
@@ -301,6 +320,7 @@ begin
   for K := 0 to High(BodyRefs) - 1 do
     for L := K + 1 to High(BodyRefs) do
       if (BodyRefs[K].Size = BodyRefs[L].Size) and
+         (BodyRefs[K].SHA256 = BodyRefs[L].SHA256) and
          BodyRangesEqual(AStream, BodyRefs[K].Offset, BodyRefs[L].Offset,
            BodyRefs[K].Size) then
       begin
