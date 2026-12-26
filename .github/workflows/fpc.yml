@@ -13,6 +13,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y fp-compiler fp-units-fcl
+      - name: Expand user-supplied MidiQuest ZIP fixtures
+        run: |
+          mkdir -p work/midiquest6 work/midiquest12
+          unzip -q DX_MidiQuest6.ZIP -d work/midiquest6
+          unzip -q MidiQuest12.2DB.zip -d work/midiquest12
+      - name: Publish expanded forensic fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest-expanded-fixtures
+          path: |
+            work/midiquest6/
+            work/midiquest12/
+          if-no-files-found: error
+          retention-days: 7
       - name: Prepare output directories
         run: mkdir -p bin lib
       - name: Build MidiQuest extractor
