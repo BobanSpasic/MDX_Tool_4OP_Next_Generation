@@ -134,6 +134,14 @@ begin
       'complete seven-bit SysEx frame recognized');
     Check(Pos('BODY_ANALYSIS bank=0 index=1 complete_sysex=0 seven_bit_complete=0 incomplete_f0=0', Report.Text) > 0,
       'non-SysEx BODY classified without modification');
+    Check(Pos('BODY_FRAME_BOUNDARY bank=0 index=0 size=3 last_f7_offset=2 trailing_bytes=0', Report.Text) > 0,
+      'complete frame terminator offset is reported');
+    Check(Pos('BODY_FRAME_BOUNDARY bank=0 index=3 size=4 last_f7_offset=2 trailing_bytes=1', Report.Text) > 0,
+      'trailing byte after complete frame is reported');
+    Check(Pos('BODY_FRAME_TRAILING size=3 trailing=0 count=3', Report.Text) > 0,
+      'frame trailing-byte histogram counts records without suffix bytes');
+    Check(Pos('BODY_FRAME_TRAILING size=4 trailing=1 count=1', Report.Text) > 0,
+      'frame trailing-byte histogram counts one-byte suffix');
 
     Check(FileExists(OutputDir + PathDelim + 'properties' + PathDelim +
       'prop_0000.bin'), 'PROP record preserved');
