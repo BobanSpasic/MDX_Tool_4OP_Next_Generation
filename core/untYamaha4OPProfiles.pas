@@ -32,7 +32,11 @@ begin
   case AModel of
     ymDX21: ;
     ymTX81Z: Result.HasACED := True;
-    ymDX11: Result.HasACED2 := True;
+    ymDX11:
+    begin
+      Result.HasACED := True;
+      Result.HasACED2 := True;
+    end;
     ymV50:
     begin
       Result.HasACED := True;
