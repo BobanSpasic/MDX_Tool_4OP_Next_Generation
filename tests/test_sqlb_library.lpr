@@ -76,6 +76,7 @@ begin
     PutChunk(S, 'SHDR', [$01]);
     PutChunk(S, 'BODY', [$F0, $43, $F7]);
     PutChunk(S, 'BODY', [$11, $22]);
+    PutChunk(S, 'BODY', [$F0, $43, $F7]); // exact duplicate of BODY 0
     PatchBE32(S, BankStart + 4, S.Position - BankStart - 8);
 
     RootStart := S.Position;
@@ -89,17 +90,25 @@ begin
       'one library property record');
     Check(Pos('BankRecords=1', Report.Text) > 0,
       'one bank record');
-    Check(Pos('BodyPayloads=2', Report.Text) > 0,
-      'two BODY payloads');
+    Check(Pos('BodyPayloads=3', Report.Text) > 0,
+      'three BODY payloads');
+    Check(Pos('BodyTotalBytes=8', Report.Text) > 0,
+      'aggregate BODY byte count');
+    Check(Pos('BODY_SIZE bytes=3 count=2', Report.Text) > 0,
+      'BODY size histogram');
+    Check(Pos('BODY_DUPLICATE bank=0 index=2 matches_bank=0 index=0 size=3', Report.Text) > 0,
+      'exact duplicate BODY payload reported');
+    Check(Pos('BodyDuplicatePairs=1', Report.Text) > 0,
+      'exact duplicate pair count');
     Check(Pos('BodyTotalBytes=5', Report.Text) > 0,
       'aggregate BODY byte count');
-    Check(Pos('BodiesWithCompleteSysEx=1', Report.Text) > 0,
+    Check(Pos('BodiesWithCompleteSysEx=2', Report.Text) > 0,
       'aggregate count of BODYs containing complete SysEx');
     Check(Pos('BodiesWithoutCompleteSysEx=1', Report.Text) > 0,
       'aggregate count of BODYs without complete SysEx');
-    Check(Pos('CompleteSysExFrames=1', Report.Text) > 0,
+    Check(Pos('CompleteSysExFrames=2', Report.Text) > 0,
       'aggregate complete SysEx frame count');
-    Check(Pos('SevenBitCompleteSysExFrames=1', Report.Text) > 0,
+    Check(Pos('SevenBitCompleteSysExFrames=2', Report.Text) > 0,
       'aggregate seven-bit frame count');
     Check(Pos('BODY_ANALYSIS bank=0 index=0 complete_sysex=1 seven_bit_complete=1 incomplete_f0=0', Report.Text) > 0,
       'complete seven-bit SysEx frame recognized');
