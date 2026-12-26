@@ -380,3 +380,14 @@ Three pairs of BODY payloads were found to be byte-identical after comparing the
 The CI workflow now verifies those three pairs with direct `cmp` comparisons. It also verifies that `COMM` and `FIND` are byte-identical in 19 files and intentionally different in the VCE sample. These checks are pinned to the current fixture corpus; they are not generic format rules.
 
 The immediate next reverse-engineering target should be the variable portions of `SHDR` and `XTRA`, followed by the distinct `FIND` payload in the VCE file. The identical `TRAN`/`RECV`/`AUDI` payloads provide stable baselines, but their internal bytes should remain opaque until another independent instrument or version sample demonstrates which values are fields and which are embedded protocol templates.
+
+
+#### SHDR byte-position stability
+
+A position-by-position comparison of the extracted SHDR payloads gives a useful next step without requiring field guesses. Offsets below are zero-based within the SHDR payload:
+
+* In the 13 records of length 262 bytes, 254 of 262 byte positions are invariant. The only varying offsets are 195–197, 243 and 246–249.
+* Among the six 286-byte SHDR records from the DX bank/voice-bank files (excluding the structurally distinct VCE sample), 275 of 286 positions are invariant. The varying offsets are 67, 189, 195–197, 243 and 245–249.
+* The 286-byte SHDR in `SINGLE~1.VCE` differs at many additional positions and contains the `DX/Patch.sqt` string. It should be treated as a separate sample subtype until another VCE fixture is available.
+
+This concentration of variation near offsets 195–197 and 243–249 is a promising area for controlled comparison, but the current corpus does not establish whether those bytes are checksums, IDs, counters, flags, or something else. No field names or write behavior have been added to the parser.
