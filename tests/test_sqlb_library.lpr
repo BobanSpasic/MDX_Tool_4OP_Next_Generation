@@ -78,6 +78,7 @@ begin
     PutChunk(S, 'BODY', [$11, $22]);
     PutChunk(S, 'BODY', [$F0, $43, $F7]); // exact duplicate of BODY 0
     PutChunk(S, 'BODY', [$F0, $43, $F7, $00]); // one-byte extension
+    PutChunk(S, 'BODY', [$F0, $44, $F7]); // varies at byte position 1
     PatchBE32(S, BankStart + 4, S.Position - BankStart - 8);
 
     RootStart := S.Position;
@@ -91,11 +92,11 @@ begin
       'one library property record');
     Check(Pos('BankRecords=1', Report.Text) > 0,
       'one bank record');
-    Check(Pos('BodyPayloads=4', Report.Text) > 0,
+    Check(Pos('BodyPayloads=5', Report.Text) > 0,
       'three BODY payloads');
-    Check(Pos('BodyTotalBytes=12', Report.Text) > 0,
+    Check(Pos('BodyTotalBytes=15', Report.Text) > 0,
       'aggregate BODY byte count');
-    Check(Pos('BODY_SIZE bytes=3 count=2', Report.Text) > 0,
+    Check(Pos('BODY_SIZE bytes=3 count=3', Report.Text) > 0,
       'BODY size histogram');
     Check(Pos('BODY_FIRST_BYTE size=3 value=$F0 count=2', Report.Text) > 0,
       'first-byte histogram grouped by payload size');
@@ -105,6 +106,10 @@ begin
       'last-byte histogram grouped by payload size');
     Check(Pos('BODY_LAST_BYTE size=4 value=$00 count=1', Report.Text) > 0,
       'one-byte extension value appears in last-byte histogram');
+    Check(Pos('BODY_POSITION_VARIABILITY size=3 records=3 positions=3 invariant=2 variable=1', Report.Text) > 0,
+      'position variability summary identifies two invariant and one variable byte positions');
+    Check(Pos('BODY_POSITION size=3 offset=1 distinct=2 values=$43,$44', Report.Text) > 0,
+      'variable byte position reports its observed values');
     Check(Pos('BODY_DUPLICATE bank=0 index=2 matches_bank=0 index=0 size=3', Report.Text) > 0,
       'exact duplicate BODY payload reported');
     Check(Pos('BodyDuplicatePairs=1', Report.Text) > 0,
@@ -113,13 +118,13 @@ begin
       'one-byte extension prefix relationship');
     Check(Pos('BodyOneByteExtensionSuffixMatches=0', Report.Text) > 0,
       'no suffix-only relationship');
-    Check(Pos('BodiesWithCompleteSysEx=3', Report.Text) > 0,
+    Check(Pos('BodiesWithCompleteSysEx=4', Report.Text) > 0,
       'aggregate count of BODYs containing complete SysEx');
     Check(Pos('BodiesWithoutCompleteSysEx=1', Report.Text) > 0,
       'aggregate count of BODYs without complete SysEx');
-    Check(Pos('CompleteSysExFrames=3', Report.Text) > 0,
+    Check(Pos('CompleteSysExFrames=4', Report.Text) > 0,
       'aggregate complete SysEx frame count');
-    Check(Pos('SevenBitCompleteSysExFrames=3', Report.Text) > 0,
+    Check(Pos('SevenBitCompleteSysExFrames=4', Report.Text) > 0,
       'aggregate seven-bit frame count');
     Check(Pos('BODY_ANALYSIS bank=0 index=0 complete_sysex=1 seven_bit_complete=1 incomplete_f0=0', Report.Text) > 0,
       'complete seven-bit SysEx frame recognized');
