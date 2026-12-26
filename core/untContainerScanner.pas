@@ -172,7 +172,7 @@ begin
     begin
       BigEndian := ID <> 'RIFF';
       if ReadU32(AStream, P + 4, BigEndian, RootSize) and
-         (RootSize >= 0) and (RootSize <= QWord(High(Int64)-8)) and
+         (RootSize <= QWord(High(Int64)-8)) and
          IsRangeValid(P + 8, Int64(RootSize), AStream.Size) then
       begin
         ParentIndex := FindContainingChunk(AChunks, P);
