@@ -69,6 +69,7 @@ jobs:
             diff -qr work/sqz-check/TX81Z "work/sqz-${model}/TX81Z"
           done
           ./bin/MidiQuest_Extractor --mq-ini-inspect "work/sqz-V50/Yamaha V50.ini" > work/v50-ini-inspect.txt
+          cat work/v50-ini-inspect.txt
           grep -q 'NumDrivers=19' work/v50-ini-inspect.txt
           grep -q 'DuplicateDriverIDEntries=1' work/v50-ini-inspect.txt
           grep -q 'DUPLICATE ID10 line=22 value="PCTx11"' work/v50-ini-inspect.txt
