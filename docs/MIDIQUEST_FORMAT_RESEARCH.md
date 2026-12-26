@@ -319,3 +319,13 @@ This means the observed `.SQG` examples are not a wholly separate opaque set con
 Thirteen files are 4,972 bytes and share the same child chunk sizes: `SHDR=262`, `COMM=128`, `FIND=128`, `FILE=64`, `TRAN=94`, `RECV=22`, `AUDI=50`, `XTRA=24`, `BODY=4104`. `DX-1.SQG` is 5,196 bytes and differs in several metadata chunk lengths: `SHDR=286`, `COMM=256`, `FIND=256`, `FILE=8`; the other five chunk sizes remain as in the 13-file group. All 14 BODY payloads are 4,104 bytes and have distinct SHA-256 fingerprints in this sample set. No BODY payloads are therefore exact duplicates within these 14 files, although the fingerprints alone are not a semantic comparison.
 
 CI now publishes both the chunk inventories and the generic FORM BANK extraction outputs for these supplied files. The inventory exposes offsets and lengths; the extraction artifact preserves each full `FORM BANK` record and the individual child chunks. Payload semantics remain open: in particular, `BODY` is not yet assumed to be raw SysEx or a fixed number of voices, and `SHDR`/`COMM`/`FIND`/`FILE` have not been decoded.
+
+
+### `.SQG` BODY payload observations
+
+Inspecting the 14 raw `BODY` payloads adds an important distinction that the chunk inventory alone cannot show:
+
+* Thirteen files contain one complete 4,104-byte SysEx-looking frame. Each begins `F0 43 xx 09 20 00`, contains 4,096 seven-bit data bytes, one checksum byte and a final `F7`. For all 13 samples, the Yamaha-style 7-bit checksum calculation over those 4,096 data bytes matches the stored checksum byte. The third header byte is `00` in 12 files and `02` in `DXSQUEST.SQG`.
+* `DX-1.SQG` is different. Its 4,104-byte BODY does not begin with `F0` and contains no `F7` terminator. Its first eight bytes are `00 00 00 00 00 00 4F 19`; the remaining 4,096 bytes are seven-bit data and include repeated voice-name-like text. This may be a different representation of the bank body, but the present evidence is not enough to define its internal record layout.
+
+The general-purpose scanner therefore finds one complete SysEx frame in 13 files and none in `DX-1.SQG`; CI now asserts those sample-specific counts. This is not a `.SQG` format rule. It is a fixture observation that demonstrates why the extractor must preserve the whole BODY chunk and must not assume every bank body is a SysEx frame. The checksum check was performed as a separate sample-analysis step; it has not been turned into a Yamaha-specific assumption in the generic container parser.
