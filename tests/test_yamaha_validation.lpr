@@ -55,8 +55,8 @@ begin
       'TX81Z does not inherit unrelated DELAY/EFEDS data');
 
     P := GetExtensionPolicy(ymDX11);
-    Check(P.HasACED2 and not P.HasACED3,
-      'DX11 extension profile excludes V50 ACED3');
+    Check(P.HasACED and P.HasACED2 and not P.HasACED3,
+      'DX11 inherits TX81Z ACED and adds ACED2, but not V50 ACED3');
     Check(not P.HasDelay and not P.HasEFEDS,
       'DX11 does not inherit unrelated DELAY/EFEDS data');
 
