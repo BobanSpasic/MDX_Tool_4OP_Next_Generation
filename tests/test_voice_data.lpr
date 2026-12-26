@@ -61,7 +61,10 @@ begin
     ScanYamaha4OP(S2, Dumps, True);
     Check(Length(Dumps) = 2, 'TX81Z extension structure count');
     for I := 0 to High(Dumps) do
-      Check(Dumps[I].Status = ypsValid, 'TX81Z emitted frame checksum');
+      if Dumps[I].Status <> ypsValid then
+        raise Exception.CreateFmt('TX81Z frame %d format %.2x ID %s received %.2x expected %.2x: %s',
+          [I, Dumps[I].FormatByte, Dumps[I].ExtensionID, Dumps[I].Checksum,
+           Dumps[I].CalculatedChecksum, Dumps[I].Detail]);
 
     Voice.Model := ymDX11;
     Voice.SysExVoiceToStream(1, S2);
@@ -70,7 +73,10 @@ begin
     ScanYamaha4OP(S2, Dumps, True);
     Check(Length(Dumps) = 2, 'DX11 extension structure count');
     for I := 0 to High(Dumps) do
-      Check(Dumps[I].Status = ypsValid, 'DX11 emitted frame checksum');
+      if Dumps[I].Status <> ypsValid then
+        raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
+          [I, Dumps[I].FormatByte, Dumps[I].ExtensionID, Dumps[I].Checksum,
+           Dumps[I].CalculatedChecksum, Dumps[I].Detail]);
 
     Voice.Model := ymV50;
     Voice.SysExVoiceToStream(1, S2);
@@ -79,7 +85,10 @@ begin
     ScanYamaha4OP(S2, Dumps, True);
     Check(Length(Dumps) = 4, 'V50 extension structure count');
     for I := 0 to High(Dumps) do
-      Check(Dumps[I].Status = ypsValid, 'V50 emitted frame checksum');
+      if Dumps[I].Status <> ypsValid then
+        raise Exception.CreateFmt('V50 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
+          [I, Dumps[I].FormatByte, Dumps[I].ExtensionID, Dumps[I].Checksum,
+           Dumps[I].CalculatedChecksum, Dumps[I].Detail]);
 
     Voice.Model := ymDX21;
     Voice.SysExVoiceToStream(1, S2);
