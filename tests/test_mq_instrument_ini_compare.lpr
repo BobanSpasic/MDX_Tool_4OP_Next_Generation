@@ -84,7 +84,7 @@ begin
       'format marker');
     Check(Pos('SETTING key="FreeMem" m0="5" m1="8"', Report.Text) > 0,
       'configuration value difference');
-    Check(Pos('DUPLICATE_KEY model="Beta" detail="ID1=TWO.BNK', Report.Text) > 0,
+    Check(Pos('DUPLICATE_KEY model="Beta" detail="ID1 previous="OLD.BNK" current="TWO.BNK"', Report.Text) > 0,
       'duplicate source key is reported');
     Check(Pos('DRIVER model="Beta" slot=1 id="TWO.BNK"', Report.Text) > 0,
       'effective duplicate key value');
