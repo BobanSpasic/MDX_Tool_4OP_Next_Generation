@@ -29,6 +29,8 @@ jobs:
           ./bin/test_yamaha4op
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha_validation.lpr
           ./bin/test_yamaha_validation
+          fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha_repair.lpr
+          ./bin/test_yamaha_repair
           fpc -Fu./core -FE./bin -FU./lib tests/test_sha256.lpr
           ./bin/test_sha256
           fpc -Fu./core -FE./bin -FU./lib tests/test_voice_data.lpr
