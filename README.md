@@ -31,7 +31,9 @@ The initial foundation provides:
 * Raw chunk payload extraction and a machine-readable text manifest.
 * A standalone MidiQuest extractor CLI.
 * A basic shared SysEx stream scanner, CLI and Lazarus GUI shells.
-* Initial tests for byte scanning, container extraction, Yamaha framing and V50 range validation.\n* A strict Yamaha 4-OP frame parser with VCED/VMEM length and checksum checks.\n* Initial model extension profiles and V50 parameter range validation.
+* Initial tests for byte scanning, container extraction, Yamaha framing and V50 range validation.
+* A strict Yamaha 4-OP frame parser with VCED/VMEM length and checksum checks.
+* Initial model extension profiles and V50 parameter range validation.
 
 This is a foundation, not a claim that every historical MidiQuest version has been reverse-engineered. MidiQuest has used different container layouts over time. Real old/new sample files are required to add and verify format-specific handlers. Unknown data is preserved rather than guessed.
 
