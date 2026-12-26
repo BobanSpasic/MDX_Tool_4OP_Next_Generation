@@ -132,7 +132,10 @@ jobs:
           ./bin/MidiQuest_Extractor --form-bank-compare work/native-form-bank > work/native-form-bank-comparison.txt
           grep -q 'Format=GenericFORMBANKPayloadComparison' work/native-form-bank-comparison.txt
           grep -q 'ComparisonComplete=True' work/native-form-bank-comparison.txt
-          grep -q 'GROUP id="BODY"' work/native-form-bank-comparison.txt
+          grep -q 'GROUP id="BODY" size=4104 files=19' work/native-form-bank-comparison.txt
+          grep -q 'GROUP id="BODY" size=164 files=1' work/native-form-bank-comparison.txt
+          test "$(grep -c 'DUPLICATE id="BODY" size=4104' work/native-form-bank-comparison.txt)" -eq 3
+          cp work/native-form-bank-comparison.txt work/native-form-bank/comparison_report.txt
           # Corpus-specific comparisons: hashes are followed by direct byte comparisons.
           for pair in "2 3" "4 5" "7 8"; do
             set -- $pair
