@@ -339,3 +339,17 @@ The same generic scan was run over the five supplied `.VBK` files and the one `.
 Three of the five `.VBK` BODY chunks contain a complete 4,104-byte SysEx frame with a valid Yamaha-style checksum. The other two `.VBK` BODY chunks are 4,104 bytes but do not contain an F0...F7 frame; both begin with `00 00 00 00 00 00 48 19`. The single `.VCE` sample has a 164-byte BODY with no complete F0...F7 frame. Together with the 13 framed `.SQG` BODY chunks, this gives 16 files with a 4,104-byte bulk frame and four files with non-frame BODY payloads: `DX-1.SQG`, `DX.VBK`, `DX1.VBK` and `SINGLE~1.VCE`.
 
 The three non-frame 4,104-byte BODYs (`DX-1.SQG`, `DX.VBK`, `DX1.VBK`) begin with an eight-byte prefix followed by 4,096 seven-bit bytes. That shape may be an alternate raw bank representation, but it is not decoded here. The `.VCE` BODY is a different size and likewise remains opaque. The extractor preserves these bodies exactly rather than rejecting them because they do not look like SysEx.
+
+
+## Generic FORM BANK metadata profiling
+
+A separate read-only command, `--form-bank-profile <input-file>`, now profiles the immediate child payloads of each structurally recognized FORM BANK. For each child it reports:
+
+* chunk ID, source payload offset and declared payload length;
+* SHA-256 for payloads up to the default 16 MiB safety limit (larger payloads are explicitly marked as skipped);
+* the first and last 16 payload bytes as hexadecimal;
+* printable ASCII runs of at least four consecutive bytes, with their byte offsets and lengths.
+
+The profiler does not alter or decode payloads. Printable runs are literal byte observations, not labels or field assignments. Hashes can establish exact payload identity when paired with equal lengths, but do not establish semantic equivalence. The 16 MiB limit prevents unbounded allocation for a single chunk; the original FORM BANK extractor remains the byte-preserving path for all payload sizes.
+
+CI runs the profiler over the 20 supplied MidiQuest 6 `.VBK`, `.VCE` and `.SQG` samples and publishes one report per source file as the `midiquest6-form-bank-metadata-profiles` artifact. The next analysis step is to compare repeated IDs (especially `SHDR`, `COMM`, `FIND`, `FILE`, `TRAN`, `RECV`, `AUDI` and `XTRA`) across those reports. A repeated offset, byte pattern or printable string is not assigned a meaning until confirmed across independent samples.
