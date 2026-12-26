@@ -319,3 +319,12 @@ jobs:
           ./bin/test_mq_directory_compare
           fpc -Fu./core -FE./bin -FU./lib tests/test_mq_instrument_ini_compare.lpr
           ./bin/test_mq_instrument_ini_compare
+      - name: Publish tested Linux x86-64 CLI binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdx-tool-linux-x86_64
+          path: |
+            bin/MidiQuest_Extractor
+            bin/MDX4OP_CLI
+          if-no-files-found: error
+          retention-days: 30
