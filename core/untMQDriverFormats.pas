@@ -8,11 +8,12 @@ uses Classes, SysUtils;
 
 procedure InspectMQTMGLBL(AStream: TStream; ADest: TStrings);
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
+procedure InspectSQD3STRG(AStream: TStream; ADest: TStrings);
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
 
 implementation
 
-uses untBinaryUtils, untSysExScanner;
+uses untBinaryUtils, untContainerScanner, untSysExScanner;
 
 function ReadBE32(AStream: TStream; AOffset: Int64; out AValue: LongWord): Boolean;
 var
@@ -104,70 +105,60 @@ begin
     ADest.Add('OpaqueTailNote=Not decoded; preserve byte-for-byte');
 end;
 
-procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
+procedure InspectIFFResource(AStream: TStream; ADest: TStrings;
+  const AExpectedType, AFormatName: AnsiString; AIncludeSysEx: Boolean);
 var
+  Chunks: TContainerChunks;
   Frames: TSysExFrames;
-  P, FormEnd, DataEnd: Int64;
-  FormSize, DataSize: LongWord;
-  FormType, ChunkID: AnsiString;
-  I, ChunkCount: Integer;
+  FormType, ID: AnsiString;
+  I: Integer;
 begin
   ADest.Clear;
-  if AStream.Size < 16 then
-    raise Exception.Create('Truncated SysXDesc FORM header');
-  if not ReadFourCC(AStream, 0, ChunkID) or (ChunkID <> 'FORM') then
+  if AStream.Size < 12 then
+    raise Exception.Create('Truncated FORM resource');
+  if not ReadFourCC(AStream, 0, ID) or (ID <> 'FORM') then
     raise Exception.Create('Not a FORM resource');
-  if not ReadBE32(AStream, 4, FormSize) or (FormSize < 8) or
-     not IsRangeValid(8, FormSize, AStream.Size) then
-    raise Exception.Create('Invalid SysXDesc FORM size');
+  if not ReadFourCC(AStream, 8, FormType) or (FormType <> AExpectedType) then
+    raise Exception.CreateFmt('Unexpected FORM type; expected %s', [String(AExpectedType)]);
 
-  // These Sound Quest resources use an eight-byte form type, SYSXDESC,
-  // rather than the conventional four-byte IFF form type.
-  SetLength(FormType, 8);
-  AStream.Position := 8;
-  if AStream.Read(FormType[1], 8) <> 8 then
-    raise Exception.Create('Truncated SysXDesc form type');
-  if FormType <> 'SYSXDESC' then
-    raise Exception.CreateFmt('Unexpected FORM type: "%s"', [String(FormType)]);
-
-  FormEnd := 8 + FormSize;
-  P := 16;
-  ChunkCount := 0;
-  ADest.Add('Format=SysXDesc');
+  ScanChunkContainers(AStream, Chunks);
+  ADest.Add('Format=' + String(AFormatName));
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
   ADest.Add('FormType=' + String(FormType));
-  ADest.Add('FormSize=' + IntToStr(FormSize));
-  while IsRangeValid(P, 8, FormEnd) do
-  begin
-    if not ReadFourCC(AStream, P, ChunkID) then Break;
-    if not IsPrintableFourCC(ChunkID) then Break;
-    if not ReadBE32(AStream, P + 4, DataSize) then Break;
-    if not IsRangeValid(P + 8, DataSize, FormEnd) then
-    begin
-      ADest.Add(Format('WARNING chunk at %d exceeds FORM boundary', [P]));
-      Break;
-    end;
-    DataEnd := P + 8 + DataSize;
-    ADest.Add(Format('CHUNK %d ID="%s" offset=%d size=%d',
-      [ChunkCount, String(ChunkID), P, DataSize]));
-    Inc(ChunkCount);
-    if DataEnd <= P then Break;
-    P := DataEnd;
-  end;
-  ADest.Add('ChunkCount=' + IntToStr(ChunkCount));
+  for I := 0 to High(Chunks) do
+    ADest.Add(Format('CHUNK %d ID="%s" offset=%d size=%d parent=%d depth=%d',
+      [I, String(Chunks[I].ID), Chunks[I].Offset, Chunks[I].DataSize,
+       Chunks[I].ParentIndex, Chunks[I].Depth]));
 
-  ScanSysEx(AStream, Frames, True);
-  ADest.Add('SysExFrames=' + IntToStr(Length(Frames)));
-  for I := 0 to High(Frames) do
-    ADest.Add(Format('SYSEX %d offset=%d length=%d terminated=%s seven_bit=%s',
-      [I, Frames[I].Offset, Frames[I].Length,
-       BoolToStr(Frames[I].Terminated, True),
-       BoolToStr(Frames[I].SevenBitData, True)]));
+  if AIncludeSysEx then
+  begin
+    ScanSysEx(AStream, Frames, True);
+    ADest.Add('SysExFrames=' + IntToStr(Length(Frames)));
+    for I := 0 to High(Frames) do
+      ADest.Add(Format('SYSEX %d offset=%d length=%d terminated=%s seven_bit=%s',
+        [I, Frames[I].Offset, Frames[I].Length,
+         BoolToStr(Frames[I].Terminated, True),
+         BoolToStr(Frames[I].SevenBitData, True)]));
+  end;
+end;
+
+procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
+begin
+  // The on-disk structure is standard FORM with type SYSX and child chunks
+  // DESC and DATA. The concatenated label "SYSXDESC" is not an eight-byte type.
+  InspectIFFResource(AStream, ADest, 'SYSX', 'SysXDesc', True);
+end;
+
+procedure InspectSQD3STRG(AStream: TStream; ADest: TStrings);
+begin
+  // SQD3 resources are FORM SQD3 containers; STRG and subsequent records are
+  // ordinary bounded IFF-style chunks. Their payload meanings remain opaque.
+  InspectIFFResource(AStream, ADest, 'SQD3', 'SQD3STRG', False);
 end;
 
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
 var
-  Sig: AnsiString;
+  Sig, FormType: AnsiString;
 begin
   if AStream.Size < 4 then
     raise Exception.Create('File too short to identify');
@@ -176,7 +167,17 @@ begin
   if Sig = 'MQTM' then
     InspectMQTMGLBL(AStream, ADest)
   else if Sig = 'FORM' then
-    InspectSysXDesc(AStream, ADest)
+  begin
+    if not ReadFourCC(AStream, 8, FormType) then
+      raise Exception.Create('Truncated FORM resource type');
+    if FormType = 'SYSX' then
+      InspectSysXDesc(AStream, ADest)
+    else if FormType = 'SQD3' then
+      InspectSQD3STRG(AStream, ADest)
+    else
+      raise Exception.CreateFmt('Unsupported FORM resource type: "%s"',
+        [String(FormType)]);
+  end
   else
     raise Exception.CreateFmt('Unsupported MQ driver/resource signature: "%s"',
       [String(Sig)]);
