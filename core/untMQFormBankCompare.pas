@@ -144,6 +144,8 @@ begin
         Seen[I] := True;
         ADest.Add(Format('GROUP id="%s" size=%d files=1 invariant_positions=%d variable_positions=0',
           [Items[I].ID, Length(Items[I].Data), Length(Items[I].Data)]));
+        ADest.Add(Format('MEMBER id="%s" size=%d file="%s"',
+          [Items[I].ID, Length(Items[I].Data), Items[I].FileName]));
         Continue;
       end;
       InvariantCount := 0;
@@ -162,6 +164,13 @@ begin
       end;
       ADest.Add(Format('GROUP id="%s" size=%d files=%d invariant_positions=%d variable_positions=%d',
         [Items[I].ID, Length(Items[I].Data), Count, InvariantCount, VariableCount]));
+      for J := I to High(Items) do
+      begin
+        OtherKey := Items[J].ID + ':' + IntToStr(Length(Items[J].Data));
+        if OtherKey = GroupKey then
+          ADest.Add(Format('MEMBER id="%s" size=%d file="%s"',
+            [Items[J].ID, Length(Items[J].Data), Items[J].FileName]));
+      end;
       for K := 0 to High(Items[I].Data) do
       begin
         Values := '';
