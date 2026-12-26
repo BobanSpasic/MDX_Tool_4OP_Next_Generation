@@ -101,12 +101,15 @@ jobs:
           grep -q 'BankRecords=5697' work/sqlb-dx7-report.txt
           test "$(find work/sqlb-dx7/banks -name bank_record.form | wc -l)" -eq 5697
           test "$(find work/sqlb-dx7/banks -name 'body_*.bin' | wc -l)" -gt 0
-          mkdir -p work/native-form-bank
+          mkdir -p work/native-form-bank work/native-form-bank-profiles
           index=0
           bulk_frame_count=0
           while IFS= read -r sample; do
             sample_id="$(printf '%04d' "$index")"
             ./bin/MidiQuest_Extractor --form-bank-extract "$sample" "work/native-form-bank/sample_$sample_id" > "work/native-form-bank/sample_$sample_id.log"
+            ./bin/MidiQuest_Extractor --form-bank-profile "$sample" > "work/native-form-bank-profiles/sample_$sample_id.txt"
+            grep -q 'Format=GenericFORMBANKMetadataProfile' "work/native-form-bank-profiles/sample_$sample_id.txt"
+            grep -q 'META bank=0 child=0' "work/native-form-bank-profiles/sample_$sample_id.txt"
             test -f "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt"
             bank_offset="$(sed -n 's/^BANK index=0 offset=\([0-9]*\) record_size=.*/\1/p' "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt")"
             bank_size="$(sed -n 's/^BANK index=0 offset=[0-9]* record_size=\([0-9]*\).*/\1/p' "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt")"
@@ -151,6 +154,13 @@ jobs:
         with:
           name: midiquest6-form-bank-extracts
           path: work/native-form-bank/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish FORM BANK metadata profiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: midiquest6-form-bank-metadata-profiles
+          path: work/native-form-bank-profiles/
           if-no-files-found: error
           retention-days: 7
       - name: Publish SQG chunk hierarchy inventory
@@ -202,3 +212,5 @@ jobs:
           ./bin/test_smf
           fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_extract.lpr
           ./bin/test_form_bank_extract
+          fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_profile.lpr
+          ./bin/test_form_bank_profile
