@@ -154,11 +154,11 @@ begin
       E.StatusByte := Status;
       E.Terminated := False;
       E.SevenBitData := True;
-      for I := 0 to Integer(EventLength) - 1 do
+      for I := 0 to Int64(EventLength) - 1 do
       begin
         if not ReadByteAt(AStream, DataOffset + I, AEnd, B) then Exit;
         if B = $F7 then
-          if I = Integer(EventLength) - 1 then E.Terminated := True;
+          if I = Int64(EventLength) - 1 then E.Terminated := True;
         if B >= $80 then
           if not ((I = Integer(EventLength) - 1) and (B = $F7)) then
             E.SevenBitData := False;
