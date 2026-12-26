@@ -312,6 +312,13 @@ begin
           TailOffset, TailSize));
     end;
   ADest.Add('DecodedDATARecords=' + IntToStr(DataIndex));
+  if DescFound then
+  begin
+    ADest.Add('DescriptorCountMatchesDataChunks=' +
+      BoolToStr(DescCount = DataIndex, True));
+    if DescCount <> DataIndex then
+      ADest.Add('Warning=DESC count differs from bounded DATA chunk count');
+  end;
 end;
 
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
