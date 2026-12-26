@@ -41,6 +41,12 @@ jobs:
           grep -q 'SQZ members=183' work/sqz-list.txt
           ./bin/MidiQuest_Extractor --sqz-extract "work/midiquest12/Yamaha TX81Z.sqz" work/sqz-check
           test "$(find work/sqz-check -type f | wc -l)" -eq 183
+          ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/Patch.sqt > work/patch-sqt-inspect.txt
+          grep -q 'Format=MQTMGLBL' work/patch-sqt-inspect.txt
+          grep -q 'ID="CVER"' work/patch-sqt-inspect.txt
+          ./bin/MidiQuest_Extractor --mq-inspect work/sqz-check/TX81Z/SysXMap.ID210.bin > work/sysxmap-inspect.txt
+          grep -q 'FormType=SYSXDESC' work/sysxmap-inspect.txt
+          grep -q 'SysExFrames=3' work/sysxmap-inspect.txt
           ./bin/MidiQuest_Extractor --scan-only work/midiquest6/DX/DX7.SQL > work/dx7sql-scan.txt
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
@@ -53,6 +59,8 @@ jobs:
           ./bin/test_scanner
           fpc -Fu./core -FE./bin -FU./lib tests/test_container.lpr
           ./bin/test_container
+          fpc -Fu./core -FE./bin -FU./lib tests/test_mqdriver_formats.lpr
+          ./bin/test_mqdriver_formats
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha4op.lpr
           ./bin/test_yamaha4op
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha_validation.lpr
