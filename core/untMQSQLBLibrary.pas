@@ -181,7 +181,7 @@ var
   TotalBodyBytes, MinBodySize, MaxBodySize: Int64;
   BodyRefs: TSQLBBodyRefs;
   BodySizes: TStringList;
-  K, L, DuplicatePairs: Integer;
+  K, L, DuplicatePairs, PrefixMatches, SuffixMatches: Integer;
   SizeKey: string;
 begin
   ADest.Clear;
@@ -317,6 +317,8 @@ begin
     ADest.Add('BODY_SIZE bytes=' + BodySizes.Names[K] +
       ' count=' + BodySizes.ValueFromIndex[K]);
   DuplicatePairs := 0;
+  PrefixMatches := 0;
+  SuffixMatches := 0;
   for K := 0 to High(BodyRefs) - 1 do
     for L := K + 1 to High(BodyRefs) do
       if (BodyRefs[K].Size = BodyRefs[L].Size) and
@@ -330,6 +332,46 @@ begin
            BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex, BodyRefs[K].Size]));
       end;
   ADest.Add('BodyDuplicatePairs=' + IntToStr(DuplicatePairs));
+  { Compare records whose lengths differ by exactly one byte. This tests
+    whether the longer record is simply a one-byte extension of the shorter
+    record, without assigning meaning to that extra byte. }
+  for K := 0 to High(BodyRefs) - 1 do
+    for L := K + 1 to High(BodyRefs) do
+      if Abs(BodyRefs[K].Size - BodyRefs[L].Size) = 1 then
+      begin
+        if BodyRefs[K].Size < BodyRefs[L].Size then
+        begin
+          if BodyRangesEqual(AStream, BodyRefs[K].Offset,
+            BodyRefs[L].Offset, BodyRefs[K].Size) then
+          begin
+            Inc(PrefixMatches);
+            if PrefixMatches <= 50 then
+              ADest.Add(Format('BODY_PREFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d extra_byte=%d',
+                [BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex,
+                 BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
+                 BodyRefs[K].Size, Ord(BodyRefs[L].Size - BodyRefs[K].Size)]));
+          end;
+          if BodyRangesEqual(AStream, BodyRefs[K].Offset,
+            BodyRefs[L].Offset + 1, BodyRefs[K].Size) then
+          begin
+            Inc(SuffixMatches);
+            if SuffixMatches <= 50 then
+              ADest.Add(Format('BODY_SUFFIX_MATCH shorter_bank=%d index=%d longer_bank=%d index=%d shorter_size=%d',
+                [BodyRefs[K].BankIndex, BodyRefs[K].BodyIndex,
+                 BodyRefs[L].BankIndex, BodyRefs[L].BodyIndex,
+                 BodyRefs[K].Size]));
+          end;
+        end
+        else
+        begin
+          if BodyRangesEqual(AStream, BodyRefs[L].Offset,
+            BodyRefs[K].Offset, BodyRefs[L].Size) then Inc(PrefixMatches);
+          if BodyRangesEqual(AStream, BodyRefs[L].Offset,
+            BodyRefs[K].Offset + 1, BodyRefs[L].Size) then Inc(SuffixMatches);
+        end;
+      end;
+  ADest.Add('BodyOneByteExtensionPrefixMatches=' + IntToStr(PrefixMatches));
+  ADest.Add('BodyOneByteExtensionSuffixMatches=' + IntToStr(SuffixMatches));
   if BankCount = 0 then
     ADest.Add('Warning=No direct FORM BANK records found under LIST SQLB');
   finally
