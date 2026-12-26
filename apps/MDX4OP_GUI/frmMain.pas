@@ -24,6 +24,8 @@ var MainForm: TMainForm;
 
 implementation
 
+{$R *.lfm}
+
 constructor TMainForm.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
