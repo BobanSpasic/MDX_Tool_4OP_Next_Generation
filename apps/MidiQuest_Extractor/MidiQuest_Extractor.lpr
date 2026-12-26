@@ -23,6 +23,19 @@ begin
   end;
 end;
 
+procedure RunZipList(const AFileName: string);
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    ListZipArchive(AFileName, L);
+    Write(L.Text);
+  finally
+    L.Free;
+  end;
+end;
+
 procedure Run;
 var
   InputName, OutputDir, OutName: string;
@@ -173,13 +186,7 @@ begin
   try
     if (ParamCount = 2) and (ParamStr(1) = '--zip-list') then
     begin
-      Manifest := TStringList.Create;
-      try
-        ListZipArchive(ParamStr(2), Manifest);
-        Write(Manifest.Text);
-      finally
-        Manifest.Free;
-      end;
+      RunZipList(ParamStr(2));
     end
     else if (ParamCount = 3) and (ParamStr(1) = '--zip-extract') then
     begin
