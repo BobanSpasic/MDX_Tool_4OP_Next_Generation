@@ -325,6 +325,9 @@ begin
   S := TMemoryStream.Create;
   try
     FindFilesRecursive(DirName, '*.syx', Files);
+    for I := Files.Count - 1 downto 0 do
+      if SameText(ExpandFileName(Files[I]), ExpandFileName(OutFile)) then
+        Files.Delete(I);
     Files.Sort;
     if Files.Count = 0 then
       raise Exception.Create('No .syx files found in selected directory');
