@@ -45,7 +45,7 @@ Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the
 
 The GUI project requires the Lazarus LCL. The command-line projects do not.
 
-## MidiQuest extractor usage
+## Command-line usage\n\nThe first CLI increment is deliberately read-only:\n\n\`\`\`text\nMDX4OP_CLI --info <file>\nMDX4OP_CLI --scan-sysex <file>\nMDX4OP_CLI --batch <directory>\n\`\`\`\n\nThe batch command recursively scans `.syx`, `.mid` and `.midi` files. The legacy Yamaha VCED/VMEM commands are not yet migrated; the CLI does not pretend that generic frame scanning is equivalent to Yamaha-specific validation or repair. See [CLI migration notes](docs/CLI_MIGRATION.md).\n\n## MidiQuest extractor usage
 
 ```text
 MidiQuest_Extractor <input-file> <output-directory>
