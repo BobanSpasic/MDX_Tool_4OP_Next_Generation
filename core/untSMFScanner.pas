@@ -199,9 +199,13 @@ var
   HeaderLength, TrackLength: LongWord;
   TrackIndex: Integer;
 begin
-  FillChar(AInfo, SizeOf(AInfo), 0);
-  SetLength(AEvents, 0);
+  AInfo.IsStandardMIDI := False;
   AInfo.HeaderOffset := -1;
+  AInfo.FormatType := 0;
+  AInfo.TrackCount := 0;
+  AInfo.Division := 0;
+  AInfo.Warning := '';
+  SetLength(AEvents, 0);
   if AStream.Size < 14 then Exit;
 
   P := 0;
