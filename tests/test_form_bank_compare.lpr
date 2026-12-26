@@ -18,6 +18,15 @@ begin
   try S.WriteBuffer(V, SizeOf(V)); finally S.Free; end;
 end;
 
+procedure WriteBytes4(const AName: string; const A, B, C, D: Byte);
+var S: TFileStream;
+  V: array[0..3] of Byte;
+begin
+  V[0] := A; V[1] := B; V[2] := C; V[3] := D;
+  S := TFileStream.Create(AName, fmCreate);
+  try S.WriteBuffer(V, SizeOf(V)); finally S.Free; end;
+end;
+
 var
   Dir: string;
   Report: TStringList;
@@ -31,6 +40,7 @@ begin
     WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0002_BODY.payload.bin', 1, 2, 3);
     WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0003_BODY.payload.bin', 7, 9, 3);
     WriteBytes(IncludeTrailingPathDelimiter(Dir) + 'chunk_0004_BODY.payload.bin', 7, 9, 3);
+    WriteBytes4(IncludeTrailingPathDelimiter(Dir) + 'chunk_0005_BODY.payload.bin', 1, 2, 3, 4);
     CompareFormBankPayloadDirectory(Dir, Report);
     Check(Pos('GROUP id="BODY" size=3 files=5 invariant_positions=1 variable_positions=2', Report.Text) > 0,
       'same-length group byte-position comparison');
@@ -42,6 +52,8 @@ begin
     Check((Pos('chunk_0003_BODY.payload.bin', Report.Text) > 0) and
       (Pos('chunk_0004_BODY.payload.bin', Report.Text) > 0),
       'duplicate pair not involving the first group member is detected');
+    Check(Pos('GROUP id="BODY" size=4 files=1 invariant_positions=4 variable_positions=0', Report.Text) > 0,
+      'singleton size group is retained in the report');
     Check(Pos('ComparisonComplete=True', Report.Text) > 0,
       'comparison completion marker');
     WriteLn('All FORM BANK corpus comparison tests passed.');
@@ -52,6 +64,7 @@ begin
     DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0002_BODY.payload.bin');
     DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0003_BODY.payload.bin');
     DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0004_BODY.payload.bin');
+    DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'chunk_0005_BODY.payload.bin');
     RemoveDir(Dir);
   end;
 end.
