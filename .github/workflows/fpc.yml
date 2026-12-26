@@ -96,6 +96,11 @@ jobs:
           grep -q 'ContainerChunks=' work/dx7sql-scan.txt
           test "$(sed -n 's/^ContainerChunks=//p' work/dx7sql-scan.txt)" -gt 20000
           grep -q 'SYSEX 0 ' work/dx7sql-scan.txt
+          ./bin/MidiQuest_Extractor --sqlb-extract work/midiquest6/DX/DX7.SQL work/sqlb-dx7 > work/sqlb-dx7-report.txt
+          grep -q 'RootType=LIST SQLB' work/sqlb-dx7-report.txt
+          grep -q 'BankRecords=5697' work/sqlb-dx7-report.txt
+          test "$(find work/sqlb-dx7/banks -name bank_record.form | wc -l)" -eq 5697
+          test "$(find work/sqlb-dx7/banks -name 'body_*.bin' | wc -l)" -gt 0
       - name: Publish extracted TX81Z driver resources
         uses: actions/upload-artifact@v4
         with:
@@ -111,6 +116,8 @@ jobs:
           ./bin/test_scanner
           fpc -Fu./core -FE./bin -FU./lib tests/test_container.lpr
           ./bin/test_container
+          fpc -Fu./core -FE./bin -FU./lib tests/test_sqlb_library.lpr
+          ./bin/test_sqlb_library
           fpc -Fu./core -FE./bin -FU./lib tests/test_mqdriver_formats.lpr
           ./bin/test_mqdriver_formats
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha4op.lpr
