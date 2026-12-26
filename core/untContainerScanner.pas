@@ -46,6 +46,33 @@ begin
   Result := True;
 end;
 
+function IsPlausibleChunkHeader(AStream: TStream; AOffset, AEnd: Int64;
+  ABigEndian: Boolean): Boolean;
+var
+  ID: AnsiString;
+  RawSize: QWord;
+  I: Integer;
+begin
+  Result := False;
+  if not IsRangeValid(AOffset, 8, AEnd) then Exit;
+  if not ReadFourCC(AStream, AOffset, ID) then Exit;
+  if Length(ID) <> 4 then Exit;
+  for I := 1 to 4 do
+    if (Ord(ID[I]) < $20) or (Ord(ID[I]) > $7E) then Exit;
+  if not ReadU32(AStream, AOffset + 4, ABigEndian, RawSize) then Exit;
+  if RawSize > QWord(High(Int64)) then Exit;
+  Result := IsRangeValid(AOffset + 8, Int64(RawSize), AEnd);
+end;
+
+function ReadByteAt(AStream: TStream; AOffset: Int64; out AValue: Byte): Boolean;
+begin
+  Result := False;
+  AValue := 0;
+  if not IsRangeValid(AOffset, 1, AStream.Size) then Exit;
+  AStream.Position := AOffset;
+  Result := AStream.Read(AValue, 1) = 1;
+end;
+
 function IsContainerID(const S: AnsiString): Boolean;
 begin
   Result := (S = 'FORM') or (S = 'LIST') or (S = 'CAT ') or
@@ -68,6 +95,8 @@ var
   RawSize: QWord;
   C: TContainerChunk;
   ChildBigEndian: Boolean;
+  UnpaddedValid, PaddedValid: Boolean;
+  PadByte: Byte;
 begin
   if ADepth > AMaxDepth then Exit;
   P := AStart;
@@ -102,7 +131,26 @@ begin
         AMaxDepth, ChildBigEndian, AChunks);
     end;
     NextPos := DataEnd;
-    if (RawSize and 1) <> 0 then Inc(NextPos);
+    if (RawSize and 1) <> 0 then
+    begin
+      // IFF conventionally pads odd chunks to an even boundary. Some legacy
+      // Sound Quest library records do not. Prefer the boundary that yields
+      // a structurally valid next chunk instead of assuming either variant.
+      UnpaddedValid := IsPlausibleChunkHeader(AStream, DataEnd, AEnd, ABigEndian);
+      PaddedValid := IsPlausibleChunkHeader(AStream, DataEnd + 1, AEnd, ABigEndian);
+      if PaddedValid and not UnpaddedValid then
+        NextPos := DataEnd + 1
+      else if UnpaddedValid then
+      begin
+        if PaddedValid and ReadByteAt(AStream, DataEnd, PadByte) and (PadByte = 0) then
+          NextPos := DataEnd + 1
+        else
+          NextPos := DataEnd;
+      end
+      else if (DataEnd < AEnd) and ReadByteAt(AStream, DataEnd, PadByte) and
+              (PadByte = 0) then
+        NextPos := DataEnd + 1;
+    end;
     if NextPos <= P then Break;
     P := NextPos;
   end;
