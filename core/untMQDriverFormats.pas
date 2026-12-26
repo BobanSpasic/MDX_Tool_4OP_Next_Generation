@@ -8,6 +8,76 @@ uses Classes, SysUtils;
 
 procedure InspectMQTMGLBL(AStream: TStream; ADest: TStrings);
 procedure InspectSysXDesc(AStream: TStream; ADest: TStrings);
+var
+  Frames: TSysExFrames;
+  P, FormEnd, DataEnd: Int64;
+  FormSize, DataSize: LongWord;
+  FormType, ChunkID: AnsiString;
+  I, ChunkCount: Integer;
+begin
+  ADest.Clear;
+  if AStream.Size < 16 then
+    raise Exception.Create('Truncated SysXDesc FORM header');
+  if not ReadFourCC(AStream, 0, ChunkID) or (ChunkID <> 'FORM') then
+    raise Exception.Create('Not a FORM resource');
+  if not ReadBE32(AStream, 4, FormSize) or (FormSize < 8) or
+     not IsRangeValid(8, FormSize, AStream.Size) then
+    raise Exception.Create('Invalid SysXDesc FORM size');
+  if not ReadFourCC(AStream, 8, FormType) then
+    raise Exception.Create('Missing SysXDesc form type');
+  // Unlike conventional four-byte IFF form types, these Sound Quest resources
+  // use the eight-byte identifier "SYSXDESC" before their DATA records.
+  if (FormType <> 'SYSX') then
+  begin
+    AStream.Position := 8;
+    SetLength(FormType, 8);
+    if AStream.Read(FormType[1], 8) <> 8 then
+      raise Exception.Create('Truncated SysXDesc form type');
+  end
+  else
+  begin
+    AStream.Position := 8;
+    SetLength(FormType, 8);
+    if AStream.Read(FormType[1], 8) <> 8 then
+      raise Exception.Create('Truncated SysXDesc form type');
+  end;
+  if FormType <> 'SYSXDESC' then
+    raise Exception.CreateFmt('Unexpected FORM type: "%s"', [String(FormType)]);
+
+  FormEnd := 8 + FormSize;
+  P := 16;
+  ChunkCount := 0;
+  ADest.Add('Format=SysXDesc');
+  ADest.Add('FileSize=' + IntToStr(AStream.Size));
+  ADest.Add('FormType=' + String(FormType));
+  ADest.Add('FormSize=' + IntToStr(FormSize));
+  while IsRangeValid(P, 8, FormEnd) do
+  begin
+    if not ReadFourCC(AStream, P, ChunkID) then Break;
+    if not IsPrintableFourCC(ChunkID) then Break;
+    if not ReadBE32(AStream, P + 4, DataSize) then Break;
+    if not IsRangeValid(P + 8, DataSize, FormEnd) then
+    begin
+      ADest.Add(Format('WARNING chunk at %d exceeds FORM boundary', [P]));
+      Break;
+    end;
+    DataEnd := P + 8 + DataSize;
+    ADest.Add(Format('CHUNK %d ID="%s" offset=%d size=%d',
+      [ChunkCount, String(ChunkID), P, DataSize]));
+    Inc(ChunkCount);
+    if DataEnd <= P then Break;
+    P := DataEnd;
+  end;
+  ADest.Add('ChunkCount=' + IntToStr(ChunkCount));
+  ScanSysEx(AStream, Frames, True);
+  ADest.Add('SysExFrames=' + IntToStr(Length(Frames)));
+  for I := 0 to High(Frames) do
+    ADest.Add(Format('SYSEX %d offset=%d length=%d terminated=%s seven_bit=%s',
+      [I, Frames[I].Offset, Frames[I].Length,
+       BoolToStr(Frames[I].Terminated, True),
+       BoolToStr(Frames[I].SevenBitData, True)]));
+end;
+
 procedure InspectMQDriverFile(AStream: TStream; ADest: TStrings);
 
 implementation
