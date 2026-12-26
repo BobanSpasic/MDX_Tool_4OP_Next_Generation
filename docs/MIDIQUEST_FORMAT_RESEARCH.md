@@ -281,6 +281,8 @@ The new frame-boundary scan confirms the exact relationship for all 110 BODY pay
 * 4 records are 163 bytes long. Their last complete F7 is at offset 162, with no bytes following it.
 * The aggregate trailing-byte histogram is therefore 106 records with one byte after the last F7 (164-byte cohort), and 4 records with no bytes after the last F7 (163-byte cohort).
 
+The extractor now writes all 110 complete frame candidates as separate sidecar files. CI confirms exactly 110 files, each 163 bytes long. Thus, for the 106 records stored in 164-byte BODY chunks, the exported frame is 163 bytes and the remaining BODY byte is the trailing 00; the other four frame-containing BODY chunks are exactly the 163-byte frame with no suffix. The original 163- or 164-byte BODY payload remains preserved alongside each sidecar.
+
 This establishes that the extra byte in those 106 SysEx-containing 164-byte BODYs is physically after the complete F7 terminator, and that it is 00 in the supplied sample. It is stronger evidence than a length-only comparison, but still does not establish whether Sound Quest treats it as a record terminator, padding, a field, or a serialization artifact. The other 5,527 164-byte BODYs do not contain a complete F0...F7 frame according to the current byte-pattern classifier; their final 00 must not be assigned the same meaning without additional evidence.
 
 The 14 exact 163-byte-to-164-byte prefix pairs reported by the separate length-comparison pass do not overlap any of these 110 frame-containing BODY records. Thus, the 14 prefix relationships and the 106 frame records with a post-F7 zero are distinct observations in this sample; they should not be combined into a single inferred record rule.
