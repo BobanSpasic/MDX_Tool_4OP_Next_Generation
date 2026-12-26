@@ -107,7 +107,17 @@ begin
         begin
           Inc(DistinctCount);
           if Values <> '' then Values := Values + ',';
-          Values := Values + 'var
+          Values := Values + '$' + IntToHex(V, 2);
+        end;
+      if DistinctCount > 1 then
+        ADest.Add(Format('BODY_POSITION size=%d offset=%d distinct=%d values=%s',
+          [AStats[G].BodySize, P, DistinctCount, Values]));
+    end;
+  end;
+end;
+
+function ReadByteAt(AStream: TStream; AOffset: Int64): Byte;
+var
   SavePos: Int64;
 begin
   SavePos := AStream.Position;
