@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -49,6 +49,22 @@ begin
   end;
 end;
 
+procedure RunMQInspect(const AFileName: string);
+var
+  Input: TFileStream;
+  L: TStringList;
+begin
+  Input := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  L := TStringList.Create;
+  try
+    InspectMQDriverFile(Input, L);
+    WriteLn(L.Text);
+  finally
+    L.Free;
+    Input.Free;
+  end;
+end;
+
 procedure Run;
 var
   InputName, OutputDir, OutName: string;
@@ -79,6 +95,7 @@ begin
     WriteLn('MidiQuest_Extractor --zip-extract <archive.zip> <output-directory>');
     WriteLn('MidiQuest_Extractor --sqz-list <module.sqz>');
     WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
+    WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
     Halt(2);
   end;
 
@@ -205,6 +222,8 @@ begin
     begin
       RunZipList(ParamStr(2));
     end
+    else if (ParamCount = 2) and (ParamStr(1) = '--mq-inspect') then
+      RunMQInspect(ParamStr(2))
     else if (ParamCount = 2) and (ParamStr(1) = '--sqz-list') then
       RunSQZList(ParamStr(2))
     else if (ParamCount = 3) and (ParamStr(1) = '--sqz-extract') then
