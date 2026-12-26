@@ -135,9 +135,15 @@ begin
       if (SR.Name <> '.') and (SR.Name <> '..') then
       begin
         FullName := DirName + SR.Name;
+        // Do not follow directory symlinks: they can escape the requested
+        // tree or create cycles during recursive comparison/extraction scans.
         if (SR.Attr and faDirectory) <> 0 then
-          FindFilesRecursive(FullName, AMask, AFiles)
-        else if WildcardMatch(SR.Name, AMask) then
+        begin
+          if (SR.Attr and faSymLink) = 0 then
+            FindFilesRecursive(FullName, AMask, AFiles);
+        end
+        else if (SR.Attr and faSymLink) = 0 and
+          WildcardMatch(SR.Name, AMask) then
           AFiles.Add(FullName);
       end;
     until FindNext(SR) <> 0;
