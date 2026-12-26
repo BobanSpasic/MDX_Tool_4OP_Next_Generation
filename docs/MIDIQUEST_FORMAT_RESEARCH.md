@@ -414,6 +414,29 @@ The repeated metadata payloads provide useful comparison baselines but are not n
 
 TRAN, RECV and AUDI contain byte sequences that resemble Yamaha SysEx templates. These are embedded inside fixed-size metadata payloads and must not be mistaken for the bank's BODY data or exported as complete patch dumps without a separate framing and semantic check. The current profile reports their complete raw payloads, hashes, edge bytes and printable runs; it does not parse the internal control structure.
 
-#### Next safe implementation step
+#### Generic corpus comparator implementation and first report
 
-The next useful tool improvement is a corpus-level comparison report that accepts a directory of generic FORM BANK profile/extraction outputs and groups child payloads by chunk ID and length. It should report exact duplicate groups, equal-length byte-position invariants/variations, and literal printable runs, while keeping different lengths in separate cohorts. This would automate the manual comparisons above for future non-Yamaha samples. Until that report exists, these results remain a reproducible analysis of the supplied 20-file fixture corpus, not a semantic definition of the MidiQuest BANK format.
+The generic comparator is now implemented as `untMQFormBankCompare.pas` and exposed through:
+
+```text
+MidiQuest_Extractor --form-bank-compare <extracted-payload-directory>
+```
+
+It recursively discovers `*.payload.bin` files, derives the child chunk ID from the extracted filename, and reports groups by exact child ID and payload length. For repeated groups it reports byte positions invariant across the cohort, variable positions with their observed byte values, and every exact duplicate pair after direct byte comparison. Singleton ID/length cohorts are also emitted; this is important because a single payload with a different length is still useful corpus evidence. It does not merge different lengths or assign field meanings. Files over the configured 16 MiB per-payload safety limit and unreadable files are listed as skipped rather than loaded.
+
+The first run against the 20 supplied MidiQuest 6 samples covered all 179 extracted payload sidecars. Selected group counts from the corpus are:
+
+| Child ID / payload size | Files | Observation |
+|---|---:|---|
+| `BODY` / 4,104 bytes | 19 | 135 invariant and 3,969 variable byte positions; three exact duplicate pairs |
+| `BODY` / 164 bytes | 1 | Singleton cohort retained in the report; this is the VCE sample |
+| `SHDR` / 262 bytes | 13 | 254 invariant and 8 variable positions |
+| `SHDR` / 286 bytes | 7 | 222 invariant and 64 variable positions |
+| `XTRA` / 24 bytes | 20 | 11 invariant and 13 variable positions |
+| `TRAN` / 94 bytes | 19 | All 94 positions invariant |
+| `TRAN` / 50 bytes | 1 | Separate VCE singleton cohort |
+| `AUDI` / 50 bytes | 19 | All 50 positions invariant |
+
+The three BODY duplicate pairs are the same pairs independently verified with byte-for-byte `cmp` in CI: `DX.VBK` with `DX1.VBK`, `DXGOWAN.SQG` with `DXGOWAN.VBK`, and `DXMIKE1.VBK` with `DXMIKES1.SQG`. The comparator's output is now retained as `comparison_report.txt` inside the `midiquest6-form-bank-extracts` workflow artifact. CI asserts the 4,104-byte and 164-byte BODY cohorts and the three exact duplicate pairs.
+
+These counts are fixture-specific byte-level observations. The comparator automates cohort comparison for future non-Yamaha data, but it is not a semantic decoder and does not define the universal MidiQuest BANK format. The original FORM BANK and payload extraction paths remain byte-preserving.
