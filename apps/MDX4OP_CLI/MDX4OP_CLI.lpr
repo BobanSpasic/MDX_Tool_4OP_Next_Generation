@@ -343,6 +343,8 @@ var
   Report: TStringList;
   I, VCEDCount: Integer;
 begin
+  if SameText(ExpandFileName(AInputFile), ExpandFileName(AOutputFile)) then
+    raise Exception.Create('Input and output paths must be different');
   S := TMemoryStream.Create; OutStream := TMemoryStream.Create;
   Voice := T4OPVoiceContainer.Create; Report := TStringList.Create;
   try
