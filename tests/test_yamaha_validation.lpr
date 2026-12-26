@@ -103,7 +103,6 @@ begin
     Report.Clear;
     Voice.Model := ymDX11;
     Check(not Voice.CheckMinMax(Report), 'legacy range checker refuses non-V50 model');
-    WriteLn
     WriteLn('All Yamaha validation/profile tests passed.');
   finally
     Voice.Free;
