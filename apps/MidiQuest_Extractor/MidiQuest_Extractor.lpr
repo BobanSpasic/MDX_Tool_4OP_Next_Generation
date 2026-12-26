@@ -33,6 +33,7 @@ var
   I: Integer;
   ScanOnly: Boolean;
   SysExOut: TFileStream;
+  RawOut: TFileStream;
 begin
   ScanOnly := (ParamCount >= 2) and (ParamStr(1) = '--scan-only');
   if ScanOnly then InputName := ParamStr(2)
@@ -59,11 +60,24 @@ begin
   try
     ScanChunkContainers(Input, Chunks);
     ScanSysEx(Input, Frames, True);
+    if not ScanOnly then
+    begin
+      ForceDirectories(IncludeTrailingPathDelimiter(OutputDir) + 'raw');
+      RawOut := TFileStream.Create(IncludeTrailingPathDelimiter(OutputDir) +
+        'raw' + PathDelim + 'original_container.bin', fmCreate);
+      try
+        Input.Position := 0;
+        RawOut.CopyFrom(Input, Input.Size);
+      finally
+        RawOut.Free;
+      end;
+    end;
     Manifest.Add('MidiQuest/container forensic extraction report');
     Manifest.Add('Input=' + ExpandFileName(InputName));
     Manifest.Add('Size=' + IntToStr(Input.Size));
     Manifest.Add('ContainerChunks=' + IntToStr(Length(Chunks)));
     Manifest.Add('SysExFrames=' + IntToStr(Length(Frames)));
+    if not ScanOnly then Manifest.Add('OriginalCopy=raw/original_container.bin');
     Manifest.Add('');
     for I := 0 to High(Chunks) do
     begin
