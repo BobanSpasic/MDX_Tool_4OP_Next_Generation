@@ -43,7 +43,7 @@ Use at least one untouched container from each available old and new MidiQuest g
 
 
 ### Archive extraction safety
-* ZIP traversal paths, symbolic links and duplicate normalized entry names are rejected before extraction.
+* ZIP traversal paths, empty path components, symbolic links and duplicate normalized entry names are rejected before extraction.
 * SQZ member names are checked for absolute paths, traversal components and duplicates.
 * Recursive directory scans do not follow symbolic links.
 
