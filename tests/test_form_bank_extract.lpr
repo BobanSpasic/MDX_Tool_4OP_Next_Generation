@@ -25,6 +25,7 @@ end;
 function ReadFileBytes(const AName: string): TBytes;
 var F: TFileStream;
 begin
+  Result := nil;
   F := TFileStream.Create(AName, fmOpenRead or fmShareDenyNone);
   try
     SetLength(Result, F.Size);
