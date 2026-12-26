@@ -1371,23 +1371,17 @@ begin
   Policy := GetExtensionPolicy(FModel);
 
   aStream.Clear;
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte(FCh);
-  aStream.WriteByte($03);
-  aStream.WriteByte($00);
-  aStream.WriteByte($5D);
-  Add_VCED_ToStream(aStream);
-  aStream.WriteByte(GetVCEDChecksum);
-  aStream.WriteByte($F7);
 
-  if Policy.HasACED and FHasACED then
+  // Yamaha's documented voice-edit transmission order is extension-first:
+  // V50: ACED3, ACED2, ACED, VCED; DX11: ACED2, ACED, VCED;
+  // TX81Z: ACED, VCED; DX21: VCED only.
+  if Policy.HasACED3 and FHasACED3 then
   begin
     aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
-    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($21);
-    WriteRawASCII(aStream, 'LM  8976AE');
-    Add_ACED_ToStream(aStream);
-    aStream.WriteByte(GetACEDChecksum); aStream.WriteByte($F7);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($1E);
+    WriteRawASCII(aStream, 'LM  8073AE');
+    Add_ACED3_ToStream(aStream);
+    aStream.WriteByte(GetACED3Checksum); aStream.WriteByte($F7);
   end;
 
   if Policy.HasACED2 and FHasACED2 then
@@ -1399,17 +1393,27 @@ begin
     aStream.WriteByte(GetACED2Checksum); aStream.WriteByte($F7);
   end;
 
-  if Policy.HasACED3 and FHasACED3 then
+  if Policy.HasACED and FHasACED then
   begin
     aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
-    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($1E);
-    WriteRawASCII(aStream, 'LM  8073AE');
-    Add_ACED3_ToStream(aStream);
-    aStream.WriteByte(GetACED3Checksum); aStream.WriteByte($F7);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($21);
+    WriteRawASCII(aStream, 'LM  8976AE');
+    Add_ACED_ToStream(aStream);
+    aStream.WriteByte(GetACEDChecksum); aStream.WriteByte($F7);
   end;
 
-  // DELAY and EFEDS are deliberately not emitted as TX81Z/DX11/V50
-  // voice extensions. They belong to separate Yamaha product families.
+  aStream.WriteByte($F0);
+  aStream.WriteByte($43);
+  aStream.WriteByte(FCh);
+  aStream.WriteByte($03);
+  aStream.WriteByte($00);
+  aStream.WriteByte($5D);
+  Add_VCED_ToStream(aStream);
+  aStream.WriteByte(GetVCEDChecksum);
+  aStream.WriteByte($F7);
+
+  // DELAY and EFEDS are separate Yamaha-family records, not these
+  // TX81Z/DX11/V50 voice-edit extension blocks.
 end;
 
 function StreamChecksum(AStream: TStream): Byte;
