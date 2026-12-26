@@ -23,24 +23,12 @@ begin
   if not ReadBE32(AStream, 4, FormSize) or (FormSize < 8) or
      not IsRangeValid(8, FormSize, AStream.Size) then
     raise Exception.Create('Invalid SysXDesc FORM size');
-  if not ReadFourCC(AStream, 8, FormType) then
-    raise Exception.Create('Missing SysXDesc form type');
   // Unlike conventional four-byte IFF form types, these Sound Quest resources
   // use the eight-byte identifier "SYSXDESC" before their DATA records.
-  if (FormType <> 'SYSX') then
-  begin
-    AStream.Position := 8;
-    SetLength(FormType, 8);
-    if AStream.Read(FormType[1], 8) <> 8 then
-      raise Exception.Create('Truncated SysXDesc form type');
-  end
-  else
-  begin
-    AStream.Position := 8;
-    SetLength(FormType, 8);
-    if AStream.Read(FormType[1], 8) <> 8 then
-      raise Exception.Create('Truncated SysXDesc form type');
-  end;
+  SetLength(FormType, 8);
+  AStream.Position := 8;
+  if AStream.Read(FormType[1], 8) <> 8 then
+    raise Exception.Create('Truncated SysXDesc form type');;
   if FormType <> 'SYSXDESC' then
     raise Exception.CreateFmt('Unexpected FORM type: "%s"', [String(FormType)]);
 
