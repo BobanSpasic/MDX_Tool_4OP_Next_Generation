@@ -64,6 +64,7 @@ begin
     S.Clear;
     PutID(S, 'RIFX');
     PutBE32(S, 14);
+    PutID(S, 'WAVE'); // RIFF/RIFX form type
     PutID(S, 'TEST');
     S.WriteByte(0); S.WriteByte(0); S.WriteByte(0); S.WriteByte(1);
     S.WriteByte($55);
