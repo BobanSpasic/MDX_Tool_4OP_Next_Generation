@@ -35,6 +35,8 @@ Implemented and under regression testing:
 * V50-only parameter range validation, deliberately kept separate from TX81Z/DX11 validation.
 * CLI commands for analysis, batch inspection, bank voice listing, model-aware split/join, voice hashing, pairwise comparison, duplicate detection, checksum-only repair and V50-only normalization.
 * GUI workflows for analysis, bank listing, splitting, joining, checksum repair and V50-only normalization.
+* Separate, instrument-independent `MidiQuest_Extractor` for ZIP/SQZ packages, generic IFF/RIFF chunk inventories, raw and SMF SysEx extraction, SQLB libraries, standalone FORM BANK records, payload profiling/comparison, directory-tree comparison, and multi-model instrument INI comparison.
+* Archive extraction rejects traversal paths, symbolic links and duplicate normalized entry paths; recursive directory scans skip symbolic links. CI exercises these rejection paths and publishes the tested Linux x86-64 CLI binaries.
 
 See the [format support matrix](docs/FORMAT_MATRIX.md) for the exact current coverage. This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
  
