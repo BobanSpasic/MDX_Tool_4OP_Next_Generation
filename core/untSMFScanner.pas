@@ -259,8 +259,7 @@ begin
     end;
     if not ReadBE32(AStream, TrackPos + 4, AStream.Size, TrackLength) then Exit;
     TrackPos := TrackPos + 8;
-    if (TrackLength > LongWord(High(Int64))) or
-       (TrackPos > AStream.Size - Int64(TrackLength)) then
+    if TrackPos > AStream.Size - Int64(TrackLength) then
     begin
       AInfo.Warning := 'MTrk chunk extends beyond file boundary';
       Exit;
