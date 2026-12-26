@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile;
+uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile, untMQFormBankCompare;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -128,6 +128,19 @@ begin
   end;
 end;
 
+procedure RunFormBankCompare(const ADirectory: string);
+var
+  Report: TStringList;
+begin
+  Report := TStringList.Create;
+  try
+    CompareFormBankPayloadDirectory(ADirectory, Report);
+    WriteLn(Report.Text);
+  finally
+    Report.Free;
+  end;
+end;
+
 procedure RunFormBankExtract(const AFileName, AOutputDir: string);
 var
   Input: TFileStream;
@@ -197,6 +210,7 @@ begin
     WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
     WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
     WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
+    WriteLn('MidiQuest_Extractor --form-bank-compare <extracted-payload-directory>');
     WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
     Halt(2);
   end;
@@ -344,6 +358,8 @@ begin
       RunSQLBExtract(ParamStr(2), ParamStr(3))
     else if (ParamCount = 2) and (ParamStr(1) = '--form-bank-profile') then
       RunFormBankProfile(ParamStr(2))
+    else if (ParamCount = 2) and (ParamStr(1) = '--form-bank-compare') then
+      RunFormBankCompare(ParamStr(2))
     else if (ParamCount = 3) and (ParamStr(1) = '--form-bank-extract') then
       RunFormBankExtract(ParamStr(2), ParamStr(3))
     else if (ParamCount = 2) and (ParamStr(1) = '--chunk-list') then
