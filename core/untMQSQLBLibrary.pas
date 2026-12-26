@@ -97,6 +97,19 @@ begin
   ARefs[N].SHA256 := BodyRangeSHA256(AStream, AOffset, ASize);
 end;
 
+procedure AddByteHistogram(AList: TStrings; ASize: Int64; AValue: Byte);
+var
+  Key: string;
+  N: Integer;
+begin
+  Key := IntToStr(ASize) + ':' + IntToHex(AValue, 2);
+  N := AList.IndexOfName(Key);
+  if N < 0 then
+    AList.Add(Key + '=1')
+  else
+    AList.ValueFromIndex[N] := IntToStr(StrToInt(AList.ValueFromIndex[N]) + 1);
+end;
+
 procedure AnalyzeBody(AStream: TStream; AOffset, ASize: Int64;
   out AFrameCount, ASevenBitFrames, AIncompleteStarts: Integer);
 var
@@ -193,7 +206,7 @@ var
   BodiesWithFrames, BodiesWithoutFrames: Integer;
   TotalBodyBytes, MinBodySize, MaxBodySize: Int64;
   BodyRefs: TSQLBBodyRefs;
-  BodySizes: TStringList;
+  BodySizes, FirstByteCounts, LastByteCounts: TStringList;
   K, L, DuplicatePairs, PrefixMatches, SuffixMatches: Integer;
   SizeKey: string;
 begin
@@ -229,7 +242,11 @@ begin
   MaxBodySize := 0;
   SetLength(BodyRefs, 0);
   BodySizes := TStringList.Create;
+  FirstByteCounts := TStringList.Create;
+  LastByteCounts := TStringList.Create;
   BodySizes.Sorted := False;
+  FirstByteCounts.Sorted := False;
+  LastByteCounts.Sorted := False;
   try
   ADest.Add('Format=MidiQuestSQLBLibrary');
   ADest.Add('FileSize=' + IntToStr(AStream.Size));
@@ -279,6 +296,14 @@ begin
           Inc(BodyCount);
           AddBodyRef(AStream, BodyRefs, BankIndex, BodyIndex,
             Chunks[J].DataOffset, Chunks[J].DataSize);
+          if Chunks[J].DataSize > 0 then
+          begin
+            AddByteHistogram(FirstByteCounts, Chunks[J].DataSize,
+              ReadByteAt(AStream, Chunks[J].DataOffset));
+            AddByteHistogram(LastByteCounts, Chunks[J].DataSize,
+              ReadByteAt(AStream, Chunks[J].DataOffset +
+                Chunks[J].DataSize - 1));
+          end;
           SizeKey := IntToStr(Chunks[J].DataSize);
           K := BodySizes.IndexOfName(SizeKey);
           if K < 0 then BodySizes.Add(SizeKey + '=1')
@@ -329,6 +354,20 @@ begin
   for K := 0 to BodySizes.Count - 1 do
     ADest.Add('BODY_SIZE bytes=' + BodySizes.Names[K] +
       ' count=' + BodySizes.ValueFromIndex[K]);
+  { First/last byte histograms are grouped by payload length. Empty BODY
+    records are omitted because they have no boundary bytes. }
+  for K := 0 to FirstByteCounts.Count - 1 do
+    ADest.Add(Format('BODY_FIRST_BYTE size=%s value=$%s count=%s',
+      [Copy(FirstByteCounts.Names[K], 1,
+        Pos(':', FirstByteCounts.Names[K]) - 1),
+       Copy(FirstByteCounts.Names[K], Pos(':', FirstByteCounts.Names[K]) + 1,
+        MaxInt), FirstByteCounts.ValueFromIndex[K]]));
+  for K := 0 to LastByteCounts.Count - 1 do
+    ADest.Add(Format('BODY_LAST_BYTE size=%s value=$%s count=%s',
+      [Copy(LastByteCounts.Names[K], 1,
+        Pos(':', LastByteCounts.Names[K]) - 1),
+       Copy(LastByteCounts.Names[K], Pos(':', LastByteCounts.Names[K]) + 1,
+        MaxInt), LastByteCounts.ValueFromIndex[K]]));
   DuplicatePairs := 0;
   PrefixMatches := 0;
   SuffixMatches := 0;
@@ -404,6 +443,8 @@ begin
   if BankCount = 0 then
     ADest.Add('Warning=No direct FORM BANK records found under LIST SQLB');
   finally
+    LastByteCounts.Free;
+    FirstByteCounts.Free;
     BodySizes.Free;
   end;
 end;
