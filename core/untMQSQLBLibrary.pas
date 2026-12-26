@@ -268,6 +268,46 @@ begin
   end;
 end;
 
+procedure ExtractBodyFrameCandidates(AStream: TStream; AOffset, ASize: Int64;
+  const AFrameDir: string; ABank, ABody: Integer; ADest: TStrings;
+  out AFrameCount: Integer);
+var
+  I, FrameStart, FrameSize: Int64;
+  B: Byte;
+  InFrame: Boolean;
+  FrameFile, RelativePath: string;
+begin
+  AFrameCount := 0;
+  InFrame := False;
+  AStream.Position := AOffset;
+  for I := 0 to ASize - 1 do
+  begin
+    AStream.ReadBuffer(B, 1);
+    if not InFrame then
+    begin
+      if B = $F0 then
+      begin
+        InFrame := True;
+        FrameStart := I;
+      end;
+    end
+    else if B = $F7 then
+    begin
+      FrameSize := I - FrameStart + 1;
+      FrameFile := Format('body_%4.4d_frame_%4.4d.bin',
+        [ABody, AFrameCount]);
+      RelativePath := 'frames/' + FrameFile;
+      CopyRange(AStream, AOffset + FrameStart, FrameSize,
+        IncludeTrailingPathDelimiter(AFrameDir) + FrameFile);
+      ADest.Add(Format('BODY_FRAME_CANDIDATE bank=%d index=%d frame=%d offset=%d size=%d file="banks/bank_%4.4d/%s"',
+        [ABank, ABody, AFrameCount, FrameStart, FrameSize,
+         ABank, RelativePath]));
+      Inc(AFrameCount);
+      InFrame := False;
+    end;
+  end;
+end;
+
 function ReadBE32(AStream: TStream; AOffset: Int64; out AValue: LongWord): Boolean;
 var
   B: array[0..3] of Byte;
@@ -305,6 +345,7 @@ var
   BankBodyCount: Integer;
   FrameCount, SevenBitFrames, IncompleteStarts: Integer;
   LastF7Offset, TrailingAfterLastF7: Int64;
+  ExtractedFrameCount: Integer;
   TotalCompleteFrames, TotalSevenBitFrames, TotalIncompleteStarts: Int64;
   BodiesWithFrames, BodiesWithoutFrames: Integer;
   TotalBodyBytes, MinBodySize, MaxBodySize: Int64;
@@ -424,6 +465,15 @@ begin
           AnalyzeBody(AStream, Chunks[J].DataOffset, Chunks[J].DataSize,
             FrameCount, SevenBitFrames, IncompleteStarts,
             LastF7Offset, TrailingAfterLastF7);
+          if FrameCount > 0 then
+          begin
+            ExtractBodyFrameCandidates(AStream, Chunks[J].DataOffset,
+              Chunks[J].DataSize, BankDir + PathDelim + 'frames',
+              BankIndex, BodyIndex, ADest, ExtractedFrameCount);
+            if ExtractedFrameCount <> FrameCount then
+              ADest.Add(Format('Warning=FrameExtractionCountMismatch bank=%d index=%d analyzed=%d extracted=%d',
+                [BankIndex, BodyIndex, FrameCount, ExtractedFrameCount]));
+          end;
           Inc(TotalCompleteFrames, FrameCount);
           Inc(TotalSevenBitFrames, SevenBitFrames);
           Inc(TotalIncompleteStarts, IncompleteStarts);
