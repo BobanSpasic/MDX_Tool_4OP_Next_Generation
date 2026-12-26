@@ -3,7 +3,7 @@ program test_yamaha_validation;
 {$mode ObjFPC}{$H+}
 
 uses Classes, SysUtils, untParConst, untYamaha4OPProfiles,
-  untYamaha4OPValidation;
+  untYamaha4OPValidation, untYamaha4OPSysEx;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
 begin
@@ -14,8 +14,10 @@ var
   VCED, ACED, ACED2, ACED3: array of Byte;
   Report: TStringList;
   P: TYamaha4OPExtensionPolicy;
+  S: TMemoryStream;
 begin
   Report := TStringList.Create;
+  S := TMemoryStream.Create;
   try
     SetLength(VCED, 93);
     SetLength(ACED, 23);
@@ -29,7 +31,17 @@ begin
       'factory-default V50 voice validates');
     Check(Report.Count = 0, 'valid defaults produce no warnings');
 
+    S.WriteByte($F0); S.WriteByte($43); S.WriteByte($00);
+    S.WriteByte($03); S.WriteByte($00); S.WriteByte($5D);
+    S.WriteBuffer(VCED[0], Length(VCED));
+    S.WriteByte(YamahaChecksum(VCED));
+    S.WriteByte($F7);
+    S.Position := 0;
+    Check(ValidateV50VCEDStream(S, 0, Report),
+      'V50 VCED can be validated directly from a SysEx stream');
+
     VCED[0] := 255;
+    Report.Clear;
     Check(not ValidateV50VoiceBlocks(VCED, ACED, ACED2, ACED3, True, True, True, Report),
       'out-of-range VCED parameter is detected');
 
@@ -50,6 +62,7 @@ begin
       'V50 extension profile');
     WriteLn('All Yamaha validation/profile tests passed.');
   finally
+    S.Free;
     Report.Free;
   end;
 end.
