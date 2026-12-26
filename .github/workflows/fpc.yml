@@ -108,8 +108,8 @@ jobs:
             grep -q 'RightOnly=1' "work/midiquest-version-comparison/mq12-tx81z-vs-$model.txt"
           done
           ./bin/MidiQuest_Extractor --mq-ini-compare "work/sqz-check/Yamaha TX81Z.ini" "work/sqz-DX11/Yamaha DX11.ini" "work/sqz-DX100/Yamaha DX100.ini" "work/sqz-V50/Yamaha V50.ini" > work/midiquest-version-comparison/instrument-ini-comparison.txt
-          grep -q 'DUPLICATE_KEY model="Yamaha V50" detail="ID10 previous=RHYTHM.SEQ current=PCTx11"' work/midiquest-version-comparison/instrument-ini-comparison.txt
           cat work/midiquest-version-comparison/instrument-ini-comparison.txt
+          grep -q 'DUPLICATE_KEY model="Yamaha V50" detail="ID10 previous=RHYTHM.SEQ current=PCTx11"' work/midiquest-version-comparison/instrument-ini-comparison.txt
           grep -q 'DRIVER model="Yamaha V50" slot=11 id="RHYTHM.SYS"' work/midiquest-version-comparison/instrument-ini-comparison.txt
           grep -q 'MODEL_COUNTS model="Yamaha TX81Z" missing_id_slots=0 missing_resource_files=0' work/midiquest-version-comparison/instrument-ini-comparison.txt
           grep -q 'MODEL_COUNTS model="Yamaha DX11" missing_id_slots=0 missing_resource_files=0' work/midiquest-version-comparison/instrument-ini-comparison.txt
