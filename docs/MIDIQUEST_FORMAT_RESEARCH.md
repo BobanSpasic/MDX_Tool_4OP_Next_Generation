@@ -176,3 +176,32 @@ The new --mq-ini-inspect <instrument.ini> command reports these fields, each dri
 The table also has ID11=RHYTHM.SYS. The current Free Pascal TMemIniFile reader retained the first ID10 value (RHYTHM.SEQ) in the observed run, while the later PCTx11 entry was hidden from its indexed lookup. Duplicate-key policies can vary between parsers, so the inspector scans the original text and emits the later line number, value and case-insensitive resource-file match. Both names resolve to files in the shared resource directory, but the later PCTx11 entry has no independent index after the duplicate is collapsed. This is a source-data anomaly, not something the extractor should silently repair; the intended driver index for PCTx11 (or whether the duplicate is intentional) needs corroboration from another V50 module/version or Sound Quest evidence.
 
 This establishes the model-to-driver-name inventory, but it does not yet prove the meaning of InsN/AutoN, nor map each IDn to a particular SysXMap numeric ID or a decoded TRAN/RECV command. Those correlations remain open until supported by resource references or independently verified behavior.
+
+
+### SysXMap DATA records: bounded structural decoding
+
+The extracted MidiQuest 12.2 TX81Z resource directory contains 37 SysXMap.ID*.bin files. Across them, 33 descriptors contain 48 DATA chunks; four descriptors (IDs 5332–5335) contain only a zero-valued DESC count and no DATA records.
+
+Inspection of the 48 records shows a repeatable bounded layout:
+
+1. A 20-byte header whose fields are still opaque and are preserved as raw hex.
+2. A two-byte big-endian selector count, followed by two reserved bytes.
+3. The declared number of four-byte selector values.
+4. A two-byte big-endian SysEx-template length.
+5. Exactly that many template bytes.
+6. Optional trailing bytes, preserved separately rather than appended to the template.
+
+The selector values commonly appear as big-endian 16.16-style values: for example, 00 01 00 00 is 1.0 and 00 03 00 00 is 3.0. The extractor prints both the raw value and its integer/fractional components. This is a representation hypothesis, not yet a semantic mapping to parameter numbers or offsets.
+
+Observed record populations in the supplied TX81Z resource set:
+- 29 records have 16 selectors and a 16-byte template.
+- 8 records have 6 selectors and a 6-byte template.
+- 4 records have 7 selectors and a 7-byte template plus 7 trailing bytes.
+- 4 records have 6 selectors and a 6-byte template plus 6 trailing bytes.
+- 1 record has 15 selectors and a 15-byte template plus 7 trailing bytes.
+- 1 record has 5 selectors and a 5-byte template plus 7 trailing bytes.
+- 1 record has 16 selectors and a 16-byte template beginning with F0 32 rather than the more common F0 43.
+
+The 20-byte header and optional trailing bytes are not decoded. In particular, a template is not assumed to be a complete MIDI SysEx message: some declared templates do not end in F7. The extractor reports the exact template bytes and whether they begin with F0 or end with F7.
+
+The --mq-inspect output now includes each DATA record's header bytes, selector table, template bytes, and trailing metadata. Regression checks cover a three-record descriptor (ID210), a five-record descriptor with trailing metadata (ID235), a descriptor with six-byte trailers (ID238), and an empty descriptor (ID5332). Numeric SysXMap file IDs have not yet been mapped to model commands or driver indices; the INI driver-name table alone is not sufficient evidence for that mapping.
