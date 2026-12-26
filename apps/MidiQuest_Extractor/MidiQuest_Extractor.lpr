@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract;
+uses Classes, SysUtils, StrUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -78,6 +78,34 @@ begin
   end;
 end;
 
+procedure RunChunkList(const AFileName: string);
+var
+  Input: TFileStream;
+  Chunks: TContainerChunks;
+  I: Integer;
+  L: TStringList;
+begin
+  Input := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  L := TStringList.Create;
+  try
+    ScanChunkContainers(Input, Chunks);
+    L.Add('Format=GenericChunkInventory');
+    L.Add('File=' + ExpandFileName(AFileName));
+    L.Add('FileSize=' + IntToStr(Input.Size));
+    L.Add('ChunkCount=' + IntToStr(Length(Chunks)));
+    for I := 0 to High(Chunks) do
+      L.Add(Format('CHUNK index=%d id="%s" offset=%d data_offset=%d data_size=%d parent=%d depth=%d container=%s endian=%s warning="%s"',
+        [I, String(Chunks[I].ID), Chunks[I].Offset, Chunks[I].DataOffset,
+         Chunks[I].DataSize, Chunks[I].ParentIndex, Chunks[I].Depth,
+         BoolToStr(Chunks[I].IsContainer, True),
+         IfThen(Chunks[I].BigEndianSize, 'BE', 'LE'), Chunks[I].Warning]));
+    WriteLn(L.Text);
+  finally
+    L.Free;
+    Input.Free;
+  end;
+end;
+
 procedure RunFormBankExtract(const AFileName, AOutputDir: string);
 var
   Input: TFileStream;
@@ -146,6 +174,7 @@ begin
     WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
     WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
     WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
+    WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
     Halt(2);
   end;
 
@@ -292,6 +321,8 @@ begin
       RunSQLBExtract(ParamStr(2), ParamStr(3))
     else if (ParamCount = 3) and (ParamStr(1) = '--form-bank-extract') then
       RunFormBankExtract(ParamStr(2), ParamStr(3))
+    else if (ParamCount = 2) and (ParamStr(1) = '--chunk-list') then
+      RunChunkList(ParamStr(2))
     else
       Run;
   except
