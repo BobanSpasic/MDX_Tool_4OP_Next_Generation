@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -30,6 +30,19 @@ begin
   L := TStringList.Create;
   try
     ListZipArchive(AFileName, L);
+    Write(L.Text);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure RunSQZList(const AFileName: string);
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    ListSQZArchive(AFileName, L);
     Write(L.Text);
   finally
     L.Free;
@@ -187,6 +200,13 @@ begin
     if (ParamCount = 2) and (ParamStr(1) = '--zip-list') then
     begin
       RunZipList(ParamStr(2));
+    end
+    else if (ParamCount = 2) and (ParamStr(1) = '--sqz-list') then
+      RunSQZList(ParamStr(2))
+    else if (ParamCount = 3) and (ParamStr(1) = '--sqz-extract') then
+    begin
+      ExtractSQZArchive(ParamStr(2), ParamStr(3));
+      WriteLn('SQZ module extracted to ', ExpandFileName(ParamStr(3)));
     end
     else if (ParamCount = 3) and (ParamStr(1) = '--zip-extract') then
     begin
