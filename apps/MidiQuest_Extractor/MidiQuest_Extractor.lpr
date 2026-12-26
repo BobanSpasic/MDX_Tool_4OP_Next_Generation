@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, untContainerScanner, untSysExScanner;
+uses Classes, SysUtils, untContainerScanner, untSysExScanner, untSMFScanner;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -34,6 +34,9 @@ var
   ScanOnly: Boolean;
   SysExOut: TFileStream;
   RawOut: TFileStream;
+  MIDIInfo: TSMFInfo;
+  MIDIEvents: TSMFSysExEvents;
+  MIDIOut: TFileStream;
 begin
   ScanOnly := (ParamCount >= 2) and (ParamStr(1) = '--scan-only');
   if ScanOnly then InputName := ParamStr(2)
@@ -60,6 +63,7 @@ begin
   try
     ScanChunkContainers(Input, Chunks);
     ScanSysEx(Input, Frames, True);
+    ScanStandardMIDI(Input, MIDIInfo, MIDIEvents);
     if not ScanOnly then
     begin
       ForceDirectories(IncludeTrailingPathDelimiter(OutputDir) + 'raw');
@@ -77,6 +81,13 @@ begin
     Manifest.Add('Size=' + IntToStr(Input.Size));
     Manifest.Add('ContainerChunks=' + IntToStr(Length(Chunks)));
     Manifest.Add('SysExFrames=' + IntToStr(Length(Frames)));
+    Manifest.Add('StandardMIDI=' + BoolToStr(MIDIInfo.IsStandardMIDI, True));
+    if MIDIInfo.IsStandardMIDI then
+    begin
+      Manifest.Add(Format('SMF header_offset=%d format=%d tracks=%d division=%d',
+        [MIDIInfo.HeaderOffset, MIDIInfo.FormatType, MIDIInfo.TrackCount, MIDIInfo.Division]));
+      if MIDIInfo.Warning <> '' then Manifest.Add('SMF warning=' + MIDIInfo.Warning);
+    end;
     if not ScanOnly then Manifest.Add('OriginalCopy=raw/original_container.bin');
     Manifest.Add('');
     for I := 0 to High(Chunks) do
@@ -110,11 +121,41 @@ begin
         end;
       end;
     end;
+    Manifest.Add('');
+    for I := 0 to High(MIDIEvents) do
+    begin
+      Manifest.Add(Format('MIDI_SYSEX %d track=%d status=$%.2x offset=%d data_offset=%d data_length=%d terminated=%s seven_bit=%s',
+        [I, MIDIEvents[I].TrackIndex, MIDIEvents[I].StatusByte,
+         MIDIEvents[I].Offset, MIDIEvents[I].DataOffset, MIDIEvents[I].DataLength,
+         BoolToStr(MIDIEvents[I].Terminated, True),
+         BoolToStr(MIDIEvents[I].SevenBitData, True)]));
+      if not ScanOnly then
+      begin
+        ForceDirectories(IncludeTrailingPathDelimiter(OutputDir) + 'midi_sysex');
+        if (MIDIEvents[I].StatusByte = $F0) and MIDIEvents[I].Terminated then
+          OutName := IncludeTrailingPathDelimiter(OutputDir) + 'midi_sysex' +
+            PathDelim + Format('midi_sysex_%4.4d_track_%2.2d_%s.syx',
+            [I, MIDIEvents[I].TrackIndex, IntToHex(MIDIEvents[I].Offset, 8)])
+        else
+          OutName := IncludeTrailingPathDelimiter(OutputDir) + 'midi_sysex' +
+            PathDelim + Format('midi_sysex_%4.4d_track_%2.2d_%s.bin',
+            [I, MIDIEvents[I].TrackIndex, IntToHex(MIDIEvents[I].Offset, 8)]);
+        MIDIOut := TFileStream.Create(OutName, fmCreate);
+        try
+          MIDIOut.WriteByte(MIDIEvents[I].StatusByte);
+          Input.Position := MIDIEvents[I].DataOffset;
+          MIDIOut.CopyFrom(Input, MIDIEvents[I].DataLength);
+        finally
+          MIDIOut.Free;
+        end;
+      end;
+    end;
     if not ScanOnly then
     begin
       ForceDirectories(OutputDir);
       Manifest.SaveToFile(IncludeTrailingPathDelimiter(OutputDir) + 'manifest.txt');
-      WriteLn('Extracted ', Length(Frames), ' SysEx frame(s), inspected ',
+      WriteLn('Extracted ', Length(Frames), ' raw SysEx frame(s), ',
+        Length(MIDIEvents), ' SMF SysEx event(s), inspected ',
         Length(Chunks), ' chunk(s).');
     end
     else
