@@ -53,6 +53,14 @@ begin
     Check(ParseYamaha4OPFrame(S, Frames[0], Dump), 'length mismatch recognized');
     Check(Dump.Status = ypsMalformed, 'length mismatch rejected');
 
+    BuildVCED(S, 0);
+    S.Size := S.Size - 1; // remove the F7 terminator
+    S.Position := 0;
+    ScanSysEx(S, Frames, True);
+    Check(Length(Frames) = 1, 'unterminated Yamaha frame retained by scanner');
+    Check(ParseYamaha4OPFrame(S, Frames[0], Dump), 'truncated Yamaha frame recognized');
+    Check(Dump.Status = ypsMalformed, 'truncated Yamaha frame reported malformed');
+
     WriteLn('All Yamaha 4OP parser tests passed.');
   finally
     S.Free;
