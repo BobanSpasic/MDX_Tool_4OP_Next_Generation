@@ -1379,7 +1379,7 @@ begin
   begin
     aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
     aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($21);
-    aStream.WriteAnsiString('LM  8976AE');
+    WriteRawASCII(aStream, 'LM  8976AE');
     Add_ACED_ToStream(aStream);
     aStream.WriteByte(GetACEDChecksum); aStream.WriteByte($F7);
   end;
@@ -1388,7 +1388,7 @@ begin
   begin
     aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
     aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($14);
-    aStream.WriteAnsiString('LM  8023AE');
+    WriteRawASCII(aStream, 'LM  8023AE');
     Add_ACED2_ToStream(aStream);
     aStream.WriteByte(GetACED2Checksum); aStream.WriteByte($F7);
   end;
@@ -1397,13 +1397,19 @@ begin
   begin
     aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
     aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($1E);
-    aStream.WriteAnsiString('LM  8073AE');
+    WriteRawASCII(aStream, 'LM  8073AE');
     Add_ACED3_ToStream(aStream);
     aStream.WriteByte(GetACED3Checksum); aStream.WriteByte($F7);
   end;
 
   // DELAY and EFEDS are deliberately not emitted as TX81Z/DX11/V50
   // voice extensions. They belong to separate Yamaha product families.
+end;
+
+procedure WriteRawASCII(AStream: TStream; const AText: RawByteString);
+begin
+  if Length(AText) > 0 then
+    AStream.WriteBuffer(AText[1], Length(AText));
 end;
 
 function StreamChecksum(AStream: TStream): Byte;
@@ -1442,7 +1448,7 @@ var
 begin
   S := TMemoryStream.Create;
   try
-    S.WriteAnsiString('LM  8976AE');
+    WriteRawASCII(S, 'LM  8976AE');
     Add_ACED_ToStream(S);
     Result := StreamChecksum(S);
   finally
@@ -1456,7 +1462,7 @@ var
 begin
   S := TMemoryStream.Create;
   try
-    S.WriteAnsiString('LM  8023AE');
+    WriteRawASCII(S, 'LM  8023AE');
     Add_ACED2_ToStream(S);
     Result := StreamChecksum(S);
   finally
@@ -1470,7 +1476,7 @@ var
 begin
   S := TMemoryStream.Create;
   try
-    S.WriteAnsiString('LM  8073AE');
+    WriteRawASCII(S, 'LM  8073AE');
     Add_ACED3_ToStream(S);
     Result := StreamChecksum(S);
   finally
@@ -1484,7 +1490,7 @@ var
 begin
   S := TMemoryStream.Create;
   try
-    S.WriteAnsiString('LM  8054DL');
+    WriteRawASCII(S, 'LM  8054DL');
     Add_DELAY_ToStream(S);
     Result := StreamChecksum(S);
   finally
@@ -1498,7 +1504,7 @@ var
 begin
   S := TMemoryStream.Create;
   try
-    S.WriteAnsiString('LM  8036EF');
+    WriteRawASCII(S, 'LM  8036EF');
     Add_EFEDS_ToStream(S);
     Result := StreamChecksum(S);
   finally
