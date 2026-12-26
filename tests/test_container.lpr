@@ -90,6 +90,26 @@ begin
     Check(C[2].ID = 'NEXT', 'sibling after unpadded odd-length chunk');
     Check(C[1].DataSize = 3, 'odd-length chunk payload size');
 
+    // A malformed child must be reported without reading beyond its parent.
+    S.Clear;
+    PutID(S, 'LIST');
+    PutBE32(S, 12);
+    PutID(S, '    ');
+    PutID(S, 'BODY');
+    PutBE32(S, $FFFFFFFF);
+    ScanChunkContainers(S, C);
+    Check(Length(C) = 2, 'malformed child header is retained as a warning');
+    Check(C[1].Warning = 'Declared chunk size exceeds parent boundary',
+      'oversized child is bounded by parent');
+
+    // A truncated file-level container is not accepted as a valid root.
+    S.Clear;
+    PutID(S, 'FORM');
+    PutBE32(S, 1024);
+    PutID(S, 'TEST');
+    ScanChunkContainers(S, C);
+    Check(Length(C) = 0, 'truncated root container is rejected');
+
     WriteLn('All container tests passed.');
   finally
     S.Free;
