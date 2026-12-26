@@ -40,7 +40,7 @@ See the [format support matrix](docs/FORMAT_MATRIX.md) for the exact current cov
  
 ## Build
 
-Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the project unit paths.
+See [build instructions](docs/BUILDING.md) for Linux, Windows and Lazarus setup. Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the project unit paths.
 
 * `projects/MidiQuest_Extractor/MidiQuest_Extractor.lpi`
 * `projects/MDX4OP_CLI/MDX4OP_CLI.lpi`
