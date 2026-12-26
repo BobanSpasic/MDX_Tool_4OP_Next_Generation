@@ -39,3 +39,11 @@ Compile and run `tests/test_scanner.lpr`. It covers a valid frame, offsets, leng
 
 ### MidiQuest (required real-world fixtures)
 Use at least one untouched container from each available old and new MidiQuest generation, with version/instrument metadata. Compare extracted SysEx against the corresponding standalone export when available. Never declare a version supported solely because a marker string was found.
+
+
+## Additional core coverage
+
+* Yamaha 4OP voice records: packed record sizes, VMEM byte-for-byte round-trip, model-specific extension emission and extension checksums.
+* Yamaha 4OP banks: exact 4096-byte boundary, non-7-bit payload rejection, channel encoding, bulk SysEx checksum and reload.
+* SHA-256: standard empty-string and `abc` test vectors, plus stream-position preservation.
+* Standard MIDI Files: format/header parsing, embedded SysEx extraction, wrapper-offset detection and malformed track-size rejection.
