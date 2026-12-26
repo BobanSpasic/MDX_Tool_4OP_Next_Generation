@@ -195,7 +195,8 @@ begin
     WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
     WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
     WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
-    WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');\n    WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
+    WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
+    WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
     WriteLn('MidiQuest_Extractor --chunk-list <input-file>');
     Halt(2);
   end;
