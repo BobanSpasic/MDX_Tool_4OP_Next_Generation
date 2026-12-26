@@ -182,7 +182,7 @@ begin
         Root.ID := ID; Root.Offset := P; Root.DataOffset := P + 8;
         Root.DataSize := Int64(RootSize); Root.ParentIndex := ParentIndex;
         Root.Depth := Depth; Root.BigEndianSize := BigEndian;
-        Root.IsContainer := (ID = 'FORM') or (ID = 'RIFF');
+        Root.IsContainer := (ID = 'FORM') or (ID = 'RIFF') or (ID = 'RIFX');
         Root.Warning := 'Embedded chunk candidate; enclosing layout not identified';
         AddChunk(AChunks, Root);
         RootIndex := High(AChunks);
