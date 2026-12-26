@@ -107,6 +107,11 @@ jobs:
             sample_id="$(printf '%04d' "$index")"
             ./bin/MidiQuest_Extractor --form-bank-extract "$sample" "work/native-form-bank/sample_$sample_id" > "work/native-form-bank/sample_$sample_id.log"
             test -f "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt"
+            bank_offset="$(sed -n 's/^BANK index=0 offset=\\([0-9]*\\) record_size=.*/\\1/p' "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt")"
+            bank_size="$(sed -n 's/^BANK index=0 offset=[0-9]* record_size=\\([0-9]*\\).*/\\1/p' "work/native-form-bank/sample_$sample_id/form_bank_manifest.txt")"
+            test -n "$bank_offset" && test -n "$bank_size"
+            dd if="$sample" of="work/native-form-bank/sample_$sample_id/expected_bank_record.form" bs=1 skip="$bank_offset" count="$bank_size" status=none
+            cmp "work/native-form-bank/sample_$sample_id/expected_bank_record.form" "work/native-form-bank/sample_$sample_id/bank_0000/bank_record.form"
             index=$((index + 1))
           done < <(find work/midiquest6 -type f \( -iname '*.VBK' -o -iname '*.VCE' -o -iname '*.SQG' \) | sort)
           test "$index" -eq 20
