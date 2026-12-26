@@ -22,7 +22,7 @@ type
   end;
   TFileItems = array of TFileItem;
 
-procedure CollectFiles(const ABase, ACurrent: string; var AItems: TFileItems);
+procedure CollectFiles(const ABase, ACurrent: string; var AItems: TFileItems;\n  ASkipped: TStrings);
 var
   SR: TSearchRec;
   R: Integer;
@@ -37,7 +37,7 @@ begin
       if (SR.Name = '.') or (SR.Name = '..') then Continue;
       FullName := IncludeTrailingPathDelimiter(ACurrent) + SR.Name;
       if (SR.Attr and faDirectory) <> 0 then
-        CollectFiles(ABase, FullName, AItems)
+        CollectFiles(ABase, FullName, AItems, ASkipped)
       else
       begin
         try
@@ -76,8 +76,8 @@ begin
   J := R;
   Pivot := AItems[(L + R) div 2].RelativeName;
   repeat
-    while CompareText(AItems[I].RelativeName, Pivot) < 0 do Inc(I);
-    while CompareText(AItems[J].RelativeName, Pivot) > 0 do Dec(J);
+    while CompareStr(AItems[I].RelativeName, Pivot) < 0 do Inc(I);
+    while CompareStr(AItems[J].RelativeName, Pivot) > 0 do Dec(J);
     if I <= J then
     begin
       T := AItems[I];
@@ -123,7 +123,7 @@ function FindByName(const AItems: TFileItems; const AName: string;
 var I: Integer;
 begin
   for I := AStart to High(AItems) do
-    if SameText(AItems[I].RelativeName, AName) then Exit(I);
+    if AItems[I].RelativeName = AName then Exit(I);
   Result := -1;
 end;
 
