@@ -82,10 +82,19 @@ function T4OPBankContainer.TryLoadBankFromStream(AStream: TMemoryStream;
 var
   TempVoices: array[1..32] of T4OPVoiceContainer;
   I: Integer;
+  B: Byte;
 begin
   Result := False;
   if not Assigned(AStream) then Exit;
   if (APosition < 0) or (APosition > AStream.Size - 4096) then Exit;
+
+  // A packed Yamaha bulk payload must be 7-bit clean before decoding.
+  AStream.Position := APosition;
+  for I := 1 to 4096 do
+  begin
+    if AStream.Read(B, 1) <> 1 then Exit;
+    if B > $7F then Exit;
+  end;
 
   for I := 1 to 32 do TempVoices[I] := nil;
   try
