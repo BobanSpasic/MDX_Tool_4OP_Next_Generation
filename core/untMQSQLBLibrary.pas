@@ -111,7 +111,10 @@ begin
         end;
       if DistinctCount > 1 then
         ADest.Add(Format('BODY_POSITION size=%d offset=%d distinct=%d values=%s',
-          [AStats[G].BodySize, P, DistinctCount, Values]));
+          [AStats[G].BodySize, P, DistinctCount, Values]))
+      else if DistinctCount = 1 then
+        ADest.Add(Format('BODY_POSITION_FIXED size=%d offset=%d value=%s',
+          [AStats[G].BodySize, P, Values]));
     end;
   end;
 end;
