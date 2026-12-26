@@ -2,7 +2,7 @@ program MidiQuest_Extractor;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile, untMQFormBankCompare, untMQDirectoryCompare;
+uses Classes, SysUtils, StrUtils, untBinaryUtils, untContainerScanner, untSysExScanner, untSMFScanner, untSHA256, untZipArchive, untSQZArchive, untMQDriverFormats, untMQInstrumentINI, untMQInstrumentINICompare, untMQSQLBLibrary, untMQFormBankExtract, untMQFormBankProfile, untMQFormBankCompare, untMQDirectoryCompare;
 
 procedure WriteChunk(AInput: TStream; const C: TContainerChunk;
   const AOutputDir: string; AIndex: Integer);
@@ -59,6 +59,26 @@ begin
     WriteLn(L.Text);
   finally
     L.Free;
+  end;
+end;
+
+procedure RunMQINICompare;
+var
+  Files: array of string;
+  Report: TStringList;
+  I: Integer;
+begin
+  if ParamCount < 3 then
+    raise Exception.Create('At least two INI files are required');
+  SetLength(Files, ParamCount - 1);
+  for I := 2 to ParamCount do
+    Files[I - 2] := ParamStr(I);
+  Report := TStringList.Create;
+  try
+    CompareMQInstrumentINIFiles(Files, Report);
+    WriteLn(Report.Text);
+  finally
+    Report.Free;
   end;
 end;
 
@@ -220,6 +240,7 @@ begin
     WriteLn('MidiQuest_Extractor --sqz-extract <module.sqz> <output-directory>');
     WriteLn('MidiQuest_Extractor --mq-inspect <driver-resource-file>');
     WriteLn('MidiQuest_Extractor --mq-ini-inspect <instrument.ini>');
+    WriteLn('MidiQuest_Extractor --mq-ini-compare <ini1> <ini2> [ini3 ...]');
     WriteLn('MidiQuest_Extractor --sqlb-extract <library.sql> <output-directory>');
     WriteLn('MidiQuest_Extractor --form-bank-extract <input-file> <output-directory>');
     WriteLn('MidiQuest_Extractor --form-bank-profile <input-file>');
@@ -354,6 +375,8 @@ begin
     end
     else if (ParamCount = 2) and (ParamStr(1) = '--mq-ini-inspect') then
       RunMQINIInspect(ParamStr(2))
+    else if (ParamCount >= 3) and (ParamStr(1) = '--mq-ini-compare') then
+      RunMQINICompare
     else if (ParamCount = 2) and (ParamStr(1) = '--mq-inspect') then
       RunMQInspect(ParamStr(2))
     else if (ParamCount = 2) and (ParamStr(1) = '--sqz-list') then
