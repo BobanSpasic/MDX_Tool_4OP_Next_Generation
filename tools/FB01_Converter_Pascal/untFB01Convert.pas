@@ -26,12 +26,12 @@ var
   EmptyExtensions: T4OP_V50_VCED_Params;
 begin
   FillChar(EmptyExtensions, SizeOf(EmptyExtensions), 0);
-  Result := FourOPVMEMToFB01Ex(AVMEM, ATarget, EmptyExtensions, False,
+  Result := FourOPVMEMToFB01Ex(AVMEM, ATarget, EmptyExtensions, False, False,
     AVoice, AReport);
 end;
 
 function FourOPVMEMToFB01Ex(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
-  const AExtensions: T4OP_V50_VCED_Params; AHasACED: Boolean;
+  const AExtensions: T4OP_V50_VCED_Params; AHasACED, AHasACED2: Boolean;
   out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 function FourOPVMEMToFB01Ex(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
   const AExtensions: T4OP_V50_VCED_Params; AHasACED: Boolean;
@@ -364,6 +364,7 @@ begin
       end;
       Params := C.Get_VCED_Params;
       if AHasACED then Params.ACED := AExtensions.ACED;
+      if AHasACED2 then Params.ACED2 := AExtensions.ACED2;
       VCD := Params.VCED.params;
       ACED := Params.ACED.params;
       ACED2 := Params.ACED2.params;
