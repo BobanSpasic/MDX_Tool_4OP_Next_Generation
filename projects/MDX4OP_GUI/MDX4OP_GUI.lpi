@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
   <ProjectOptions><Version Value="12"/><General><Title Value="MDX4OP_GUI"/></General>
+    <RequiredPackages Count="1">
+      <Item1>
+        <PackageName Value="LCL"/>
+      </Item1>
+    </RequiredPackages>
     <CompilerOptions><SearchPaths><OtherUnitFiles Value="../../core;../../apps/MDX4OP_GUI"/></SearchPaths>
       <Target><Filename Value="../../bin/MDX4OP_GUI"/></Target></CompilerOptions>
     <Units>
