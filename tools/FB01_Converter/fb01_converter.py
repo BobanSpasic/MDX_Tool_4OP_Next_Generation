@@ -29,7 +29,7 @@ def safe_extract(archive: Path, destination: Path) -> Path:
     seen: set[str] = set()
     with zipfile.ZipFile(archive, "r") as zf:
         for info in zf.infolist():
-            name = info.filename.replace("\\\\", "/")
+            name = info.filename.replace("\\", "/")
             raw_parts = name.split("/")
             if info.is_dir() and raw_parts and raw_parts[-1] == "":
                 raw_parts.pop()
