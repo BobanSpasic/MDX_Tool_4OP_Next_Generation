@@ -120,15 +120,18 @@ function FB01ParseSysEx(AStream: TStream; out AVoices: TFB01VoiceArray;
   out AInfos: TFB01DumpInfos; out AError: string): Boolean;
 var P, StartPos, FrameEnd: Int64; B, SubStatus, Msg, Op1, Op2, BankNo: Byte;
   Info: TFB01DumpInfo; Chunk1, Chunk2: TBytes; Data: TBytes;
-  I, V, Base, ParsedVoices: Integer; Err: string; ValidCount: Integer;
+  I, V, Base, ParsedVoices, VoiceStartCount: Integer; Err: string;
+  ValidCount: Integer; FrameTerminated: Boolean;
 begin
   SetLength(AVoices, 0); SetLength(AInfos, 0); AError := '';
   Result := False; P := 0; ValidCount := 0;
+  if AStream = nil then
+  begin AError := 'Input stream is nil'; Exit end;
   while P < AStream.Size do
   begin
     if not ReadByteAt(AStream, P, B) then Break;
     if B <> $F0 then begin Inc(P); Continue end;
-    StartPos := P; Inc(P);
+    StartPos := P; VoiceStartCount := Length(AVoices); Inc(P);
     if not ReadByteAt(AStream, P, B) or (B <> $43) then begin Inc(P); Continue end;
     Inc(P);
     if not ReadByteAt(AStream, P, SubStatus) then Break;
@@ -220,8 +223,18 @@ begin
     // Advance to the end of this frame. This also safely skips unknown FB-01 messages.
     FrameEnd := P;
     while (FrameEnd < AStream.Size) and ReadByteAt(AStream, FrameEnd, B) and (B <> $F7) do Inc(FrameEnd);
-    if (FrameEnd < AStream.Size) and ReadByteAt(AStream, FrameEnd, B) and (B = $F7) then P := FrameEnd + 1
-    else P := AStream.Size;
+    FrameTerminated := (FrameEnd < AStream.Size) and
+      ReadByteAt(AStream, FrameEnd, B) and (B = $F7);
+    if FrameTerminated then
+      P := FrameEnd + 1
+    else
+    begin
+      P := AStream.Size;
+      if Info.ChecksumValid then Dec(ValidCount);
+      SetLength(AVoices, VoiceStartCount);
+      Info.ChecksumValid := False;
+      if Info.Detail = '' then Info.Detail := 'Unterminated FB-01 SysEx frame (missing F7)';
+    end;
     if Info.Kind <> fdkUnknown then
     begin
       Info.Length := P - StartPos;
