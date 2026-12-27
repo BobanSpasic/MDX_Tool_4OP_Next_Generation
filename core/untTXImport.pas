@@ -1,0 +1,260 @@
+unit untTXImport;
+
+{$mode ObjFPC}{$H+}
+
+interface
+
+uses Classes, SysUtils, unt4OPVoice, untYamaha4OPProfiles;
+
+type
+  TTXImportedVoice = array[0..127] of Byte;
+  TTXImportedVoices = array of TTXImportedVoice;
+
+function ImportTXConvertFile(const AInputFile, AOutputDir: string;
+  AModel: TYamaha4OPModel; out AFormat: string;
+  AReport: TStrings): Integer;
+
+implementation
+
+function BytesMatch(const AData: TBytes; AOffset: SizeInt;
+  const AText: AnsiString): Boolean;
+var I: Integer;
+begin
+  Result := False;
+  if (AOffset < 0) or (AOffset + Length(AText) > Length(AData)) then Exit;
+  for I := 1 to Length(AText) do
+    if AData[AOffset + I - 1] <> Ord(AText[I]) then Exit;
+  Result := True;
+end;
+
+function FindBytes(const AData: TBytes; const AText: AnsiString;
+  AStart: SizeInt): SizeInt;
+var I: SizeInt;
+begin
+  Result := -1;
+  if Length(AText) = 0 then Exit;
+  if AStart < 0 then AStart := 0;
+  for I := AStart to Length(AData) - Length(AText) do
+    if BytesMatch(AData, I, AText) then Exit(I);
+end;
+
+procedure GetDefaultVMEM(out AVoice: TTXImportedVoice);
+var V: T4OPVoiceContainer; S: TMemoryStream;
+begin
+  V := T4OPVoiceContainer.Create;
+  S := TMemoryStream.Create;
+  try
+    V.InitVoice;
+    V.Save_VMEM_ToStream(S);
+    if S.Size <> 128 then
+      raise EReadError.Create('Internal error: default VMEM is not 128 bytes');
+    S.Position := 0;
+    S.ReadBuffer(AVoice[0], 128);
+  finally
+    S.Free;
+    V.Free;
+  end;
+end;
+
+procedure AddVoice(var AVoices: TTXImportedVoices; const AData: TBytes;
+  AOffset, ALength: SizeInt);
+var N: SizeInt;
+begin
+  if (AOffset < 0) or (ALength <= 0) or (ALength > 128) or
+     (AOffset + ALength > Length(AData)) then
+    raise EReadError.CreateFmt('Voice record outside file bounds (offset=%d length=%d)',
+      [AOffset, ALength]);
+  N := Length(AVoices);
+  SetLength(AVoices, N + 1);
+  GetDefaultVMEM(AVoices[N]);
+  Move(AData[AOffset], AVoices[N][0], ALength);
+end;
+
+procedure AddRecords(var AVoices: TTXImportedVoices; const AData: TBytes;
+  AOffset, AStride, ACount, ARecordLength: SizeInt);
+var I: SizeInt;
+begin
+  if (ACount <= 0) or (AStride < ARecordLength) then
+    raise EReadError.Create('Invalid source record geometry');
+  for I := 0 to ACount - 1 do
+    AddVoice(AVoices, AData, AOffset + I * AStride, ARecordLength);
+end;
+
+function SafeStem(const S: string): string;
+var I: Integer;
+begin
+  Result := Trim(S);
+  for I := 1 to Length(Result) do
+    if not (Result[I] in ['A'..'Z','a'..'z','0'..'9','-','_']) then
+      Result[I] := '_';
+  if Result = '' then Result := 'VOICE';
+end;
+
+function ImportTXConvertFile(const AInputFile, AOutputDir: string;
+  AModel: TYamaha4OPModel; out AFormat: string;
+  AReport: TStrings): Integer;
+var
+  Data: TBytes;
+  Voices: TTXImportedVoices;
+  Ext: string;
+  S: TFileStream;
+  I, P, Count: SizeInt;
+  Voice: T4OPVoiceContainer;
+  Raw, OutStream: TMemoryStream;
+  Policy: TYamaha4OPExtensionPolicy;
+  Name, OutName: string;
+  Manifest: TStringList;
+  Marker: SizeInt;
+begin
+  Result := 0;
+  AFormat := '';
+  SetLength(Voices, 0);
+  if not FileExists(AInputFile) then
+    raise EFOpenError.Create('Input file not found: ' + AInputFile);
+  S := TFileStream.Create(AInputFile, fmOpenRead or fmShareDenyNone);
+  try
+    if S.Size > 64 * 1024 * 1024 then
+      raise EReadError.Create('Input exceeds the 64 MiB safety limit');
+    SetLength(Data, S.Size);
+    if S.Size > 0 then S.ReadBuffer(Data[0], S.Size);
+  finally
+    S.Free;
+  end;
+  Ext := LowerCase(ExtractFileExt(AInputFile));
+
+  { Exact-layout source formats that already contain Yamaha 4OP VMM records.
+    Parameter-converting formats (TFI/VGI, VOPM, FB-01, PAT, etc.) are
+    intentionally handled by dedicated adapters/tools, never guessed here. }
+
+  if (Ext = '.txz') and (Length(Data) = 6538) then
+  begin
+    AFormat := 'X-OR TX81Z bank';
+    AddRecords(Voices, Data, 0, 128, 32, 128);
+  end
+  else if (Ext = '.b15') and (Length(Data) = 10755) and
+          BytesMatch(Data, 6, 'YAMAHA TX81Z') then
+  begin
+    AFormat := 'Voyetra SIDEMAN/PATCHMASTER TX81Z bank';
+    AddRecords(Voices, Data, $060F, 128, 32, 128);
+  end
+  else if (Ext = '.v5b') and (Length(Data) = 24576) then
+  begin
+    AFormat := 'X-OR V50 bank';
+    AddRecords(Voices, Data, 0, 128, 100, 128);
+  end
+  else if (Ext = '.vlb') and (Length(Data) >= 4848 + 100 * 128) and
+          BytesMatch(Data, 0, 'YSVLYSVLYSVLYSVL') then
+  begin
+    AFormat := 'Musicode V50 Voice Development System library';
+    AddRecords(Voices, Data, 4848, 128, 100, 128);
+  end
+  else if (Ext = '.b15') and (Length(Data) = 4097) and (Data[0] = $DD) then
+  begin
+    AFormat := 'Tim Thompson Glib raw 4OP bank';
+    AddRecords(Voices, Data, 1, 128, 32, 128);
+  end
+  else if (Ext = '.dx1') and (Length(Data) = 4097) and (Data[0] = $DD) then
+  begin
+    AFormat := 'Tim Thompson Glib raw 4OP bank';
+    AddRecords(Voices, Data, 1, 128, 32, 128);
+  end
+  else if (Ext = '.tx8') and (Length(Data) >= 54) and
+          BytesMatch(Data, 0, 'TX81Z') and
+          ((Length(Data) - 9) div 173 > 0) then
+  begin
+    Count := (Length(Data) - 9) div 173;
+    if 54 + (Count - 1) * 173 + 128 > Length(Data) then
+      raise EReadError.Create('Truncated M. Gregory TX81Z Programmer file');
+    AFormat := 'M. Gregory TX81Z Programmer';
+    AddRecords(Voices, Data, 54, 173, Count, 128);
+  end
+  else if (Ext = '.d21') and (Length(Data) = 2375) then
+  begin
+    AFormat := 'CX5M YRM305 DX21 bank';
+    AddRecords(Voices, Data, 39, 73, 32, 73);
+  end
+  else if (Ext = '.sql') and BytesMatch(Data, 0, 'LIST') and
+          BytesMatch(Data, $20, 'Yamaha TX81Z') then
+  begin
+    AFormat := 'MidiQuest TX81Z SQL library';
+    P := 0;
+    while True do
+    begin
+      Marker := FindBytes(Data, 'ccc222', P);
+      if Marker < 0 then Break;
+      if Marker >= 67 then
+        if Marker - 67 + 128 <= Length(Data) then
+          AddVoice(Voices, Data, Marker - 67, 128);
+      P := Marker + 6;
+    end;
+  end
+  else if (Ext = '.vmm') or (Ext = '.bin') then
+  begin
+    if (Length(Data) > 0) and ((Length(Data) mod 128) = 0) then
+    begin
+      AFormat := 'Headerless Yamaha 4OP VMM records';
+      AddRecords(Voices, Data, 0, 128, Length(Data) div 128, 128);
+    end;
+  end;
+
+  if Length(Voices) = 0 then
+  begin
+    if AFormat = '' then
+      raise EReadError.Create('No implemented TXconvert-compatible 4OP import adapter matched this file. The source was not modified.');
+    raise EReadError.Create('Recognized ' + AFormat + ' but no complete voice records were found.');
+  end;
+
+  if not ForceDirectories(AOutputDir) then
+    if not DirectoryExists(AOutputDir) then
+      raise EWriteError.Create('Unable to create output directory: ' + AOutputDir);
+
+  Voice := T4OPVoiceContainer.Create;
+  Raw := TMemoryStream.Create;
+  OutStream := TMemoryStream.Create;
+  Manifest := TStringList.Create;
+  try
+    Policy := GetExtensionPolicy(AModel);
+    Manifest.Add('Format=' + AFormat);
+    Manifest.Add('Source=' + ExpandFileName(AInputFile));
+    Manifest.Add('ImportedVoices=' + IntToStr(Length(Voices)));
+    Manifest.Add('VoiceIndex=Filename=VoiceName');
+    for I := 0 to High(Voices) do
+    begin
+      Raw.Clear;
+      Raw.WriteBuffer(Voices[I][0], 128);
+      Raw.Position := 0;
+      Voice.InitVoice;
+      if not Voice.Load_VMEM_FromStream(Raw, 0) then
+        raise EReadError.CreateFmt('Unable to decode imported voice %d', [I + 1]);
+      Voice.Model := AModel;
+      Voice.HasACED := Policy.HasACED;
+      Voice.HasACED2 := Policy.HasACED2;
+      Voice.HasACED3 := Policy.HasACED3;
+      Voice.HasDELAY := False;
+      Voice.HasEFEDS := False;
+      Name := SafeStem(Voice.GetVoiceName);
+      OutName := IncludeTrailingPathDelimiter(AOutputDir) +
+        Format('%.3d_%s.syx', [I + 1, Name]);
+      OutStream.Clear;
+      Voice.SysExVoiceToStream(1, OutStream);
+      OutStream.SaveToFile(OutName);
+      Manifest.Add(Format('%.3d=%s=%s', [I + 1, ExtractFileName(OutName),
+        Trim(Voice.GetVoiceName)]));
+    end;
+    Manifest.SaveToFile(IncludeTrailingPathDelimiter(AOutputDir) + 'import-manifest.txt');
+  finally
+    Manifest.Free;
+    OutStream.Free;
+    Raw.Free;
+    Voice.Free;
+  end;
+  Result := Length(Voices);
+  if Assigned(AReport) then
+  begin
+    AReport.Add('Format=' + AFormat);
+    AReport.Add('ImportedVoices=' + IntToStr(Result));
+    AReport.Add('OutputDirectory=' + ExpandFileName(AOutputDir));
+  end;
+end;
+
+end.
