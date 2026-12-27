@@ -80,8 +80,8 @@ begin
     Check(Dumps[2].DeclaredDataLength = 12, 'DS-55 DELAY payload length includes ID and two parameters');
     Check(Dumps[3].Kind = ydkVCED, 'TX81Z VCED follows all retained extension blocks');
     IdentifyYamaha4OPModel(S2, Dumps, ModelID);
-    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymTX81Z),
-      'ACED-only voice is identified as TX81Z when PEG remains at initialization');
+    Check(not ModelID.ModelIdentified,
+      'ACED-only voice remains ambiguous because the extension is shared across later 4-OP models');
     Check(ModelID.VoiceRecordCount = 1, 'single VCED voice record counted');
     S2.Position := 0;
     Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reloads serialized voice and Yamaha extensions');
@@ -197,7 +197,8 @@ begin
     Check(not ModelID.ModelIdentified,
       '32-slot voice count alone remains ambiguous across 4-OP models');
 
-    // A complete 100-voice collection is a weak V50 memory-size clue.
+    // A complete 100-voice collection can resemble a V50-sized memory,
+    // but assembled librarian exports make record count non-identifying.
     S2.Clear;
     SetLength(VoicePayload, 93);
     for I := 0 to 99 do
@@ -217,8 +218,8 @@ begin
     Check((ModelID.VoiceRecordCount = 100) and
       (ModelID.NonInitVoiceCount = 80) and (ModelID.InitVoiceCount = 20),
       '100-voice collection reports INIT/non-INIT totals');
-    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymV50),
-      '100-voice memory size provides a weak V50 source-model clue');
+    Check(not ModelID.ModelIdentified,
+      '100-voice collection size is reported but never identifies V50 on its own');
     WriteLn('All Yamaha voice record and model serialization tests passed.');
   finally
     S2.Free;
