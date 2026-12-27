@@ -38,3 +38,6 @@ The split serializer now follows the selected model profile. TX81Z emits ACED, D
 ## Remaining migration
 
 The original repair heuristics, non-V50 normalization profiles, filename renaming, crop/transcribe operations and legacy MidiQuest-specific recovery still need dedicated implementations and regression fixtures. They should not be ported as blind byte-copy routines. Each operation must report which frames and parameter blocks it acted on, preserve the original input, and write to a separate output path.
+
+
+The CLI model parser accepts `v2`, `dx11`, and `dx11/v2` as aliases for the same internal `ymDX11` model. The optional `Yamaha ` prefix is also accepted. No separate V2 profile or enum exists.
