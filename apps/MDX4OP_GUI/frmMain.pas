@@ -1194,7 +1194,9 @@ begin
 
   Files := TStringList.Create;
   Bank := T4OPBankContainer.Create;
+  Bank.Model := SelectedModel;
   Voice := T4OPVoiceContainer.Create;
+  Voice.Model := SelectedModel;
   S := TMemoryStream.Create;
   try
     FindFilesRecursive(DirName, '*.syx', Files);
