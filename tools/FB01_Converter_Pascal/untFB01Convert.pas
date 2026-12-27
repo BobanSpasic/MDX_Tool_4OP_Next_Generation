@@ -427,7 +427,8 @@ begin
         FBBase := FBBASE_MAP[Op];
         FixedIndex := ACED_FIXED_MAP[Op];
         FineIndex := ACED_FINE_MAP[Op];
-        if AHasACED and ((ACED[FixedIndex] <> 0) or (ACED[FineIndex] <> 0)) then
+        if AHasACED and ((AExtensions.ACED.params[FixedIndex] <> 0) or
+          (AExtensions.ACED.params[FineIndex] <> 0)) then
         begin
           HasFineOrFixed := True;
           case Op of
@@ -439,7 +440,8 @@ begin
           end;
           if AReport <> nil then
             AReport.Add(Format('%s fixed/fine extension: ACED[%d]=$%.2x, ACED[%d]=$%.2x; nearest FB-01 ratio selected.',
-              [OpName, FixedIndex, ACED[FixedIndex], FineIndex, ACED[FineIndex]]));
+              [OpName, FixedIndex, AExtensions.ACED.params[FixedIndex], FineIndex,
+               AExtensions.ACED.params[FineIndex]]));
         end;
 
         TL := OUT_4OP_CX5[VCD[10 + VCAD] mod 100];
