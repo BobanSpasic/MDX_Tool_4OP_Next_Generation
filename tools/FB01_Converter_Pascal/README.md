@@ -13,13 +13,13 @@ fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tools/FB01_Conv
 Commands:
 
 - `fb01_converter --from-fb01 input.fb1 output.vmm [tx81z|dx21|dx11|v50]`
-- `fb01_converter --from-fb01 input.syx output.syx [model]`
+- `fb01_converter --from-fb01 input.syx|input.mid output.syx [model]`
 - `fb01_converter --to-fb01 input.vmm output.fb1 [model]`
-- `fb01_converter --to-fb01 input.syx output.fb1 [model]`
+- `fb01_converter --to-fb01 input.syx|input.mid output.fb1 [model]`
 - `fb01_converter --to-fb01 input.tfi|input.vgi output.fb1 [model]`
 - `fb01_converter --to-4op input.tfi|input.vgi output.vmm|output.syx [model]`
 
-Raw `.fb1` files contain 64-byte voices; raw `.vmm` files contain 128-byte Yamaha 4OP records. The converter accepts Yamaha 4OP VCED/extension SysEx and VMEM bank SysEx. FB-01 SysEx output supports one voice or a complete 48-voice bank. For intermediate voice counts, use raw `.fb1` output.
+Raw `.fb1` files contain 64-byte voices; raw `.vmm` files contain 128-byte Yamaha 4OP records. The converter accepts Yamaha 4OP VCED/extension SysEx and VMEM bank SysEx, either as raw .syx streams or SysEx events embedded in Standard MIDI Files (.mid). FB-01 SysEx output supports one voice or a complete 48-voice bank. For intermediate voice counts, use raw `.fb1` output.
 
 ## Current implementation
 
