@@ -50,6 +50,17 @@ def main():
         if "tx81z" not in result.stdout:
             raise AssertionError("reverse conversion did not select TX81Z target")
 
+        output.unlink()
+        cmd = [
+            sys.executable, str(WRAPPER), "to-4op", str(source), str(output),
+            "--engine-path", str(fake), "--target-model", "v50",
+        ]
+        result = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+        if result.returncode != 0:
+            raise RuntimeError(result.stdout + result.stderr)
+        if "to-4op" not in result.stdout or "v50" not in result.stdout:
+            raise AssertionError("generic source-to-4OP mode did not select the requested model")
+
         # Exercise the real bundled GPL engine in help mode. This verifies safe
         # extraction, the top-level launcher path, and its Python dependencies.
         cmd = [
