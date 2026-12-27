@@ -41,7 +41,11 @@ def main() -> int:
                 matches = [n for n in zf.namelist()
                            if n.rsplit("/", 1)[-1].lower() == wanted.lower()]
                 for path in matches:
-                    out.append(extract(path, zf.read(path)))
+                    raw = zf.read(path)
+                    if wanted.lower() == 'txconvert.py':
+                        out += [f'## {path} (complete launcher source)', '', '~~~python', raw.decode('utf-8', errors='replace'), '~~~', '']
+                    else:
+                        out.append(extract(path, raw))
     with open("work/txconvert-importer-source.md", "w", encoding="utf-8") as f:
         f.write("\n".join(out))
     print("Wrote work/txconvert-importer-source.md")
