@@ -11,6 +11,8 @@ uses
   untSafeFileUtils, untYamaha4OPRepair;
 
 type
+  TParameterFormat = (pfVMEM, pfVCED);
+
   TParamDescriptor = class
   public
     Offset: Integer;
@@ -28,6 +30,7 @@ type
     HexSourceOffset: Int64;
     HexIsSysExFrame: Boolean;
     IsDecodedView: Boolean;
+    ParamFormat: TParameterFormat;
   end;
   TVoiceRecordArray = array of TVoiceRecord;
 
@@ -62,7 +65,8 @@ type
 
     FSelectedFile: string;
     FVoiceRecords: TVoiceRecordArray;
-    FCurrentVMEM: TBytes;
+    FCurrentParamData: TBytes;
+    FCurrentParamFormat: TParameterFormat;
     FHexBytes: TBytes;
     FByteGroups: array of Integer;
     FHexBaseOffset: Integer;
@@ -81,8 +85,10 @@ type
     procedure LoadSelectedFile;
     procedure AddVoiceRecord(const AName: string; const AData, AHexData: TBytes;
       AHexBaseOffset: Integer; AHexSourceOffset: Int64;
-      AHexIsSysExFrame, AIsDecodedView: Boolean);
+      AHexIsSysExFrame, AIsDecodedView: Boolean;
+      AParamFormat: TParameterFormat);
     procedure CopyVMEMParams(AVoice: T4OPVoiceContainer; out AData: TBytes);
+    procedure CopyVCEDParams(AVoice: T4OPVoiceContainer; out AData: TBytes);
     function ReadBytesAt(AStream: TStream; AOffset: Int64; ACount: Integer): TBytes;
     procedure ClearInspector;
     procedure PopulateHexGrid;
@@ -93,6 +99,8 @@ type
       ABitLength: Integer = 0);
     procedure AddOperatorParameters(AParent: TTreeNode; ABaseOffset,
       AGroup: Integer);
+    procedure AddVCEDOperatorParameters(AParent: TTreeNode; ABaseOffset,
+      AGroup: Integer);
     procedure HexDrawCell(Sender: TObject; ACol, ARow: Integer;
       ARect: TRect; AState: TGridDrawState);
     procedure HexSelectCell(Sender: TObject; ACol, ARow: Integer;
@@ -100,6 +108,7 @@ type
     procedure ParamTreeChange(Sender: TObject; Node: TTreeNode);
     function FindParameterNodeForByte(AByteOffset: Integer): TTreeNode;
     function GroupForVMEMByte(AOffset: Integer): Integer;
+    function GroupForVCEDByte(AOffset: Integer): Integer;
     function GroupColor(AGroup: Integer): TColor;
 
     procedure AnalyzeClick(Sender: TObject);
