@@ -153,7 +153,7 @@ begin
     AReport.Add(Format('SysExEventCount=%d', [Length(Events)]));
     AReport.Add('Event files contain the original SMF event status byte followed by its exact event payload.');
     AReport.Add('Complete .syx files are reconstructed F0 messages; unterminated messages are saved as .partial.syx.');
-    AReport.Add('F7 events without a pending F0 message are preserved as standalone .f7.bin escape events.');
+    AReport.Add('F7 events without a pending F0 message are preserved as standalone raw escape-event files under events/.');
     AReport.Add('');
 
     MessageIndex := 0;
