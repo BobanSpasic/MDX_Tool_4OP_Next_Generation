@@ -142,7 +142,7 @@ begin
       if not ReadByteAt(AStream, P, B) then Break;
       Info.SystemNumber := B and $0F; Inc(P);
       if not ReadByteAt(AStream, P, Msg) then Break; Inc(P);
-      if ((Msg <= $07) or ((Msg >= $28) and (Msg <= $2F))) then
+      if (((Msg >= $01) and (Msg <= $07)) or ((Msg >= $28) and (Msg <= $2F))) then
       begin
         Info.Kind := fdkVoice; Info.Instrument := Msg and $07;
         if not ReadByteAt(AStream, P, Op1) or not ReadByteAt(AStream, P + 1, Op2) then Break;
