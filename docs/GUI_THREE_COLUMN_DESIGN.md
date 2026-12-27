@@ -75,7 +75,7 @@ workspace.
 - Scrollable for large bank/SysEx frames.
 - Distinguish SysEx header, length/count fields, payload, checksum and footer.
 - Within a Yamaha 4OP VMEM payload, use one stable color per parameter group:
-  OP4, OP2, OP3, OP1, global, voice name, pitch EG, ACED and extended/reserved
+  OP4, OP2, OP3, OP1, global, voice name, pitch EG, AMEM and extended/reserved
   data.
 - Keep a visible legend. Color is supplementary; group names and byte offsets
   remain visible.
@@ -102,7 +102,7 @@ the actual VMEM record layout, not a guessed TX81Z panel order:
 | 40–56 | Global | SY/FBL/ALG, LFO speed/delay, PMD/AMD, PMS/AMS/LFW, transpose, pitch bend, controller and portamento fields |
 | 57–66 | Voice name | 10 name bytes |
 | 67–72 | Pitch EG | Six pitch-envelope fields |
-| 73–83 | ACED | Operator fixed-frequency/range/waveform/EG-shift fields and reverb data |
+| 73–83 | AMEM | Operator mode/fixed-range/waveform fields, reverb and foot-controller data |
 | 84–127 | Extended | Model-specific extension/effect data and reserved fields; labels follow the V50 VMEM field layout and must not imply every model supports every field |
 
 ### VCED source-frame mapping
