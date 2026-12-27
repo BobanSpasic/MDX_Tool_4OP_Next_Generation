@@ -8,11 +8,14 @@ This document separates three different things that are easy to conflate:
 
 ## Native MDX4OP import adapters
 
-Run:
+Run the native adapters or the full TXconvert-backed import bridge:
 
 ```text
 MDX4OP_CLI --import-tx <source-file> <output-directory> [dx21|tx81z|dx11|v50]
+MDX4OP_CLI --import-txconvert <source-file> <output-directory> [dx21|tx81z|dx11|v50]
 ```
+
+`--import-tx` uses only the independent Pascal adapters below. `--import-txconvert` launches the separate GPL-3 TXconvert process in `to-4op` mode and can therefore use the wider upstream format set. It requires Python 3 and the checked-in DXconvert archive (or a configured wrapper path). The result is standard 4OP voice SysEx in the selected output directory.
 
 The command writes one standard voice SysEx file per imported voice and an `import-manifest.txt`. It preserves the source file and refuses unknown layouts.
 
@@ -39,7 +42,7 @@ The importer initializes missing fields for compact records; it does not infer u
 
 See [FB01_Converter README](../tools/FB01_Converter/README.md).
 
-The wrapper runs the bundled TXconvert engine as a separate GPL-3 process. It supports conversion to FB-01 and from FB-01 to TX81Z 4OP, and therefore exposes TXconvert's wider source-format import paths within that separate workflow.
+The wrapper runs the bundled TXconvert engine as a separate GPL-3 process. It supports conversion to FB-01, from FB-01 to 4OP, and general source-to-4OP conversion. MDX4OP's `--import-txconvert` command uses the latter mode, so TXconvert's wider source-format import paths are available from the MDX4OP CLI without linking GPL code into the Pascal executable.
 
 | Source family | TXconvert FB-01 path | Notes |
 |---|---|---|
