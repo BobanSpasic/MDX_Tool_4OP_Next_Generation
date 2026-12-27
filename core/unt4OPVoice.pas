@@ -420,6 +420,7 @@ type
     FModel: TYamaha4OPModel;
     procedure SetModel(AModel: TYamaha4OPModel);
   public
+    constructor Create; override;
     //translation functions are here part of the class because of FHas... properties
     function VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
     function VMEMtoVCED(aPar: T4OP_V50_VMEM_Params): T4OP_V50_VCED_Params;
@@ -473,6 +474,13 @@ type
   end;
 
 implementation
+
+constructor T4OPVoiceContainer.Create;
+begin
+  inherited Create;
+  FModel := ymV50; // Backwards-compatible default for existing callers.
+  InitVoice;
+end;
 
 procedure T4OPVoiceContainer.SetModel(AModel: TYamaha4OPModel);
 var
@@ -1263,13 +1271,15 @@ begin
   GetDefinedValues(DS55, fInit, F4OP_V50_VCED_Params.DELAY.params);
   GetDefinedValues(YS, fInit, F4OP_V50_VCED_Params.EFEDS.params);
 
+  // InitVoice resets the patch, not the caller's selected model. Clear packed
+  // storage first so DX11 reserved bits are zero for a fresh INIT voice.
+  FillChar(F4OP_V50_VMEM_Params, SizeOf(F4OP_V50_VMEM_Params), 0);
   F4OP_V50_VMEM_Params := VCEDtoVMEM(F4OP_V50_VCED_Params);
   FHasACED := False;
   FHasACED2 := False;
   FHasACED3 := False;
   FHasDELAY := False;
   FHasEFEDS := False;
-  FModel := ymV50;
 end;
 
 function T4OPVoiceContainer.GetVoiceName: string;
