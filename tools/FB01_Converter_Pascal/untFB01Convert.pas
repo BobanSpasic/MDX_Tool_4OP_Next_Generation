@@ -17,24 +17,10 @@ type
 
 function FB01To4OPVMEM(const AVoice: TFB01Voice; ATarget: TFB01TargetModel;
   out AVMEM: TFB01VMEM; AReport: TStrings): Boolean;
-function FourOPParamsToFB01(const AParams: T4OP_V50_VCED_Params;
-  AHasACED, AHasACED2: Boolean; ATarget: TFB01TargetModel;
-  out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 function FourOPVMEMToFB01(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
   out AVoice: TFB01Voice; AReport: TStrings): Boolean;
-var
-  EmptyExtensions: T4OP_V50_VCED_Params;
-begin
-  FillChar(EmptyExtensions, SizeOf(EmptyExtensions), 0);
-  Result := FourOPVMEMToFB01Ex(AVMEM, ATarget, EmptyExtensions, False, False,
-    AVoice, AReport);
-end;
-
 function FourOPVMEMToFB01Ex(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
   const AExtensions: T4OP_V50_VCED_Params; AHasACED, AHasACED2: Boolean;
-  out AVoice: TFB01Voice; AReport: TStrings): Boolean;
-function FourOPVMEMToFB01Ex(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
-  const AExtensions: T4OP_V50_VCED_Params; AHasACED: Boolean;
   out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 function FB01FromTFI(const AData: array of Byte; const AFileName: string;
   out AVoice: TFB01Voice; out AError: string): Boolean;
@@ -331,6 +317,17 @@ end;
 function FourOPVMEMToFB01(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
   out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 var
+  EmptyExtensions: T4OP_V50_VCED_Params;
+begin
+  FillChar(EmptyExtensions, SizeOf(EmptyExtensions), 0);
+  Result := FourOPVMEMToFB01Ex(AVMEM, ATarget, EmptyExtensions, False, False,
+    AVoice, AReport);
+end;
+
+function FourOPVMEMToFB01Ex(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
+  const AExtensions: T4OP_V50_VCED_Params; AHasACED, AHasACED2: Boolean;
+  out AVoice: TFB01Voice; AReport: TStrings): Boolean;
+var
   S: TMemoryStream;
   C: T4OPVoiceContainer;
   Params: T4OP_V50_VCED_Params;
@@ -368,6 +365,8 @@ begin
       VCD := Params.VCED.params;
       ACED := Params.ACED.params;
       ACED2 := Params.ACED2.params;
+      if not AHasACED then FillChar(ACED, SizeOf(ACED), 0);
+      if not AHasACED2 then FillChar(ACED2, SizeOf(ACED2), 0);
 
       VoiceName := '';
       for I := 77 to 86 do
@@ -428,7 +427,7 @@ begin
         FBBase := FBBASE_MAP[Op];
         FixedIndex := ACED_FIXED_MAP[Op];
         FineIndex := ACED_FINE_MAP[Op];
-        if (ACED[FixedIndex] <> 0) or (ACED[FineIndex] <> 0) then
+        if AHasACED and ((ACED[FixedIndex] <> 0) or (ACED[FineIndex] <> 0)) then
         begin
           HasFineOrFixed := True;
           case Op of
