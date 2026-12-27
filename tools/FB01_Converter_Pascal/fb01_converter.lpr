@@ -65,27 +65,6 @@ begin
   for I := 0 to 43 do V[84 + I] := P.AMEM3.params[I];
 end;
 
-function LoadFB01Voices(const FileName: string; out Voices: TFB01VoiceArray;
-  out ErrorText: string): Boolean;
-var S: TMemoryStream;
-begin
-  SetLength(Voices, 0);
-  ErrorText := '';
-  if not FileExists(FileName) then begin ErrorText := 'Input file not found'; Exit(False) end;
-  if SameText(ExtractFileExt(FileName), '.syx') then
-  begin
-    S := TMemoryStream.Create;
-    try
-      S.LoadFromFile(FileName);
-      Result := FB01ParseSysEx(S, Voices, {out} DummyInfos, ErrorText);
-    finally
-      S.Free;
-    end;
-  end
-  else
-    Result := FB01LoadRaw(FileName, Voices, ErrorText);
-end;
-
 function Load4OPVMEM(const FileName: string; Model: TYamaha4OPModel;
   out Items: TVMEMArray; Report: TStrings; out ErrorText: string): Boolean;
 var
