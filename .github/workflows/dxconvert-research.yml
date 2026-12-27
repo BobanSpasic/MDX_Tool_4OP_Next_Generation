@@ -1,0 +1,30 @@
+name: DXconvert and TXconvert research inventory
+
+on:
+  push:
+    paths:
+      - "research/**"
+      - ".github/workflows/dxconvert-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect both source archives
+        run: |
+          mkdir -p work
+          python3 research/inspect_dxconvert.py > work/dxconvert-source-inventory-console.txt
+      - name: Publish source inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: dxconvert-txconvert-source-inventory
+          path: |
+            work/dxconvert-source-inventory.md
+            work/dxconvert-source-inventory-console.txt
+          if-no-files-found: error
+          retention-days: 30
