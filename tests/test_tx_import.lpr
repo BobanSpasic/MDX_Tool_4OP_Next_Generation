@@ -59,5 +59,36 @@ begin
   finally
     Report.Free;
   end;
-  WriteLn('TX import regression passed: ', Count, ' voices; ', Fmt);
+  { SoundDiver stores a 50-byte VMM prefix, a variable-length name,
+    then a 33-byte VMM tail. }
+  SetLength(Data, 200);
+  FillChar(Data[0], Length(Data), 0);
+  Data[0] := Ord('M'); Data[1] := Ord('R'); Data[2] := Ord('O'); Data[3] := Ord('F');
+  Data[20] := Ord('T'); Data[21] := Ord('N'); Data[22] := Ord('E'); Data[23] := Ord('L');
+  Data[41] := 4;
+  Move('TEST', Data[42], 4);
+  for I := 0 to 49 do Data[54 + I] := I and $7F;
+  for I := 0 to 32 do Data[111 + I] := (I + 50) and $7F;
+  InputName := IncludeTrailingPathDelimiter(Root) + 'sounddiver.lib';
+  S := TFileStream.Create(InputName, fmCreate);
+  try S.WriteBuffer(Data[0], Length(Data)); finally S.Free; end;
+  Count := ImportTXConvertFile(InputName, OutputDir, ymTX81Z, Fmt, Report);
+  if (Count <> 1) or (Fmt <> 'Emagic SoundDiver TX81Z library') then
+    raise Exception.Create('SoundDiver adapter regression failed');
+
+  { Opcode Galaxy has a fixed 32-voice 84-byte compact bank layout. }
+  SetLength(Data, 4876);
+  FillChar(Data[0], Length(Data), 0);
+  Move('Yamaha TX81Z', Data[$1D], 12);
+  for I := 0 to 31 do
+    for J := 0 to 83 do
+      Data[$07B3 + I * 84 + J] := (I + J) and $7F;
+  InputName := IncludeTrailingPathDelimiter(Root) + 'galaxy.lib';
+  S := TFileStream.Create(InputName, fmCreate);
+  try S.WriteBuffer(Data[0], Length(Data)); finally S.Free; end;
+  Count := ImportTXConvertFile(InputName, OutputDir, ymTX81Z, Fmt, Report);
+  if (Count <> 32) or (Fmt <> 'Opcode Galaxy TX81Z library') then
+    raise Exception.Create('Opcode Galaxy adapter regression failed');
+
+  WriteLn('TX import regression passed: raw TX81Z, SoundDiver and Opcode Galaxy');
 end.
