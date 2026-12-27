@@ -149,6 +149,9 @@ begin
     RemoveDir(OutDir + '/events');
     RemoveDir(OutDir);
     Source.Clear;
+    // RIFF/RMID wrapper containing an ordinary format-0 SMF data chunk.
+    PutBytes(Source, [$52,$49,$46,$46, $2C,$00,$00,$00, $52,$4D,$49,$44]);
+    PutBytes(Source, [$64,$61,$74,$61, $20,$00,$00,$00]);
     PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$00,$00,$01,$00,$60]);
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
     PutBytes(Source, [$00,$F0,$03,$43,$00,$F7]);
@@ -157,6 +160,7 @@ begin
     Check(ExtractStandardMIDISysEx(Source, OutDir, Info, Stats, Report),
       'format-0 MIDI files are extracted');
     Check(Info.FormatType = 0, 'format 0 metadata retained');
+    Check(Info.HeaderOffset = 20, 'SMF embedded in RIFF/RMID wrapper is located');
     Check(Stats.CompleteMessageCount = 1, 'format-0 SysEx message extracted');
 
     WriteLn('All universal MIDI SysEx extraction tests passed.');
