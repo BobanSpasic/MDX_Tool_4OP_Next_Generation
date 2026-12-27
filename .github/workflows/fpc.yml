@@ -38,6 +38,11 @@ jobs:
           ./bin/test_tx_import
           ./bin/MDX4OP_CLI --help > work/mdx4op-help.txt
           grep -q -- '--import-tx' work/mdx4op-help.txt
+          python3 -m py_compile tools/FB01_Converter/fb01_converter.py
+          python3 tests/test_fb01_converter.py
+          python3 tools/FB01_Converter/fb01_converter.py --help > work/fb01-converter-help.txt
+          grep -q 'to-fb01' work/fb01-converter-help.txt
+          grep -q 'from-fb01' work/fb01-converter-help.txt
       - name: Smoke-test supplied MidiQuest archives and SQZ modules
         run: |
           ./bin/MidiQuest_Extractor --help > work/help.txt
