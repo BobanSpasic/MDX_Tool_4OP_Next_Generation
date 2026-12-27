@@ -156,7 +156,9 @@ begin
     end;
   end;
 
-  // Strong model-exclusive Yamaha universal extension identifiers.
+  // ACED is shared by later 4-OP instruments and is not a unique
+  // TX81Z provenance marker. Keep it as a family-level candidate only.
+  // Stronger model-exclusive Yamaha universal extension identifiers follow.
   if AResult.HasACED3 then
   begin
     Inc(AResult.Scores[ymV50], 100);
@@ -170,10 +172,10 @@ begin
   end;
   if AResult.HasACED then
   begin
-    Inc(AResult.Scores[ymTX81Z], 35);
-    Inc(AResult.Scores[ymDX11], 20);
-    Inc(AResult.Scores[ymV50], 15);
-    AddEvidence(AResult.Evidence, 'ACED (LM  8976AE) indicates TX81Z-family extended voice data');
+    Inc(AResult.Scores[ymTX81Z], 30);
+    Inc(AResult.Scores[ymDX11], 25);
+    Inc(AResult.Scores[ymV50], 20);
+    AddEvidence(AResult.Evidence, 'ACED (LM  8976AE) indicates Yamaha 4-OP extended voice data; shared use prevents unique model identification');
   end;
   if AResult.HasDX11PCED or AResult.HasDX11PMEM then
   begin
@@ -206,8 +208,7 @@ begin
     if (AResult.VoiceRecordCount = 100) and
        (AResult.NonInitVoiceCount >= 80) then
     begin
-      Inc(AResult.Scores[ymV50], 40);
-      AddEvidence(AResult.Evidence, '100 non-INIT-capable voice records are consistent with the V50 100-voice memory (weak clue; bank provenance still matters)');
+      AddEvidence(AResult.Evidence, '100 voice records with at least 80 non-INIT names are consistent with a V50-sized collection, but librarian exports and assembled banks make this non-identifying');
     end
     else if (AResult.VoiceRecordCount = 32) then
       AddEvidence(AResult.Evidence, '32-record bank geometry is shared by several 4-OP models; not model-exclusive');
