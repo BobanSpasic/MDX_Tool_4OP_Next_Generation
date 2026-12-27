@@ -19,7 +19,8 @@ begin
   WriteLn('  MDX4OP_CLI --batch <directory>');
   WriteLn('  MDX4OP_CLI --voices <bank-file>');
   WriteLn('  MDX4OP_CLI --import-tx <source-file> <output-dir> [model]');
-  WriteLn('  MDX4OP_CLI --import-txconvert <source-file> <output-dir> [model]');
+  WriteLn('  MDX4OP_CLI --import-fb01 <input.tfi|input.vgi> <output-dir> [model]');
+  WriteLn('  MDX4OP_CLI --import-txconvert <input.tfi|input.vgi> <output-dir> [model] (legacy alias)');
   WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [model]');
   WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
@@ -30,8 +31,9 @@ begin
   WriteLn;
   WriteLn('--validate-v50 applies the V50 reference ranges to VCED payloads.');
   WriteLn('Do not use it as a TX81Z or DX11 range validator.');
-  WriteLn('--import-tx is the independent Pascal importer; --import-txconvert uses the');
-  WriteLn('separate GPL-3 TXconvert process and requires Python 3.');
+  WriteLn('--import-tx uses the independent Pascal format adapters.');
+  WriteLn('--import-fb01 uses the separate native Free Pascal FB-01 converter;');
+  WriteLn('--import-txconvert is retained as a legacy alias for TFI/VGI only.');
   WriteLn('Inspection commands are read-only. Repair, normalization, split and join');
   WriteLn('write only to explicit output paths and preserve the input files.');
 end;
@@ -450,15 +452,39 @@ begin
   end;
 end;
 
-procedure ImportViaTXconvert(const AInputFile, AOutputDir: string;
+function FindNativeFB01Converter: string;
+var ExeDir, Candidate, Suffix: string;
+begin
+  Result := '';
+  ExeDir := ExtractFileDir(ExpandFileName(ParamStr(0)));
+  {$IFDEF Windows}
+  Suffix := '.exe';
+  {$ELSE}
+  Suffix := '';
+  {$ENDIF}
+  Candidate := IncludeTrailingPathDelimiter(ExeDir) + 'fb01_converter' + Suffix;
+  if FileExists(Candidate) then Exit(Candidate);
+  Candidate := ExpandFileName(IncludeTrailingPathDelimiter(ExeDir) +
+    '..' + DirectorySeparator + 'bin' + DirectorySeparator + 'fb01_converter' + Suffix);
+  if FileExists(Candidate) then Exit(Candidate);
+  Candidate := ExpandFileName(IncludeTrailingPathDelimiter(ExeDir) +
+    '..' + DirectorySeparator + 'tools' + DirectorySeparator +
+    'FB01_Converter_Pascal' + DirectorySeparator + 'fb01_converter' + Suffix);
+  if FileExists(Candidate) then Exit(Candidate);
+end;
+
+procedure ImportViaNativeFB01Converter(const AInputFile, AOutputDir: string;
   AModel: TYamaha4OPModel);
 var
-  ExeDir, RootDir, Wrapper, PythonExe, OutputFile: string;
+  ConverterExe, OutputFile, Ext: string;
   P: TProcess;
   Existing, Outputs: TStringList;
 begin
   if not FileExists(AInputFile) then
     raise Exception.Create('Input file not found: ' + AInputFile);
+  Ext := LowerCase(ExtractFileExt(AInputFile));
+  if not ((Ext = '.tfi') or (Ext = '.vgi')) then
+    raise Exception.Create('The native FB-01 import path currently accepts TFI and VGI files. Use --import-tx for the other native Pascal import formats.');
   if not ForceDirectories(AOutputDir) then
     if not DirectoryExists(AOutputDir) then
       raise Exception.Create('Unable to create output directory: ' + AOutputDir);
@@ -470,52 +496,30 @@ begin
     if Existing.Count > 0 then
       raise Exception.Create('Output directory already contains .syx files; use an empty directory');
 
-    Wrapper := GetEnvironmentVariable('MDX_TXCONVERT_WRAPPER');
-    if Wrapper = '' then
-    begin
-      ExeDir := ExtractFileDir(ExpandFileName(ParamStr(0)));
-      RootDir := ExeDir;
-      if not DirectoryExists(IncludeTrailingPathDelimiter(RootDir) + 'tools') then
-        RootDir := ExpandFileName(IncludeTrailingPathDelimiter(ExeDir) + '..');
-      Wrapper := IncludeTrailingPathDelimiter(RootDir) +
-        'tools' + DirectorySeparator + 'FB01_Converter' +
-        DirectorySeparator + 'fb01_converter.py';
-    end;
-    if not FileExists(Wrapper) then
-      raise Exception.Create('TXconvert wrapper not found. Set MDX_TXCONVERT_WRAPPER or run tools/FB01_Converter separately.');
+    ConverterExe := FindNativeFB01Converter;
+    if ConverterExe = '' then
+      raise Exception.Create('Native fb01_converter executable not found beside MDX4OP_CLI or in bin/. Build tools/FB01_Converter_Pascal/fb01_converter.lpr first.');
 
-    PythonExe := GetEnvironmentVariable('PYTHON');
-    if PythonExe = '' then
-    begin
-      {$IFDEF Windows}
-      PythonExe := 'python';
-      {$ELSE}
-      PythonExe := 'python3';
-      {$ENDIF}
-    end;
     OutputFile := IncludeTrailingPathDelimiter(AOutputDir) + 'converted.syx';
     P := TProcess.Create(nil);
     try
-      P.Executable := PythonExe;
-      P.Parameters.Add(Wrapper);
-      P.Parameters.Add('to-4op');
+      P.Executable := ConverterExe;
+      P.Parameters.Add('--to-4op');
       P.Parameters.Add(ExpandFileName(AInputFile));
       P.Parameters.Add(OutputFile);
-      P.Parameters.Add('--target-model');
       P.Parameters.Add(ModelToTXconvert(AModel));
-      P.Parameters.Add('--split');
       P.Options := [poWaitOnExit];
       P.Execute;
       if P.ExitStatus <> 0 then
-        raise Exception.CreateFmt('TXconvert returned exit code %d', [P.ExitStatus]);
+        raise Exception.CreateFmt('Native FB-01 converter returned exit code %d', [P.ExitStatus]);
     finally
       P.Free;
     end;
 
     FindFilesRecursive(AOutputDir, '*.syx', Outputs);
     if Outputs.Count = 0 then
-      raise Exception.Create('TXconvert completed but produced no .syx voice files');
-    WriteLn('TXconvert import completed.');
+      raise Exception.Create('Native FB-01 converter completed but produced no .syx output');
+    WriteLn('Native Pascal TFI/VGI import completed.');
     WriteLn('Source: ', ExpandFileName(AInputFile));
     WriteLn('Target model: ', ModelToTXconvert(AModel));
     WriteLn('Voice SysEx files: ', Outputs.Count);
@@ -566,7 +570,7 @@ begin
     Model := ymTX81Z;
     if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
       raise Exception.Create('Unknown model: ' + ParamStr(4));
-    ImportViaTXconvert(ParamStr(2), ParamStr(3), Model);
+    ImportViaNativeFB01Converter(ParamStr(2), ParamStr(3), Model);
     Exit;
   end;
 
