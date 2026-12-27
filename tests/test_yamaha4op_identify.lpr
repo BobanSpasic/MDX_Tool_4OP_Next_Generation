@@ -93,6 +93,7 @@ end;
 var
   S: TMemoryStream;
   R: TYamaha4OPModelIdentification;
+  I: Integer;
 begin
   S := TMemoryStream.Create;
   try
