@@ -5,7 +5,7 @@ program test_tx_import;
 uses Classes, SysUtils, untTXImport, untYamaha4OPProfiles;
 
 var
-  Data: array[0..6537] of Byte;
+  Data: TBytes;
   S, O: TFileStream;
   Report: TStringList;
   I, J, Count: Integer;
@@ -19,7 +19,8 @@ begin
   if DirectoryExists(OutputDir) then
     DeleteFile(IncludeTrailingPathDelimiter(OutputDir) + 'import-manifest.txt');
 
-  FillChar(Data, SizeOf(Data), 0);
+  SetLength(Data, 6538);
+  FillChar(Data[0], Length(Data), 0);
   for I := 0 to 31 do
   begin
     for J := 0 to 127 do
@@ -29,7 +30,7 @@ begin
 
   S := TFileStream.Create(InputName, fmCreate);
   try
-    S.WriteBuffer(Data, SizeOf(Data));
+    S.WriteBuffer(Data[0], Length(Data));
   finally
     S.Free;
   end;
