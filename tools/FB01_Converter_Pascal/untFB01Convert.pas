@@ -8,7 +8,7 @@ unit untFB01Convert;
 
 interface
 
-uses Classes, SysUtils, Math, untFB01Data;
+uses Classes, SysUtils, Math, untFB01Data, unt4OPVoice, untYamaha4OPProfiles;
 
 type
   TFB01TargetModel = (ftmTX81Z, ftmDX21, ftmDX11, ftmV50);
@@ -16,6 +16,8 @@ type
 
 function FB01To4OPVMEM(const AVoice: TFB01Voice; ATarget: TFB01TargetModel;
   out AVMEM: TFB01VMEM; AReport: TStrings): Boolean;
+function FourOPVMEMToFB01(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
+  out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 
 implementation
 
@@ -70,6 +72,26 @@ const
     13.0,13.84,14.0,14.1,14.13,15.0,15.55,15.57,
     15.7,16.96,17.27,17.3,18.37,18.84,19.03,19.78,
     20.41,20.76,21.2,21.98,22.49,23.55,24.22,25.95);
+  INIT_VMM: array[0..127] of Byte = (
+    31,31,0,15,15,0,0,0,4,3,31,31,0,15,15,0,
+    0,0,4,3,31,31,0,15,15,0,0,0,4,3,31,31,
+    0,15,15,0,0,90,4,3,0,35,0,0,0,98,24,4,
+    4,0,40,50,0,0,0,50,0,73,78,73,84,32,86,79,
+    73,67,69,99,99,99,50,50,50,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,50,0,50,
+    100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+  OUT_4OP_CX5: array[0..99] of Byte = (
+    119,114,110,106,102,99,96,94,92,90,
+    88,86,84,82,80,78,77,76,74,73,
+    71,70,69,68,67,66,65,64,63,62,
+    61,60,59,58,57,56,55,54,53,52,
+    51,50,49,48,47,46,45,44,43,42,
+    41,40,39,38,37,36,35,34,33,32,
+    31,30,29,28,27,26,25,24,23,22,
+    21,20,19,18,17,16,15,14,13,12,
+    11,10,9,8,7,6,5,4,3,2,
+    1,0,0,0,0,0,0,0,0,0);
   OUT_CX5_4OP: array[0..127] of Byte = (
     91,90,89,88,87,86,85,84,83,82,81,80,79,78,77,76,
     75,74,73,72,71,70,69,68,67,66,65,64,63,62,61,60,
@@ -131,7 +153,7 @@ var
   Freq: Double;
 begin
   Result := False;
-  FillChar(AVMEM, SizeOf(AVMEM), 0);
+  for I := 0 to 127 do AVMEM[I] := INIT_VMM[I];
   if AReport <> nil then AReport.Clear;
   FB := AVoice.Data;
 
@@ -234,7 +256,7 @@ begin
   AssignCtrl := FB[$3B] shr 4;
   case AssignCtrl of
     0: AVMEM[43] := NearestByteIndex(FB[10] and $7F, PMD);
-    1: AVMEM[84] := NearestIndex(FB[10] and $7F, PMD);
+    1: AVMEM[84] := NearestByteIndex(FB[10] and $7F, PMD);
     2: AVMEM[51] := NearestIndex(FB[10] and $7F, PMD);
     3: AVMEM[53] := NearestIndex(FB[10] and $7F, PMD);
     4: AVMEM[82] := NearestIndex(FB[10] and $7F, PMD);
@@ -245,6 +267,182 @@ begin
   for I := 0 to 6 do AVMEM[57 + I] := FB[I];
   for I := 64 to 66 do AVMEM[I] := 32;
   Result := True;
+end;
+
+
+function TargetToYamahaModel(ATarget: TFB01TargetModel): TYamaha4OPModel;
+begin
+  case ATarget of
+    ftmDX21: Result := ymDX21;
+    ftmDX11: Result := ymDX11;
+    ftmV50: Result := ymV50;
+  else
+    Result := ymTX81Z;
+  end;
+end;
+
+function FourOPVMEMToFB01(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
+  out AVoice: TFB01Voice; AReport: TStrings): Boolean;
+var
+  S: TMemoryStream;
+  C: T4OPVoiceContainer;
+  Params: T4OP_V50_VCED_Params;
+  VCD: T4OP_VCED_Dump;
+  ACED: T4OP_ACED_Dump;
+  ACED2: T4OP_ACED2_Dump;
+  Op, VCAD, FBBase, FixedIndex, FineIndex: Integer;
+  Alg, FBL, TL, TLAdj, AME, KVS, LS, RS, AR, D1R, D2R, RR, SL: Integer;
+  FreqIndex, CRSTableIndex, MUL, DT1, DT2, CTRL, I: Integer;
+  TransposeValue, PortTime: Integer;
+  Freq: Double;
+  VoiceName: string;
+  NameChars: array[0..6] of Char;
+  HasFineOrFixed: Boolean;
+  MaxCtrl: array[0..4] of Integer;
+  DT1Map: array[0..7] of Byte = (7,6,5,0,1,2,3,4);
+  VCADMap: array[0..3] of Integer = (39,13,26,0);
+  FreqMap: array[0..3] of Integer = (50,24,37,11);
+  FBBaseMap: array[0..3] of Integer = (40,32,24,16);
+  ACEDFixedMap: array[0..3] of Integer = (15,5,10,0);
+  ACEDFineMap: array[0..3] of Integer = (17,7,12,2);
+begin
+  Result := False;
+  FillChar(AVoice, SizeOf(AVoice), 0);
+  if AReport <> nil then AReport.Clear;
+  S := TMemoryStream.Create;
+  C := T4OPVoiceContainer.Create;
+  try
+    try
+      S.WriteBuffer(AVMEM[0], SizeOf(AVMEM));
+      S.Position := 0;
+      C.Model := TargetToYamahaModel(ATarget);
+      if not C.Load_VMEM_FromStream(S, 0) then
+      begin
+        if AReport <> nil then AReport.Add('Unable to decode the 128-byte Yamaha 4OP VMEM record.');
+        Exit;
+      end;
+      Params := C.Get_VCED_Params;
+      VCD := Params.VCED.params;
+      ACED := Params.ACED.params;
+      ACED2 := Params.ACED2.params;
+
+      VoiceName := '';
+      for I := 77 to 86 do
+        if (VCD[I] >= 32) and (VCD[I] <= 126) then VoiceName := VoiceName + Chr(VCD[I]);
+      VoiceName := Trim(VoiceName);
+      for I := 1 to 7 do
+        if Length(VoiceName) > 7 then
+          case I of
+            1: VoiceName := StringReplace(VoiceName, ' ', '', [rfReplaceAll]);
+            2: VoiceName := StringReplace(VoiceName, '.', '', [rfReplaceAll]);
+            3: VoiceName := StringReplace(VoiceName, '-', '', [rfReplaceAll]);
+            4: VoiceName := StringReplace(VoiceName, '_', '', [rfReplaceAll]);
+            5: VoiceName := StringReplace(VoiceName, '*', '', [rfReplaceAll]);
+            6: VoiceName := StringReplace(VoiceName, '<', '', [rfReplaceAll]);
+            7: VoiceName := StringReplace(VoiceName, '>', '', [rfReplaceAll]);
+          end;
+      if Length(VoiceName) > 7 then SetLength(VoiceName, 7);
+      for I := 0 to 6 do
+      begin
+        NameChars[I] := ' ';
+        if I < Length(VoiceName) then NameChars[I] := VoiceName[I + 1];
+        AVoice.Data[I] := Ord(NameChars[I]);
+      end;
+
+      if VCD[59] = 3 then AVoice.Data[8] := LFSH[VCD[54] mod 100]
+      else AVoice.Data[8] := LFS[VCD[54] mod 100];
+      AVoice.Data[9] := 128 + AMD[VCD[57] mod 100];
+      AVoice.Data[10] := ((VCD[58] and 1) shl 7) + PMD[VCD[56] mod 100];
+      AVoice.Data[11] := $78;
+      Alg := VCD[52] and 7;
+      FBL := VCD[53] and 7;
+      AVoice.Data[12] := $C0 + (FBL shl 3) + Alg;
+      AVoice.Data[13] := ((VCD[60] and 7) shl 4) + (VCD[61] and 3);
+      AVoice.Data[14] := (VCD[59] and 3) shl 5;
+      TransposeValue := Integer(VCD[62]) - 24;
+      if TransposeValue < 0 then Inc(TransposeValue, 256);
+      AVoice.Data[15] := Byte(TransposeValue);
+      PortTime := Trunc(1.28 * VCD[66]);
+      AVoice.Data[$3A] := ((VCD[63] and 1) shl 7) + EnsureRange(PortTime, 0, 127);
+
+      if VCD[56] > 0 then CTRL := 0
+      else
+      begin
+        MaxCtrl[0] := VCD[56];
+        MaxCtrl[1] := ACED2[0];
+        MaxCtrl[2] := VCD[71];
+        MaxCtrl[3] := VCD[73];
+        MaxCtrl[4] := ACED[21];
+        CTRL := 0;
+        for I := 1 to 4 do if MaxCtrl[I] > MaxCtrl[CTRL] then CTRL := I;
+      end;
+      AVoice.Data[$3B] := (CTRL shl 4) + (VCD[64] and 15);
+
+      HasFineOrFixed := False;
+      for Op := 0 to 3 do
+      begin
+        VCAD := VCADMap[Op];
+        FBBase := FBBaseMap[Op];
+        FixedIndex := ACEDFixedMap[Op];
+        FineIndex := ACEDFineMap[Op];
+        if (ACED[FixedIndex] <> 0) or (ACED[FineIndex] <> 0) then
+          HasFineOrFixed := True;
+
+        TL := OUT_4OP_CX5[VCD[10 + VCAD] mod 100];
+        if (Alg = 5) and (Op = 3) then Inc(TL, FBL);
+        TLAdj := TLAdjustment(Alg, Op);
+        AME := VCD[8 + VCAD] and 1;
+        if AME = 1 then Dec(TL, 16);
+        if TL > 127 then TLAdj := (TL - 127) + TLAdj;
+        if TL < 0 then Inc(TLAdj, TL);
+        TLAdj := EnsureRange(TLAdj, 0, 15);
+        TL := EnsureRange(TL, 0, 127);
+
+        FreqIndex := VCD[FreqMap[Op]] and 63;
+        Freq := FREQ_DX21[FreqIndex];
+        CRSTableIndex := NearestIndexExpo(Freq, FREQ_FB01);
+        MUL := (CRSTableIndex shr 2) and 15;
+        DT2 := CRSTableIndex and 3;
+        DT1 := DT1Map[VCD[12 + VCAD] and 7];
+        KVS := VCD[9 + VCAD];
+        if KVS > 7 then KVS := 0;
+        LS := Round(0.152 * VCD[5 + VCAD]);
+        RS := VCD[6 + VCAD] and 3;
+        AR := VCD[0 + VCAD] and 31;
+        D1R := VCD[1 + VCAD] and 31;
+        D2R := VCD[2 + VCAD] and 31;
+        RR := VCD[3 + VCAD] and 15;
+        SL := (15 - (VCD[4 + VCAD] and 15)) and 15;
+
+        AVoice.Data[FBBase] := TL;
+        AVoice.Data[FBBase + 1] := (((ACED2[8] shr (3 - Op)) and 1) shl 7) + (KVS shl 4);
+        AVoice.Data[FBBase + 2] := (LS shl 4) + TLAdj;
+        AVoice.Data[FBBase + 3] := (DT1 shl 4) + MUL;
+        AVoice.Data[FBBase + 4] := (RS shl 6) + AR;
+        AVoice.Data[FBBase + 5] := (AME shl 7) + D1R;
+        AVoice.Data[FBBase + 6] := (DT2 shl 6) + D2R;
+        AVoice.Data[FBBase + 7] := (SL shl 4) + RR;
+      end;
+
+      if HasFineOrFixed and (AReport <> nil) then
+        AReport.Add('Loss warning: fixed-frequency and/or fine-ratio ACED operator data is reduced to the nearest standard FB-01 ratio. The full DXconvert transpose compensation is not yet ported.');
+      if AReport <> nil then
+      begin
+        AReport.Add('Converted 128-byte Yamaha 4OP VMEM to a 64-byte FB-01 voice.');
+        AReport.Add('Algorithm ' + IntToStr(Alg + 1) + ', feedback ' + IntToStr(FBL) + '.');
+      end;
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        if AReport <> nil then AReport.Add('Conversion failed: ' + E.Message);
+        Result := False;
+      end;
+    end;
+  finally
+    C.Free;
+    S.Free;
+  end;
 end;
 
 end.
