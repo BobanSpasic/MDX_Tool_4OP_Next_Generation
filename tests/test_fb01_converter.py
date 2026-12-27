@@ -19,7 +19,9 @@ def main():
         fake.write_text(
             "import pathlib, sys\n"
             "args=sys.argv[1:]\n"
-            "pathlib.Path(args[-1]).write_bytes(b'converted')\n"
+            "out=pathlib.Path(args[-1])\n"
+            "target=out.parent / 'SplitVoice.syx' if '-sp' in args else out\n"
+            "target.write_bytes(b'converted')\n"
             "print('FAKE_ENGINE_OK')\n",
             encoding="utf-8",
         )
