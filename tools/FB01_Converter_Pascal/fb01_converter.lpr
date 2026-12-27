@@ -182,7 +182,7 @@ var
   ErrorText: string;
   Input: TMemoryStream;
   Output: TMemoryStream;
-  Report: TStringList;
+  Report, VoiceReport: TStringList;
 begin
   Result := False;
   if SameText(ExtractFileExt(InputName), '.syx') then
@@ -200,13 +200,16 @@ begin
   if Length(Voices) = 0 then raise Exception.Create('No FB-01 voices found');
   Output := TMemoryStream.Create;
   Report := TStringList.Create;
+  VoiceReport := TStringList.Create;
   try
     if SameText(ExtractFileExt(OutputName), '.vmm') then
     begin
       for I := 0 to High(Voices) do
       begin
-        if not FB01To4OPVMEM(Voices[I], TargetToConverterModel(Model), V, Report) then
+        if not FB01To4OPVMEM(Voices[I], TargetToConverterModel(Model), V, VoiceReport) then
           raise Exception.Create('FB-01 to 4OP conversion failed');
+        Report.Add('FB-01 voice ' + IntToStr(I + 1) + ':');
+        Report.AddStrings(VoiceReport);
         Output.WriteBuffer(V[0], SizeOf(V));
       end;
     end
@@ -214,8 +217,10 @@ begin
     begin
       for I := 0 to High(Voices) do
       begin
-        if not FB01To4OPVMEM(Voices[I], TargetToConverterModel(Model), V, Report) then
+        if not FB01To4OPVMEM(Voices[I], TargetToConverterModel(Model), V, VoiceReport) then
           raise Exception.Create('FB-01 to 4OP conversion failed');
+        Report.Add('FB-01 voice ' + IntToStr(I + 1) + ':');
+        Report.AddStrings(VoiceReport);
         AppendYamahaVoice(V, Model, Output);
       end;
     end
@@ -226,6 +231,7 @@ begin
     WriteLn(Format('Converted %d FB-01 voice(s) to %s.', [Length(Voices), ModelName(Model)]));
     Result := True;
   finally
+    VoiceReport.Free;
     Report.Free;
     Output.Free;
   end;
@@ -237,7 +243,7 @@ var
   Voices: TFB01VoiceArray;
   I: Integer;
   ErrorText: string;
-  Report: TStringList;
+  Report, VoiceReport: TStringList;
   Output: TMemoryStream;
 begin
   Result := False;
@@ -245,12 +251,15 @@ begin
     raise Exception.Create(ErrorText);
   SetLength(Voices, Length(VMEMs));
   Report := TStringList.Create;
+  VoiceReport := TStringList.Create;
   Output := TMemoryStream.Create;
   try
     for I := 0 to High(VMEMs) do
     begin
-      if not FourOPVMEMToFB01(VMEMs[I], TargetToConverterModel(Model), Voices[I], Report) then
+      if not FourOPVMEMToFB01(VMEMs[I], TargetToConverterModel(Model), Voices[I], VoiceReport) then
         raise Exception.Create('Yamaha 4OP to FB-01 conversion failed at voice ' + IntToStr(I + 1));
+      Report.Add('Yamaha 4OP voice ' + IntToStr(I + 1) + ':');
+      Report.AddStrings(VoiceReport);
     end;
 
     if SameText(ExtractFileExt(OutputName), '.fb1') then
@@ -281,6 +290,7 @@ begin
     Result := True;
   finally
     Output.Free;
+    VoiceReport.Free;
     Report.Free;
   end;
 end;
