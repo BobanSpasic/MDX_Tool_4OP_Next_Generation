@@ -97,6 +97,28 @@ begin
       'unterminated message is retained without fabricated terminator');
     Check(FileExists(OutDir + '/manifest.txt'), 'manifest is written');
 
+    // Reuse the now-empty output folder to verify format-2 asynchronous tracks.
+    DeleteFile(OutDir + '/manifest.txt');
+    DeleteFile(OutDir + '/sysex_000001_track_0001.syx');
+    DeleteFile(OutDir + '/sysex_000002_track_0002.syx');
+    DeleteFile(OutDir + '/events/event_000001_track_0001_f0.bin');
+    DeleteFile(OutDir + '/events/event_000002_track_0002_f0.bin');
+    RemoveDir(OutDir + '/events');
+    RemoveDir(OutDir);
+    Source.Clear;
+    PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$02,$00,$02,$00,$60]);
+    PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
+    PutBytes(Source, [$00,$F0,$03,$43,$01,$F7]);
+    PutBytes(Source, [$00,$FF,$2F,$00]);
+    PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
+    PutBytes(Source, [$00,$F0,$03,$43,$02,$F7]);
+    PutBytes(Source, [$00,$FF,$2F,$00]);
+    Source.Position := 0;
+    Check(ExtractStandardMIDISysEx(Source, OutDir, Info, Stats, Report),
+      'format-2 MIDI sequences are extracted');
+    Check(Info.FormatType = 2, 'format 2 metadata retained');
+    Check(Stats.CompleteMessageCount = 2, 'format-2 tracks are extracted independently');
+
     WriteLn('All universal MIDI SysEx extraction tests passed.');
   finally
     Report.Free;
