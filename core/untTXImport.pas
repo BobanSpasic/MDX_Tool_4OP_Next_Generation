@@ -268,7 +268,7 @@ begin
       for J := 0 to 24 do
         AddV50DiskVoice(Voices, Data, $3900 + $0C80 * I + 128 * J);
   end
-  else if (Copy(Ext, 1, 2) in ['.i', '.v']) and
+  else if ((Copy(Ext, 1, 2) = '.i') or (Copy(Ext, 1, 2) = '.v')) and
           TryStrToInt(Copy(Ext, 3, Length(Ext) - 2), P) and
           ((Length(Data) = 17729) or (Length(Data) = 26624) or
            (Length(Data) > 50000)) then
