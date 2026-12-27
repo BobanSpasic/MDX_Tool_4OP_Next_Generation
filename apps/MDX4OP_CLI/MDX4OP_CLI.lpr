@@ -4,7 +4,7 @@ program MDX4OP_CLI;
 
 uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
   untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
-  unt4OPVoice, unt4OPBank, untYamaha4OPRepair;
+  unt4OPVoice, unt4OPBank, untYamaha4OPRepair, untTXImport;
 
 procedure Help;
 begin
@@ -18,6 +18,7 @@ begin
   WriteLn('  MDX4OP_CLI --validate-v50 <file>');
   WriteLn('  MDX4OP_CLI --batch <directory>');
   WriteLn('  MDX4OP_CLI --voices <bank-file>');
+  WriteLn('  MDX4OP_CLI --import-tx <source-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [model]');
   WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
@@ -417,6 +418,23 @@ begin
   end;
 end;
 
+procedure ImportTXFile(const AInputFile, AOutputDir: string; AModel: TYamaha4OPModel);
+var
+  Report: TStringList;
+  FormatName: string;
+  Count: Integer;
+begin
+  Report := TStringList.Create;
+  try
+    Count := ImportTXConvertFile(AInputFile, AOutputDir, AModel, FormatName, Report);
+    WriteLn('Imported format: ', FormatName);
+    WriteLn('Voices written: ', Count);
+    WriteLn('Output directory: ', ExpandFileName(AOutputDir));
+  finally
+    Report.Free;
+  end;
+end;
+
 procedure Run;
 var
   Files: TStringList;
@@ -442,6 +460,15 @@ begin
   end;
   if (Command = '--voices') and (ParamCount = 2) then
   begin ListVoices(ParamStr(2)); Exit; end;
+
+  if (Command = '--import-tx') and (ParamCount >= 3) and (ParamCount <= 4) then
+  begin
+    Model := ymTX81Z;
+    if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
+      raise Exception.Create('Unknown model: ' + ParamStr(4));
+    ImportTXFile(ParamStr(2), ParamStr(3), Model);
+    Exit;
+  end;
 
   if (Command = '--hash') and (ParamCount >= 2) and (ParamCount <= 3) then
   begin
