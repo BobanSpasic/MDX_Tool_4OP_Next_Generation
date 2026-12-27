@@ -907,15 +907,92 @@ begin
   AddParameter(PackedNode, 'Detune', ABaseOffset + 9, 1, AGroup, 0, 3);
 end;
 
+procedure TMainForm.AddVCEDOperatorParameters(AParent: TTreeNode;
+  ABaseOffset, AGroup: Integer);
+begin
+  AddParameter(AParent, 'Attack rate', ABaseOffset + 0, 1, AGroup);
+  AddParameter(AParent, 'Decay 1 rate', ABaseOffset + 1, 1, AGroup);
+  AddParameter(AParent, 'Decay 2 rate', ABaseOffset + 2, 1, AGroup);
+  AddParameter(AParent, 'Release rate', ABaseOffset + 3, 1, AGroup);
+  AddParameter(AParent, 'Decay 1 level', ABaseOffset + 4, 1, AGroup);
+  AddParameter(AParent, 'Level scaling', ABaseOffset + 5, 1, AGroup);
+  AddParameter(AParent, 'Rate scaling', ABaseOffset + 6, 1, AGroup);
+  AddParameter(AParent, 'EG bias sensitivity', ABaseOffset + 7, 1, AGroup);
+  AddParameter(AParent, 'AM enable', ABaseOffset + 8, 1, AGroup);
+  AddParameter(AParent, 'Key velocity sensitivity', ABaseOffset + 9, 1, AGroup);
+  AddParameter(AParent, 'Output level', ABaseOffset + 10, 1, AGroup);
+  AddParameter(AParent, 'Frequency', ABaseOffset + 11, 1, AGroup);
+  AddParameter(AParent, 'Detune', ABaseOffset + 12, 1, AGroup);
+end;
+
 procedure TMainForm.BuildParameterTree;
 var
   Root, GroupNode, PackedNode: TTreeNode;
   I: Integer;
 begin
   ClearParameterTree;
+  if FCurrentParamFormat = pfVCED then
+  begin
+    if Length(FCurrentParamData) <> 93 then
+    begin
+      FParamTree.Items.Add(nil, 'No verified Yamaha 4OP VCED parameter mapping');
+      Exit;
+    end;
+    Root := FParamTree.Items.Add(nil, 'Yamaha 4OP VCED — 93 source bytes');
+    GroupNode := FParamTree.Items.AddChild(Root, 'OP4  [00-0C]');
+    AddVCEDOperatorParameters(GroupNode, 0, HG_OP4);
+    GroupNode := FParamTree.Items.AddChild(Root, 'OP2  [0D-19]');
+    AddVCEDOperatorParameters(GroupNode, 13, HG_OP2);
+    GroupNode := FParamTree.Items.AddChild(Root, 'OP3  [1A-26]');
+    AddVCEDOperatorParameters(GroupNode, 26, HG_OP3);
+    GroupNode := FParamTree.Items.AddChild(Root, 'OP1  [27-33]');
+    AddVCEDOperatorParameters(GroupNode, 39, HG_OP1);
+
+    GroupNode := FParamTree.Items.AddChild(Root, 'Global parameters  [34-4C]');
+    AddParameter(GroupNode, 'Algorithm', 52, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Feedback', 53, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'LFO speed', 54, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'LFO delay', 55, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Pitch modulation depth', 56, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Amplitude modulation depth', 57, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'LFO sync', 58, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'LFO waveform', 59, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Pitch modulation sensitivity', 60, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Amplitude modulation sensitivity', 61, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Transpose', 62, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Poly / mono', 63, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Pitch bend range', 64, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Portamento mode', 65, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Portamento time', 66, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Foot controller volume', 67, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Sustain', 68, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Portamento enable', 69, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Chorus', 70, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Mod wheel pitch', 71, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Mod wheel amplitude', 72, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Breath controller pitch', 73, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Breath controller amplitude', 74, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Breath controller pitch bias', 75, 1, HG_GLOBAL);
+    AddParameter(GroupNode, 'Breath controller EG bias', 76, 1, HG_GLOBAL);
+
+    GroupNode := FParamTree.Items.AddChild(Root, 'Voice name  [4D-56]');
+    for I := 0 to 9 do
+      AddParameter(GroupNode, Format('Name character %d', [I + 1]),
+        77 + I, 1, HG_NAME);
+    GroupNode := FParamTree.Items.AddChild(Root, 'Pitch EG  [57-5C]');
+    AddParameter(GroupNode, 'Pitch EG rate 1', 87, 1, HG_PEG);
+    AddParameter(GroupNode, 'Pitch EG rate 2', 88, 1, HG_PEG);
+    AddParameter(GroupNode, 'Pitch EG rate 3', 89, 1, HG_PEG);
+    AddParameter(GroupNode, 'Pitch EG level 1', 90, 1, HG_PEG);
+    AddParameter(GroupNode, 'Pitch EG level 2', 91, 1, HG_PEG);
+    AddParameter(GroupNode, 'Pitch EG level 3', 92, 1, HG_PEG);
+    FParamTree.FullExpand;
+    Exit;
+  end;
+
   if Length(FCurrentParamData) <> 128 then
   begin
-    FParamTree.Items.Add(nil, 'No verified Yamaha 4OP parameter mapping');
+    FParamTree.Items.Add(nil, 'No verified Yamaha 4OP VMEM parameter mapping');
     Exit;
   end;
 
