@@ -17,20 +17,21 @@ var
   S: TMemoryStream;
   Voice: T4OPVoiceContainer;
   Params: T4OP_V50_VCED_Params;
+  ParsedModel: TYamaha4OPModel;
 begin
   Report := TStringList.Create;
   S := TMemoryStream.Create;
   Voice := T4OPVoiceContainer.Create;
   try
-    Check(TryParseModelName('dx11', Voice.Model), 'DX11 model name parses');
-    Check(Voice.Model = ymDX11, 'DX11 name maps to internal DX11 model');
-    Check(TryParseModelName('V2', Voice.Model), 'regional V2 alias parses case-insensitively');
+    Check(TryParseModelName('dx11', ParsedModel), 'DX11 model name parses');
+    Check(ParsedModel = ymDX11, 'DX11 name maps to internal DX11 model');
+    Check(TryParseModelName('V2', ParsedModel), 'regional V2 alias parses case-insensitively');
     Check(Voice.Model = ymDX11, 'V2 alias maps to the same internal DX11 model');
-    Check(TryParseModelName('Yamaha V2', Voice.Model), 'qualified Yamaha V2 alias parses');
+    Check(TryParseModelName('Yamaha V2', ParsedModel), 'qualified Yamaha V2 alias parses');
     Check(Voice.Model = ymDX11, 'qualified V2 alias maps to DX11');
-    Check(TryParseModelName('dx11/v2', Voice.Model), 'combined DX11/V2 alias parses');
+    Check(TryParseModelName('dx11/v2', ParsedModel), 'combined DX11/V2 alias parses');
     Check(Voice.Model = ymDX11, 'combined alias maps to DX11');
-    Check(not TryParseModelName('V2X', Voice.Model), 'unknown near-match is not accepted');
+    Check(not TryParseModelName('V2X', ParsedModel), 'unknown near-match is not accepted');
 
     SetLength(VCED, 93);
     SetLength(ACED, 23);
