@@ -3,8 +3,9 @@ unit untFB01Convert;
 {$mode ObjFPC}{$H+}
 
 { This conversion unit is part of the separate GPL-3.0-or-later FB-01 tool.
-  It implements the documented DXconvert 3.2.5-beta FB-01 -> Yamaha 4OP
-  conversion profile. See the converter README and COPYING reference. }
+  It ports the DXconvert 3.2.5-beta FB01/fourop conversion profile.
+  Original FB-to-DX7 conversion work: Sean Bolton; Python port and
+  improvements: Martin Tarenskeen. Preserve the GPL-3.0-or-later terms. }
 
 interface
 
