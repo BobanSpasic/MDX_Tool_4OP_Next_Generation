@@ -19,10 +19,19 @@ function FB01To4OPVMEM(const AVoice: TFB01Voice; ATarget: TFB01TargetModel;
   out AVMEM: TFB01VMEM; AReport: TStrings): Boolean;
 function FourOPVMEMToFB01(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
   out AVoice: TFB01Voice; AReport: TStrings): Boolean;
+function FB01FromTFI(const AData: array of Byte; const AFileName: string;
+  out AVoice: TFB01Voice; out AError: string): Boolean;
+function FB01FromVGI(const AData: array of Byte; const AFileName: string;
+  out AVoice: TFB01Voice; out AError: string): Boolean;
 
 implementation
 
 const
+  INIT_FB01: array[0..63] of Byte = (
+    83,105,110,101,87,97,118,0,205,128,0,120,0,0,64,0,
+    127,0,0,1,31,128,0,15,127,0,0,1,31,128,0,15,
+    127,0,0,1,31,128,0,15,0,0,0,1,31,128,0,15,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
   LFS: array[0..99] of Byte = (
     0,31,74,89,106,114,125,133,138,144,148,153,157,161,165,167,
     171,173,176,178,181,184,185,188,189,191,194,195,197,198,200,201,
@@ -458,6 +467,71 @@ begin
     C.Free;
     S.Free;
   end;
+end;
+
+
+function FB01FromTFI(const AData: array of Byte; const AFileName: string;
+  out AVoice: TFB01Voice; out AError: string): Boolean;
+var
+  Op, FBBase, DataBase, I: Integer;
+  VoiceName: string;
+begin
+  Result := False;
+  AError := '';
+  FillChar(AVoice, SizeOf(AVoice), 0);
+  if Length(AData) <> 42 then
+  begin
+    AError := Format('TFI input must be exactly 42 bytes; received %d', [Length(AData)]);
+    Exit;
+  end;
+  AVoice.Data := INIT_FB01;
+  VoiceName := ChangeFileExt(ExtractFileName(AFileName), '');
+  for I := 0 to 6 do
+  begin
+    AVoice.Data[I] := 32;
+    if I < Length(VoiceName) then
+      if (Ord(VoiceName[I + 1]) >= 32) and (Ord(VoiceName[I + 1]) <= 126) then
+        AVoice.Data[I] := Ord(VoiceName[I + 1]);
+  end;
+  AVoice.Data[12] := ((AData[1] and 7) shl 3) + (AData[0] and 7);
+  for Op := 0 to 3 do
+  begin
+    case Op of
+      0: FBBase := 16;
+      1: FBBase := 32;
+      2: FBBase := 24;
+    else
+      FBBase := 40;
+    end;
+    DataBase := 10 * Op + 2;
+    AVoice.Data[FBBase] := AData[DataBase + 2];
+    AVoice.Data[FBBase + 3] := (AData[DataBase + 1] shl 4) + AData[DataBase];
+    AVoice.Data[FBBase + 4] := (AData[DataBase + 3] shl 6) + AData[DataBase + 4];
+    AVoice.Data[FBBase + 5] := AData[DataBase + 5];
+    AVoice.Data[FBBase + 6] := AData[DataBase + 6];
+    AVoice.Data[FBBase + 7] := (AData[DataBase + 8] shl 4) + AData[DataBase + 7];
+  end;
+  Result := True;
+end;
+
+function FB01FromVGI(const AData: array of Byte; const AFileName: string;
+  out AVoice: TFB01Voice; out AError: string): Boolean;
+var TFI: TBytes;
+begin
+  Result := False;
+  AError := '';
+  if Length(AData) <> 43 then
+  begin
+    AError := Format('VGI input must be exactly 43 bytes; received %d', [Length(AData)]);
+    Exit;
+  end;
+  SetLength(TFI, 42);
+  TFI[0] := AData[0];
+  TFI[1] := AData[1];
+  Move(AData[3], TFI[2], 40);
+  if not FB01FromTFI(TFI, AFileName, AVoice, AError) then Exit;
+  AVoice.Data[13] := AData[2];
+  Result := True;
 end;
 
 end.
