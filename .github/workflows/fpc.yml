@@ -399,6 +399,8 @@ jobs:
           retention-days: 30
       - name: Build MDX4OP CLI
         run: fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
+      - name: Build universal MIDI SysEx extractor
+        run: fpc -Fu./core -FE./bin -FU./lib apps/MIDI_SysEx_Extractor/MIDI_SysEx_Extractor.lpr
       - name: Build and run tests
         run: |
           fpc -Fu./core -FE./bin -FU./lib tests/test_scanner.lpr
@@ -423,6 +425,8 @@ jobs:
           ./bin/test_bank_data
           fpc -Fu./core -FE./bin -FU./lib tests/test_smf.lpr
           ./bin/test_smf
+          fpc -Fu./core -FE./bin -FU./lib tests/test_midi_sysex_extract.lpr
+          ./bin/test_midi_sysex_extract
           fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_extract.lpr
           ./bin/test_form_bank_extract
           fpc -Fu./core -FE./bin -FU./lib tests/test_form_bank_profile.lpr
@@ -434,7 +438,7 @@ jobs:
           fpc -Fu./core -FE./bin -FU./lib tests/test_mq_instrument_ini_compare.lpr
           ./bin/test_mq_instrument_ini_compare
       - name: Create CLI binary checksums
-        run: (cd bin && sha256sum MidiQuest_Extractor MDX4OP_CLI fb01_converter > SHA256SUMS && sha256sum -c SHA256SUMS)
+        run: (cd bin && sha256sum MidiQuest_Extractor MDX4OP_CLI MIDI_SysEx_Extractor fb01_converter > SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Publish tested Linux x86-64 CLI binaries
         uses: actions/upload-artifact@v4
         with:
@@ -442,6 +446,7 @@ jobs:
           path: |
             bin/MidiQuest_Extractor
             bin/MDX4OP_CLI
+            bin/MIDI_SysEx_Extractor
             bin/fb01_converter
             bin/SHA256SUMS
           if-no-files-found: error
