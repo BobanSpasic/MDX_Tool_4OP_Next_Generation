@@ -58,7 +58,7 @@ begin
     if not FourOPVMEMToFB01Ex(VMEM, ftmTX81Z, Extensions, True, False,
       Voice, Report) then
       raise Exception.Create('Extension-aware Yamaha 4OP to FB-01 conversion failed');
-    if Pos('Fixed/fine frequency', Report.Text) = 0 then
+    if Pos('Loss warning: fixed-frequency', Report.Text) = 0 then
       raise Exception.Create('ACED fixed/fine frequency loss was not reported');
     if Pos('OP1 fixed/fine extension', Report.Text) = 0 then
       raise Exception.Create('ACED fixed/fine loss was not attributed to OP1');
