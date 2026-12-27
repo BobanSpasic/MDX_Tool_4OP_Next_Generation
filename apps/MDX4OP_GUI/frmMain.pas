@@ -470,7 +470,7 @@ var
   Frames: TSysExFrames;
   D: TYamaha4OPDump;
   FrameBytes, HexBytes, Data: TBytes;
-  I, J, BankDumpIndex, VoiceCount, Count: Integer;
+  I, BankDumpIndex, VoiceCount, Count: Integer;
   BundleStart: Integer;
   NameText, Ext: string;
   IsBankFrame: Boolean;
@@ -494,6 +494,20 @@ begin
     Ext := LowerCase(ExtractFileExt(FSelectedFile));
     FLog.Lines.Add('File: ' + ExpandFileName(FSelectedFile));
     FLog.Lines.Add('Size: ' + IntToStr(S.Size) + ' bytes');
+
+    if Ext = '.mid' then
+    begin
+      FLog.Lines.Add('Standard MIDI File detected.');
+      FLog.Lines.Add('MIDI SysEx extraction is supported by the native converter CLI but is not yet connected to this GUI inspector.');
+      if S.Size > 4096 then Count := 4096 else Count := Integer(S.Size);
+      FHexBytes := ReadBytesAt(S, 0, Count);
+      FHexBaseOffset := -1;
+      FHexSourceOffset := 0;
+      FHexIsSysExFrame := False;
+      FInspectorHeader.Caption := 'Raw Standard MIDI file preview — no decoded voice mapping';
+      PopulateHexGrid;
+      Exit;
+    end;
 
     ScanSysEx(S, Frames, True);
     FLog.Lines.Add('SysEx frames: ' + IntToStr(Length(Frames)));
