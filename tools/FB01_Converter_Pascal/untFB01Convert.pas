@@ -197,8 +197,8 @@ begin
   begin
     case Op of
       0: begin VMBase := 30; FBBase := 40 end;
-      1: begin VMBase := 20; FBBase := 32 end;
-      2: begin VMBase := 10; FBBase := 24 end;
+      1: begin VMBase := 10; FBBase := 32 end;
+      2: begin VMBase := 20; FBBase := 24 end;
     else begin VMBase := 0; FBBase := 16 end;
     end;
     AVMEM[VMBase] := FB[FBBase + 4] and 31;
