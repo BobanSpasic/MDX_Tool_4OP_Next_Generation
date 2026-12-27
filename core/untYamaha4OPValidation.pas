@@ -57,6 +57,7 @@ begin
           AReport.Add(Format('%s parameter at index %d is %d; allowed %d..%d',
             [ALabel, I, AValues[I], MinValues[I], MaxValues[I]]));
     end;
+  end;
 end;
 
 procedure ClampBlock(var AValues: array of Byte; AType: TTypeMatrix;
