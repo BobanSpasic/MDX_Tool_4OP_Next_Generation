@@ -37,7 +37,7 @@ Raw `.fb1` files contain 64-byte voices; raw `.vmm` files contain 128-byte Yamah
 - TXconvert-compatible bank SysEx: one 32-byte identifier block followed by 48 independently checksummed voice blocks.
 - RAM1 bulk SysEx: the separate 0CH format with encoded block sizes 0x2000 and 0x1040.
 
-Unknown and reserved bytes are retained in raw data records. The parser rejects invalid nibble data, truncated blocks, invalid counts, and checksum mismatches.
+Unknown and reserved bytes are retained in raw data records. The parser rejects invalid nibble data, truncated blocks, invalid counts, checksum mismatches, and frames missing the mandatory F7 terminator. An invalid or unterminated frame does not contribute partial voices to the result.
 
 ## Conversion profile and known limitations
 
