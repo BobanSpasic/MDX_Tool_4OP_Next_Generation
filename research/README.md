@@ -5,3 +5,13 @@ This directory contains research notes, format investigations, reference invento
 Research documents should distinguish verified observations from hypotheses, record source references, and identify the fixtures and tests needed to validate any proposed format interpretation.
 
 Planned topics include MidiQuest container formats, instrument-specific file formats, and third-party tools such as DXconvert. Keep implementation code in the appropriate source directories; this directory is for research and documentation.
+
+## DXconvert / TXconvert
+
+- [Research plan](DXCONVERT_RESEARCH_PLAN.md) — prioritized TXconvert import and FB-01 conversion work.
+- [Findings](DXCONVERT_FINDINGS.md) — source-verified FB-01 formats, SysEx structure, conversion paths, and licensing constraints.
+- [Source inventory script](inspect_dxconvert.py) — inventories both checked-in archives.
+- [Targeted source extractor](extract_dxconvert_paths.py) — extracts relevant FB-01 and TXconvert functions and format documentation.
+- [Generated report workflow](../.github/workflows/dxconvert-research.yml) — publishes reports from the two archives.
+
+The ZIP archives are research fixtures. Do not treat generated inventories as compatibility tests or copy upstream code without first resolving its GPL-3 licensing against this repository's current LGPL-2-only terms.
