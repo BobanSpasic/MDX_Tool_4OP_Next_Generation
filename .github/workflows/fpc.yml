@@ -65,12 +65,47 @@ jobs:
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.tfi /tmp/fb01-tfi.fb1 tx81z
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.vgi /tmp/fb01-vgi.fb1 tx81z
           ./bin/fb01_converter --to-4op /tmp/fb01-one.tfi /tmp/fb01-tfi.vmm tx81z
+          python3 - <<'PY'
+          import pathlib, struct
+          def vlq(value):
+              out = [value & 0x7f]
+              value >>= 7
+              while value:
+                  out.insert(0, (value & 0x7f) | 0x80)
+                  value >>= 7
+              return bytes(out)
+          for stem in ("fb01-one", "4op-one"):
+              syx = pathlib.Path("/tmp/" + stem + ".syx").read_bytes()
+              assert syx[:1] == b"\\xf0" and syx[-1:] == b"\\xf7"
+              payload = syx[1:]
+              track = b"\\x00\\xf0" + vlq(len(payload)) + payload + b"\\x00\\xff\\x2f\\x00"
+              midi = b"MThd" + struct.pack(">IHHH", 6, 0, 1, 96)
+              midi += b"MTrk" + struct.pack(">I", len(track)) + track
+              pathlib.Path("/tmp/" + stem + ".mid").write_bytes(midi)
+          PY
+          ./bin/fb01_converter --from-fb01 /tmp/fb01-one.mid /tmp/fb01-midi.vmm tx81z
+          ./bin/fb01_converter --from-fb01 /tmp/fb01-one.fb1 /tmp/4op-one.syx tx81z
+          python3 - <<'PY'
+          import pathlib, struct
+          def vlq(v):
+              out=[v&127]; v >>= 7
+              while v: out.insert(0,(v&127)|128); v >>= 7
+              return bytes(out)
+          syx=pathlib.Path("/tmp/4op-one.syx").read_bytes()
+          payload=syx[1:]
+          track=b"\\x00\\xf0"+vlq(len(payload))+payload+b"\\x00\\xff\\x2f\\x00"
+          midi=b"MThd"+struct.pack(">IHHH",6,0,1,96)+b"MTrk"+struct.pack(">I",len(track))+track
+          pathlib.Path("/tmp/4op-one.mid").write_bytes(midi)
+          PY
+          ./bin/fb01_converter --to-fb01 /tmp/4op-one.mid /tmp/fb01-midi-back.fb1 tx81z
           test "$(stat -c%s /tmp/fb01-one.vmm)" = "128"
           test "$(stat -c%s /tmp/fb01-one-back.fb1)" = "64"
           test "$(stat -c%s /tmp/fb01-one-roundtrip.vmm)" = "128"
           test "$(stat -c%s /tmp/fb01-tfi.fb1)" = "64"
           test "$(stat -c%s /tmp/fb01-vgi.fb1)" = "64"
           test "$(stat -c%s /tmp/fb01-tfi.vmm)" = "128"
+          test "$(stat -c%s /tmp/fb01-midi.vmm)" = "128"
+          test "$(stat -c%s /tmp/fb01-midi-back.fb1)" = "64"
       - name: Build and test MDX4OP CLI import support
         run: |
           fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
