@@ -20,6 +20,10 @@ function ModelName(AModel: TYamaha4OPModel): string;
 function TryParseModelName(const AText: string; out AModel: TYamaha4OPModel): Boolean;
 function GetVCEDParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
   out AMin, AMax: Byte): Boolean;
+function GetACEDParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
+  out AMin, AMax: Byte): Boolean;
+function GetACED2ParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
+  out AMin, AMax: Byte): Boolean;
 
 implementation
 
@@ -155,6 +159,53 @@ begin
         if (AModel = ymDX21) and (AIndex = 87) then
           AMin := 10;                         // DX21 PEG rate 1 minimum
       end;
+  end;
+  Result := True;
+end;
+
+function GetACEDParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
+  out AMin, AMax: Byte): Boolean;
+var
+  OperatorParameter: Integer;
+begin
+  Result := False;
+  AMin := 0;
+  AMax := 0;
+  if (AModel = ymDX21) or (AModel = ymV50) or
+     (AIndex < 0) or (AIndex > 22) then Exit;
+
+  if AIndex <= 19 then
+  begin
+    OperatorParameter := AIndex mod 5;
+    case OperatorParameter of
+      0: AMax := 1;  // fixed-frequency mode
+      1: AMax := 7;  // fixed-frequency range; manual's numeric prose is ambiguous at zero
+      2: AMax := 15; // fine frequency
+      3: AMax := 7;  // operator waveform
+      4: AMax := 3;  // EG shift
+    end;
+  end
+  else
+    case AIndex of
+      20: AMax := 7;  // pseudo-reverb rate
+      21, 22: AMax := 99; // foot controller pitch/amplitude
+    end;
+  Result := True;
+end;
+
+function GetACED2ParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
+  out AMin, AMax: Byte): Boolean;
+begin
+  Result := False;
+  AMin := 0;
+  AMax := 0;
+  if (AModel <> ymDX11) or (AIndex < 0) or (AIndex > 9) then Exit;
+  case AIndex of
+    0, 1, 3: AMax := 99;
+    2: AMax := 100;
+    // Bytes 4..9 are reserved in the DX11 service table. Preserve them,
+    // but do not invent semantic ranges for their bit-packed meanings.
+    else Exit;
   end;
   Result := True;
 end;
