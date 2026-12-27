@@ -114,7 +114,7 @@ The output directory contains:
 3. Add PCED/PMEM performance-data parsing and model-specific conversion support.
 4. Add non-V50 parameter range tables and safe normalization profiles.
 5. Complete remaining legacy CLI operations (rename, crop, transcribe and richer recovery reports).
-6. Build-test and polish the Lazarus GUI, including batch workflows.
+6. Extend the Lazarus GUI with ACED/ACED2 frame inspection and batch workflows; add Windows/macOS build coverage.
 7. Add regression fixtures for each supported generation and document provenance/licensing.
 
 ## Contributing test material
@@ -130,4 +130,8 @@ Newly written modules are covered by the repository's project license once final
 
 ## Lazarus GUI
 
-The three-column inspection workspace requirements are documented in [GUI_THREE_COLUMN_DESIGN.md](docs/GUI_THREE_COLUMN_DESIGN.md). The left and middle panes follow the Librarian-tab layout from [MiniDexedLibrarian](docs/GUI_MINIDEXED_LIBRARIAN_REFERENCE.md); the right pane is MDX Tool's source-aware hex and parameter inspector.
+The three-column Lazarus GUI is implemented and builds in CI on Linux x86-64. The left and middle panes follow the Librarian-tab layout from [MiniDexedLibrarian](docs/GUI_MINIDEXED_LIBRARIAN_REFERENCE.md): folder/file selection on the left, voice/record list and diagnostic log in the middle. The right pane is MDX Tool's source-aware hex and parameter inspector.
+
+The inspector currently provides verified VMEM and VCED payload mappings, color-coded parameter groups, source offsets, and bidirectional parameter/byte highlighting. VMEM AMEM and AMEM3 fields are distinguished from separate ACED/ACED2 SysEx extension frames. The latter are reported by the parser but are not yet separate inspector records. Unverified packed bitfields remain raw bytes, unknown data stays visible, and large voice/diagnostic lists are capped to keep the UI responsive.
+
+The Linux GUI binary is published as the `mdx4op-gui-linux-x86_64` artifact in successful [Lazarus GUI workflow runs](https://github.com/BobanSpasic/MDX_Tool_4OP_Next_Generation/actions/workflows/lazarus-gui.yml).
