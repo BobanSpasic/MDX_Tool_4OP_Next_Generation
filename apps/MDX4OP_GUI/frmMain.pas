@@ -1062,7 +1062,7 @@ begin
   AddParameter(GroupNode, 'Foot controller pitch', 82, 1, HG_ACED);
   AddParameter(GroupNode, 'Foot controller amplitude', 83, 1, HG_ACED);
 
-  GroupNode := FParamTree.Items.AddChild(Root, 'V50 / DX11 extended data  [54-64]');
+  GroupNode := FParamTree.Items.AddChild(Root, 'Model-specific extended data  [54-64]');
   AddParameter(GroupNode, 'Aftertouch pitch', 84, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Aftertouch amplitude', 85, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Aftertouch pitch bias', 86, 1, HG_EXTENDED);
