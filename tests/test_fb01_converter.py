@@ -59,6 +59,18 @@ def main():
             raise RuntimeError(result.stdout + result.stderr)
         if "TXconvert" not in result.stdout + result.stderr:
             raise AssertionError("bundled TXconvert engine did not launch")
+
+        split_output = root / "split" / "patch.syx"
+        split_output.parent.mkdir()
+        cmd = [
+            sys.executable, str(WRAPPER), "to-fb01", str(source), str(split_output),
+            "--engine-path", str(fake), "--split",
+        ]
+        result = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+        if result.returncode != 0:
+            raise RuntimeError(result.stdout + result.stderr)
+        if not (split_output.parent / "SplitVoice.syx").is_file():
+            raise AssertionError("split output files were not recognized")
     print("FB01_Converter wrapper regression passed")
 
 
