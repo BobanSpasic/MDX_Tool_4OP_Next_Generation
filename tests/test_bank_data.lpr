@@ -2,7 +2,7 @@ program test_bank_data;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, unt4OPBank, unt4OPVoice, untYamaha4OPSysEx;
+uses Classes, SysUtils, unt4OPBank, unt4OPVoice, untYamaha4OPSysEx, untYamaha4OPProfiles;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
 begin
