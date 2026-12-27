@@ -55,3 +55,4 @@ Use at least one untouched container from each available old and new MidiQuest g
 * V50 normalization: range clamping, no modification of the non-transmitted operator-switch byte, and explicit preservation of DELAY/EFEDS data.
 * SHA-256: standard empty-string and `abc` test vectors, plus stream-position preservation.
 * Standard MIDI Files: format/header parsing, embedded SysEx extraction, wrapper-offset detection and malformed track-size rejection.
+* Universal MIDI SysEx extractor: SMF formats 0/1/2, multiple tracks, multiple F7 continuation fragments, standalone F7 escape events, non-Yamaha universal SysEx, partial-message retention, manifest references, overwrite protection and RIFF/RMID-wrapped input.
