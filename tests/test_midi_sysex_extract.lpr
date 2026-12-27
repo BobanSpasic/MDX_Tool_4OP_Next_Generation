@@ -56,7 +56,7 @@ begin
     RemoveDir(OutDir);
 
     // SMF format 1, three tracks:
-    // Track 1: F0 start, F7 continuation completing it, standalone F7 escape, EOT.
+    // Track 1: F0 start, multiple F7 continuations, standalone F7 escape, EOT.
     // Track 2: independent complete F0 SysEx, EOT.
     // Track 3: unterminated F0 message, EOT.
     PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$01,$00,$03,$00,$60]);
