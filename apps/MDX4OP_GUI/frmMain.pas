@@ -369,12 +369,12 @@ begin
     IdentifyYamaha4OPModel(S, Dumps, ModelID);
     FLog.Lines.Add('Yamaha 4-OP structures: ' + IntToStr(Length(Dumps)));
     if ModelID.ModelIdentified then
-      FLog.Lines.Add(Format('Detected source model: %s (%s confidence)',
+      FLog.Lines.Add(Format('Most likely source model: %s (%s confidence)',
         [ModelName(ModelID.BestModel),
          GetEnumName(TypeInfo(TYamaha4OPIdentificationConfidence),
            Ord(ModelID.Confidence))]))
     else
-      FLog.Lines.Add('Detected source model: inconclusive — inspect evidence below.');
+      FLog.Lines.Add('Most likely source model: inconclusive — inspect evidence below.');
     if ModelID.VoiceRecordCount > 0 then
       FLog.Lines.Add(Format('Voice count: %d total; %d non-INIT; %d INIT.',
         [ModelID.VoiceRecordCount, ModelID.NonInitVoiceCount,
