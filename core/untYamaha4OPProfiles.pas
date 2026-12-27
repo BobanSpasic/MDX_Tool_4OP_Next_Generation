@@ -17,6 +17,7 @@ type
 
 function GetExtensionPolicy(AModel: TYamaha4OPModel): TYamaha4OPExtensionPolicy;
 function ModelName(AModel: TYamaha4OPModel): string;
+function TryParseModelName(const AText: string; out AModel: TYamaha4OPModel): Boolean;
 
 implementation
 
@@ -55,6 +56,24 @@ begin
     ymDX11: Result := 'Yamaha DX11 / V2';
     ymV50: Result := 'Yamaha V50';
   end;
+end;
+
+
+function TryParseModelName(const AText: string; out AModel: TYamaha4OPModel): Boolean;
+var
+  S: string;
+begin
+  S := LowerCase(Trim(AText));
+  if Copy(S, 1, 7) = 'yamaha ' then
+    Delete(S, 1, 7);
+  Result := True;
+  if S = 'dx21' then AModel := ymDX21
+  else if S = 'tx81z' then AModel := ymTX81Z
+  else if (S = 'dx11') or (S = 'v2') or (S = 'dx11/v2') then
+    AModel := ymDX11
+  else if S = 'v50' then AModel := ymV50
+  else
+    Result := False;
 end;
 
 end.
