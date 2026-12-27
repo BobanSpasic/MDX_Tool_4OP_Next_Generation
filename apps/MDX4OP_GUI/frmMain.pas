@@ -34,7 +34,7 @@ type
   TVoiceRecordArray = array of TVoiceRecord;
 
   TMainForm = class(TForm)
-  private
+  published
     FTopPanel: TPanel;
     FMainPanel: TPanel;
     FFilePanel: TPanel;
@@ -44,7 +44,6 @@ type
     FSplitterFileVoice: TSplitter;
     FSplitterVoiceInspector: TSplitter;
     FSplitterHexTree: TSplitter;
-
     FOpen: TButton;
     FAnalyze: TButton;
     FListBank: TButton;
@@ -61,7 +60,7 @@ type
     FHexLegend: TLabel;
     FHexGrid: TStringGrid;
     FParamTree: TTreeView;
-
+  private
     FSelectedFile: string;
     FVoiceRecords: TVoiceRecordArray;
     FCurrentParamData: TBytes;
@@ -75,7 +74,7 @@ type
     FSelectedParamLength: Integer;
     FUpdatingSelection: Boolean;
 
-    procedure OpenClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);\n    procedure OpenClick(Sender: TObject);
     procedure BrowseDirectoryClick(Sender: TObject);
     procedure DirectoryEditingDone(Sender: TObject);
     procedure FileListClick(Sender: TObject);
@@ -150,192 +149,23 @@ const
   MAX_RAW_VMEM_RECORDS = 1024;
 
 constructor TMainForm.Create(AOwner: TComponent);
-var
-  X: Integer;
 begin
   inherited Create(AOwner);
-  Caption := 'MDX Tool 4OP - Next Generation';
-  Width := 1500;
-  Height := 900;
-  Constraints.MinWidth := 1000;
-  Constraints.MinHeight := 650;
-  Position := poScreenCenter;
-
-  FTopPanel := TPanel.Create(Self);
-  FTopPanel.Parent := Self;
-  FTopPanel.Align := alTop;
-  FTopPanel.Height := 44;
-  FTopPanel.BevelOuter := bvNone;
-
-  FAnalyze := TButton.Create(Self);
-  FAnalyze.Parent := FTopPanel;
-  FAnalyze.SetBounds(8, 7, 88, 30);
-  FAnalyze.Caption := 'Analyze';
-  FAnalyze.OnClick := @AnalyzeClick;
-
-  FListBank := TButton.Create(Self);
-  FListBank.Parent := FTopPanel;
-  FListBank.SetBounds(102, 7, 88, 30);
-  FListBank.Caption := 'Reload';
-  FListBank.OnClick := @ListBankClick;
-
-  FSplitBank := TButton.Create(Self);
-  FSplitBank.Parent := FTopPanel;
-  FSplitBank.SetBounds(196, 7, 112, 30);
-  FSplitBank.Caption := 'Split bank...';
-  FSplitBank.OnClick := @SplitBankClick;
-
-  FJoinBank := TButton.Create(Self);
-  FJoinBank.Parent := FTopPanel;
-  FJoinBank.SetBounds(314, 7, 112, 30);
-  FJoinBank.Caption := 'Join voices...';
-  FJoinBank.OnClick := @JoinBankClick;
-
-  FRepair := TButton.Create(Self);
-  FRepair.Parent := FTopPanel;
-  FRepair.SetBounds(432, 7, 145, 30);
-  FRepair.Caption := 'Repair checksums...';
-  FRepair.OnClick := @RepairClick;
-
-  FNormalize := TButton.Create(Self);
-  FNormalize.Parent := FTopPanel;
-  FNormalize.SetBounds(583, 7, 140, 30);
-  FNormalize.Caption := 'Normalize V50...';
-  FNormalize.OnClick := @NormalizeClick;
-
-  FModel := TComboBox.Create(Self);
-  FModel.Parent := FTopPanel;
-  FModel.SetBounds(Width - 190, 7, 178, 30);
-  FModel.Anchors := [akTop, akRight];
-  FModel.Style := csDropDownList;
-  FModel.Items.Add('DX21');
-  FModel.Items.Add('TX81Z');
-  FModel.Items.Add('DX11');
-  FModel.Items.Add('V50');
-  FModel.ItemIndex := 3;
-
-  FMainPanel := TPanel.Create(Self);
-  FMainPanel.Parent := Self;
-  FMainPanel.Align := alClient;
-  FMainPanel.BevelOuter := bvNone;
-
-  FFilePanel := TPanel.Create(Self);
-  FFilePanel.Parent := FMainPanel;
-  FFilePanel.Align := alLeft;
-  FFilePanel.Width := 280;
-  FFilePanel.BevelOuter := bvNone;
-
-  FSplitterFileVoice := TSplitter.Create(Self);
-  FSplitterFileVoice.Parent := FMainPanel;
-  FSplitterFileVoice.Align := alLeft;
-  FSplitterFileVoice.Width := 8;
-
-  FVoicePanel := TPanel.Create(Self);
-  FVoicePanel.Parent := FMainPanel;
-  FVoicePanel.Align := alLeft;
-  FVoicePanel.Width := 384;
-  FVoicePanel.BevelOuter := bvNone;
-
-  FSplitterVoiceInspector := TSplitter.Create(Self);
-  FSplitterVoiceInspector.Parent := FMainPanel;
-  FSplitterVoiceInspector.Align := alLeft;
-  FSplitterVoiceInspector.Width := 8;
-
-  FInspectorPanel := TPanel.Create(Self);
-  FInspectorPanel.Parent := FMainPanel;
-  FInspectorPanel.Align := alClient;
-  FInspectorPanel.BevelOuter := bvNone;
-
-  FDirectoryPanel := TPanel.Create(Self);
-  FDirectoryPanel.Parent := FFilePanel;
-  FDirectoryPanel.Align := alTop;
-  FDirectoryPanel.Height := 36;
-  FDirectoryPanel.BevelOuter := bvNone;
-
-  FOpen := TButton.Create(Self);
-  FOpen.Parent := FDirectoryPanel;
-  FOpen.Align := alRight;
-  FOpen.Width := 76;
-  FOpen.Caption := 'Browse...';
-  FOpen.OnClick := @OpenClick;
-
-  FDirPath := TEdit.Create(Self);
-  FDirPath.Parent := FDirectoryPanel;
-  FDirPath.Align := alClient;
-  FDirPath.Text := GetCurrentDir;
-  FDirPath.OnEditingDone := @DirectoryEditingDone;
-
-  FFileList := TListBox.Create(Self);
-  FFileList.Parent := FFilePanel;
-  FFileList.Align := alClient;
-  FFileList.Sorted := True;
-  FFileList.OnClick := @FileListClick;
-
-  FVoiceList := TListBox.Create(Self);
-  FVoiceList.Parent := FVoicePanel;
-  FVoiceList.Align := alClient;
-  FVoiceList.OnClick := @VoiceListClick;
-
-  FLog := TMemo.Create(Self);
-  FLog.Parent := FVoicePanel;
-  FLog.Align := alBottom;
-  FLog.Height := 180;
-  FLog.ReadOnly := True;
-  FLog.ScrollBars := ssAutoBoth;
-  FLog.WordWrap := False;
-  FLog.Lines.Add('Diagnostics will appear here.');
-
-  FInspectorHeader := TLabel.Create(Self);
-  FInspectorHeader.Parent := FInspectorPanel;
-  FInspectorHeader.Align := alTop;
-  FInspectorHeader.Height := 26;
-  FInspectorHeader.Layout := tlCenter;
-  FInspectorHeader.Caption := 'Hex inspector — select a file and voice';
-
-  FHexLegend := TLabel.Create(Self);
-  FHexLegend.Parent := FInspectorPanel;
-  FHexLegend.Align := alTop;
-  FHexLegend.Height := 22;
-  FHexLegend.Font.Size := 8;
-  FHexLegend.Caption := 'Legend: Header / OP4 / OP2 / OP3 / OP1 / Global / Name / Pitch EG / AMEM / Extended / Reserved / Checksum / Footer';
-
-  FParamTree := TTreeView.Create(Self);
-  FParamTree.Parent := FInspectorPanel;
-  FParamTree.Align := alBottom;
-  FParamTree.Height := 235;
-  FParamTree.ReadOnly := True;
-  FParamTree.OnChange := @ParamTreeChange;
-
-  FSplitterHexTree := TSplitter.Create(Self);
-  FSplitterHexTree.Parent := FInspectorPanel;
-  FSplitterHexTree.Align := alBottom;
-  FSplitterHexTree.Height := 8;
-
-  FHexGrid := TStringGrid.Create(Self);
-  FHexGrid.Parent := FInspectorPanel;
-  FHexGrid.Align := alClient;
-  FHexGrid.ColCount := 18;
-  FHexGrid.RowCount := 2;
-  FHexGrid.FixedCols := 1;
-  FHexGrid.FixedRows := 1;
-  FHexGrid.DefaultRowHeight := 22;
-  FHexGrid.DefaultColWidth := 34;
-  FHexGrid.ColWidths[0] := 90;
-  for X := 1 to 16 do FHexGrid.ColWidths[X] := 34;
-  FHexGrid.ColWidths[17] := 130;
-  FHexGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine,
-    goHorzLine, goColSizing];
-  FHexGrid.DefaultDrawing := False;
-  FHexGrid.OnDrawCell := @HexDrawCell;
-  FHexGrid.OnSelectCell := @HexSelectCell;
-  FHexGrid.Cells[0, 0] := 'Source offset';
-  for X := 0 to 15 do FHexGrid.Cells[X + 1, 0] := IntToHex(X, 2);
-  FHexGrid.Cells[17, 0] := 'ASCII';
-
   FSelectedParamOffset := -1;
   FSelectedParamLength := 0;
   FHexBaseOffset := -1;
   FUpdatingSelection := False;
+end;
+
+procedure TMainForm.FormCreate(Sender: TObject);
+var
+  X: Integer;
+begin
+  FDirPath.Text := GetCurrentDir;
+  FLog.Lines.Add('Diagnostics will appear here.');
+  FHexGrid.Cells[0, 0] := 'Source offset';
+  for X := 0 to 15 do FHexGrid.Cells[X + 1, 0] := IntToHex(X, 2);
+  FHexGrid.Cells[17, 0] := 'ASCII';
   RefreshFileList;
 end;
 
