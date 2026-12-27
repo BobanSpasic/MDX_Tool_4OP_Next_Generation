@@ -20,7 +20,7 @@ Do not assume a file's model from its extension or filename. Keep a note of the 
 
 ## 2. Obtain or build the tools
 
-**Prebuilt Linux binaries:** the successful [GitHub Actions run](https://github.com/BobanSpasic/MDX_Tool_4OP_Next_Generation/actions/runs/52111531319) publishes the `mdx-tool-linux-x86_64` artifact. Expand the artifact ZIP and make the executables runnable (for example, `chmod +x MDX4OP_CLI MIDI_SysEx_Extractor`). The artifact is Linux x86-64 only and is retained for a limited time; it is not a Windows build.
+**Prebuilt Linux binaries:** the successful [GitHub Actions run](https://github.com/BobanSpasic/MDX_Tool_4OP_Next_Generation/actions/runs/52112292898) publishes the `mdx-tool-linux-x86_64` artifact. Expand the `mdx-tool-linux-x86_64` artifact ZIP. It contains `MDX4OP_CLI`, `MIDI_SysEx_Extractor`, `MidiQuest_Extractor`, `fb01_converter`, and `SHA256SUMS`. From the extracted directory, verify the binaries with `sha256sum -c SHA256SUMS`, then make them runnable with `chmod +x MDX4OP_CLI MIDI_SysEx_Extractor MidiQuest_Extractor fb01_converter`. The same workflow publishes a separate `fb01-converter-linux-x86_64` artifact. These are Linux x86-64 builds only, retained for a limited time; they are not Windows builds.
 
 **Build locally:** from the repository root, install Free Pascal and its FCL units, then run:
 
@@ -36,7 +36,7 @@ For TFI/VGI import, also build the separate FB-01 converter into the same `bin` 
 fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tools/FB01_Converter_Pascal/fb01_converter.lpr
 ```
 
-The standalone MIDI extractor does not need the FB-01 converter. See [build instructions](BUILDING.md) for Windows commands and Lazarus projects.
+The standalone MIDI extractor does not need the FB-01 converter. The `MidiQuest_Extractor` binary is also included in the prebuilt artifact. See [build instructions](BUILDING.md) for Windows commands and Lazarus projects.
 
 The Lazarus GUI project is under `apps/MDX4OP_GUI`; the CI workflow builds it independently.
 
