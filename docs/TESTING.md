@@ -28,6 +28,8 @@ Compile and run `tests/test_scanner.lpr`. It covers a valid frame, offsets, leng
 * truncated roots and child chunks whose declared sizes exceed their parent boundary.
 
 ### Yamaha 4OP (planned fixtures)
+
+Keep transport, structural and semantic parameter-range validation separate. Until a model-specific range table has a documented manual/page source, test that the validator refuses to apply another model's limits; do not invent legal ranges. See [the parameter-range audit](../research/YAMAHA_PARAMETER_RANGE_AUDIT.md).
 * VCED and VMEM known-good dumps;
 * all supported extension combinations by model;
 * checksum mismatch;
