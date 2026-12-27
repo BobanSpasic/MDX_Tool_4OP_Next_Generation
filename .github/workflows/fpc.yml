@@ -35,6 +35,10 @@ jobs:
         run: |
           fpc -Fu./core -FE./bin -FU./lib tests/test_fb01_data.lpr
           ./bin/test_fb01_data
+      - name: Build and test native FB-01 SysEx support
+        run: |
+          fpc -Fu./core -FE./bin -FU./lib tests/test_fb01_sysex.lpr
+          ./bin/test_fb01_sysex
       - name: Build and test MDX4OP CLI import support
         run: |
           fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
