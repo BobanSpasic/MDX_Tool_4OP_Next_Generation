@@ -16,6 +16,8 @@ begin
   Voice.Data[$3A] := $C0; // mono + portamento 64
   Voice.Data[$3B] := $25; // modulation wheel + pitch bend 5
   // FB-01 OP4 is mapped to the first 4OP internal operator slot (offset 30).
+  Voice.Data[28] := 18; // FB-01 OP2 attack rate
+  Voice.Data[36] := 22; // FB-01 OP3 attack rate
   Voice.Data[40] := 50;
   Voice.Data[41] := $D0; // negative level scaling, KVS 5
   Voice.Data[42] := $A3; // LS depth 10, TL adjust 3
@@ -30,7 +32,9 @@ begin
     if not FB01To4OPVMEM(Voice, ftmTX81Z, VMEM, Report) then
       raise Exception.Create('FB-01 to 4OP conversion returned false');
     if VMEM[40] <> 45 then raise Exception.Create('Algorithm/feedback mapping failed');
-    if VMEM[30] <> 31 then raise Exception.Create('OP4 attack-rate mapping failed');
+    if VMEM[30] <> 31 then raise Exception.Create('FB-01 OP4 -> VMM OP1 attack-rate mapping failed');
+    if VMEM[10] <> 22 then raise Exception.Create('FB-01 OP3 -> VMM OP2 attack-rate mapping failed');
+    if VMEM[20] <> 18 then raise Exception.Create('FB-01 OP2 -> VMM OP3 attack-rate mapping failed');
     if VMEM[31] <> 7 then raise Exception.Create('OP4 decay-rate mapping failed');
     if VMEM[33] <> 4 then raise Exception.Create('OP4 release/level mapping failed');
     if VMEM[39] shr 6 <> 0 then raise Exception.Create('TX81Z negative level-scaling must be disabled');
