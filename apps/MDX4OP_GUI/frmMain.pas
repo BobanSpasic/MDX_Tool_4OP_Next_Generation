@@ -56,7 +56,10 @@ type
     FVoiceList: TListBox;
     FModel: TComboBox;
     FLog: TMemo;
+    FVoiceTitle: TLabel;
+    FLogTitle: TLabel;
     FInspectorHeader: TLabel;
+    FHexLegend: TLabel;
     FHexGrid: TStringGrid;
     FParamTree: TTreeView;
 
@@ -262,10 +265,22 @@ begin
   FFileList.Sorted := True;
   FFileList.OnClick := @FileListClick;
 
+  FVoiceTitle := TLabel.Create(Self);
+  FVoiceTitle.Parent := FVoicePanel;
+  FVoiceTitle.Align := alTop;
+  FVoiceTitle.Height := 22;
+  FVoiceTitle.Caption := 'Voices / records';
+
   FVoiceList := TListBox.Create(Self);
   FVoiceList.Parent := FVoicePanel;
   FVoiceList.Align := alClient;
   FVoiceList.OnClick := @VoiceListClick;
+
+  FLogTitle := TLabel.Create(Self);
+  FLogTitle.Parent := FVoicePanel;
+  FLogTitle.Align := alBottom;
+  FLogTitle.Height := 22;
+  FLogTitle.Caption := 'Diagnostics';
 
   FSplitterVoiceLog := TSplitter.Create(Self);
   FSplitterVoiceLog.Parent := FVoicePanel;
@@ -287,6 +302,13 @@ begin
   FInspectorHeader.Height := 26;
   FInspectorHeader.Layout := tlCenter;
   FInspectorHeader.Caption := 'Hex inspector — select a file and voice';
+
+  FHexLegend := TLabel.Create(Self);
+  FHexLegend.Parent := FInspectorPanel;
+  FHexLegend.Align := alTop;
+  FHexLegend.Height := 22;
+  FHexLegend.Font.Size := 8;
+  FHexLegend.Caption := 'Legend: Header / OP4 / OP2 / OP3 / OP1 / Global / Name / Pitch EG / ACED / Extended / Reserved / Checksum / Footer';
 
   FParamTree := TTreeView.Create(Self);
   FParamTree.Parent := FInspectorPanel;
@@ -313,7 +335,7 @@ begin
   for X := 1 to 16 do FHexGrid.ColWidths[X] := 38;
   FHexGrid.ColWidths[17] := 150;
   FHexGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine,
-    goHorzLine, goColSizing, goRowSelect];
+    goHorzLine, goColSizing];
   FHexGrid.DefaultDrawing := False;
   FHexGrid.OnDrawCell := @HexDrawCell;
   FHexGrid.OnSelectCell := @HexSelectCell;
@@ -494,7 +516,7 @@ begin
       if IsBankFrame then
       begin
         D := Dumps[BankDumpIndex];
-        FrameBytes := ReadBytesAt(S, D.Offset, D.FrameLength);
+        FrameBytes := ReadBytesAt(S, D.Offset, Integer(D.FrameLength));
         FLog.Lines.Add('Detected Yamaha 4-OP VMEM SysEx bank.');
       end
       else
@@ -549,8 +571,9 @@ begin
           CopyVMEMParams(Voice, Data);
           NameText := Voice.GetVoiceName;
           HexBytes := Copy(Data);
-          AddVoiceRecord(NameText, Data, HexBytes, 0, Dumps[I].Offset,
+          AddVoiceRecord(NameText, Data, HexBytes, 0, 0,
             False, True);
+          FLog.Lines.Add(Format('  Decoded VCED voice at source offset %d', [Dumps[I].Offset]));
           Inc(VoiceCount);
         end;
         BundleStart := Dumps[I].Offset + Dumps[I].FrameLength;
@@ -563,8 +586,7 @@ begin
     begin
       FLog.Lines.Add('No supported Yamaha 4-OP voice records were detected.');
       FLog.Lines.Add('The file may be a valid but currently unsupported format.');
-      Count := S.Size;
-      if Count > 4096 then Count := 4096;
+      if S.Size > 4096 then Count := 4096 else Count := Integer(S.Size);
       FHexBytes := ReadBytesAt(S, 0, Count);
       FHexBaseOffset := -1;
       FHexSourceOffset := 0;
@@ -605,8 +627,8 @@ begin
     FInspectorHeader.Caption := Format('%s — VMEM bank frame at source offset $%.8x; voice %d',
       [R.Name, R.HexSourceOffset, Index + 1])
   else if R.IsDecodedView then
-    FInspectorHeader.Caption := Format('%s — decoded canonical VMEM (source VCED offset $%.8x)',
-      [R.Name, R.HexSourceOffset])
+    FInspectorHeader.Caption := Format('%s — decoded canonical VMEM; source VCED offset is listed in diagnostics',
+      [R.Name])
   else
     FInspectorHeader.Caption := Format('%s — VMEM record at source offset $%.8x',
       [R.Name, R.HexSourceOffset]);
@@ -794,12 +816,14 @@ begin
   AddParameter(AParent, 'Decay 1 level', ABaseOffset + 4, 1, AGroup);
   AddParameter(AParent, 'Level scaling', ABaseOffset + 5, 1, AGroup);
   PackedNode := FParamTree.Items.AddChild(AParent, 'AME / EBS / KVS');
+  AddParameter(PackedNode, 'Packed byte', ABaseOffset + 6, 1, AGroup);
   AddParameter(PackedNode, 'AME', ABaseOffset + 6, 1, AGroup, 6, 1);
   AddParameter(PackedNode, 'EBS', ABaseOffset + 6, 1, AGroup, 3, 1);
   AddParameter(PackedNode, 'Key velocity sensitivity', ABaseOffset + 6, 1, AGroup, 0, 3);
   AddParameter(AParent, 'Output level', ABaseOffset + 7, 1, AGroup);
   AddParameter(AParent, 'Frequency', ABaseOffset + 8, 1, AGroup);
   PackedNode := FParamTree.Items.AddChild(AParent, 'LS2 / KVS2 / RS / DET');
+  AddParameter(PackedNode, 'Packed byte', ABaseOffset + 9, 1, AGroup);
   AddParameter(PackedNode, 'LS2', ABaseOffset + 9, 1, AGroup, 6, 1);
   AddParameter(PackedNode, 'KVS2', ABaseOffset + 9, 1, AGroup, 5, 1);
   AddParameter(PackedNode, 'Rate scaling', ABaseOffset + 9, 1, AGroup, 3, 2);
@@ -830,6 +854,7 @@ begin
 
   GroupNode := FParamTree.Items.AddChild(Root, 'Global parameters  [28-38]');
   PackedNode := FParamTree.Items.AddChild(GroupNode, 'SY / FBL / ALG');
+  AddParameter(PackedNode, 'Packed byte', 40, 1, HG_GLOBAL);
   AddParameter(PackedNode, 'System flag', 40, 1, HG_GLOBAL, 6, 1);
   AddParameter(PackedNode, 'Feedback', 40, 1, HG_GLOBAL, 3, 3);
   AddParameter(PackedNode, 'Algorithm', 40, 1, HG_GLOBAL, 0, 3);
@@ -838,12 +863,14 @@ begin
   AddParameter(GroupNode, 'Pitch modulation depth', 43, 1, HG_GLOBAL);
   AddParameter(GroupNode, 'Amplitude modulation depth', 44, 1, HG_GLOBAL);
   PackedNode := FParamTree.Items.AddChild(GroupNode, 'PMS / AMS / LFW');
+  AddParameter(PackedNode, 'Packed byte', 45, 1, HG_GLOBAL);
   AddParameter(PackedNode, 'PMS', 45, 1, HG_GLOBAL, 4, 3);
   AddParameter(PackedNode, 'AMS', 45, 1, HG_GLOBAL, 2, 2);
   AddParameter(PackedNode, 'LFO waveform', 45, 1, HG_GLOBAL, 0, 2);
   AddParameter(GroupNode, 'Transpose', 46, 1, HG_GLOBAL);
   AddParameter(GroupNode, 'Pitch bend range', 47, 1, HG_GLOBAL);
   PackedNode := FParamTree.Items.AddChild(GroupNode, 'CH / MO / SU / PO / PM');
+  AddParameter(PackedNode, 'Packed byte', 48, 1, HG_GLOBAL);
   AddParameter(PackedNode, 'Channel flag', 48, 1, HG_GLOBAL, 4, 1);
   AddParameter(PackedNode, 'Mono', 48, 1, HG_GLOBAL, 3, 1);
   AddParameter(PackedNode, 'Sustain', 48, 1, HG_GLOBAL, 2, 1);
@@ -881,7 +908,7 @@ begin
   AddParameter(GroupNode, 'Foot controller pitch', 82, 1, HG_ACED);
   AddParameter(GroupNode, 'Foot controller amplitude', 83, 1, HG_ACED);
 
-  GroupNode := FParamTree.Items.AddChild(Root, 'V50 / DX11 extended data  [54-73]');
+  GroupNode := FParamTree.Items.AddChild(Root, 'V50 / DX11 extended data  [54-64]');
   AddParameter(GroupNode, 'Aftertouch pitch', 84, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Aftertouch amplitude', 85, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Aftertouch pitch bias', 86, 1, HG_EXTENDED);
@@ -902,8 +929,7 @@ begin
   for I := 101 to 127 do
     AddParameter(GroupNode, Format('Reserved byte %d', [I]), I, 1, HG_RESERVED);
 
-  Root.Expand(False);
-  FParamTree.Items[1].Expand(False);
+  FParamTree.FullExpand;
 end;
 
 function TMainForm.FindParameterNodeForByte(AByteOffset: Integer): TTreeNode;
