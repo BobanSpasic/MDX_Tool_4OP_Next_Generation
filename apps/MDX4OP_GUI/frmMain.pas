@@ -581,10 +581,10 @@ begin
         NameText := Voice.GetVoiceName;
         if IsBankFrame then
           AddVoiceRecord(NameText, Data, FrameBytes, 6 + (I - 1) * 128,
-            D.Offset, True, False)
+            D.Offset, True, False, pfVMEM)
         else
           AddVoiceRecord(NameText, Data, FrameBytes, (I - 1) * 128,
-            0, False, False);
+            0, False, False, pfVMEM);
       end;
       FLog.Lines.Add('Voice records loaded: ' + IntToStr(Length(FVoiceRecords)));
     end
@@ -602,7 +602,7 @@ begin
           NameText := Voice.GetVoiceName
         else
           NameText := '';
-        AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, False);
+        AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, False, pfVMEM);
       end;
       FLog.Lines.Add(Format('Detected raw VMEM records: %d', [Count]));
       FLog.Lines.Add('Integrity: file length matches complete 128-byte record boundaries.');
@@ -617,12 +617,12 @@ begin
         if Voice.Load_Voice_FromStream(S, BundleStart) then
         begin
           Voice.Model := SelectedModel;
-          CopyVMEMParams(Voice, Data);
+          CopyVCEDParams(Voice, Data);
           NameText := Voice.GetVoiceName;
-          HexBytes := Copy(Data, 0, Length(Data));
-          AddVoiceRecord(NameText, Data, HexBytes, 0, 0,
-            False, True);
-          FLog.Lines.Add(Format('  Decoded VCED voice at source offset %d', [Dumps[I].Offset]));
+          HexBytes := ReadBytesAt(S, Dumps[I].Offset, Integer(Dumps[I].FrameLength));
+          AddVoiceRecord(NameText, Data, HexBytes, 6, Dumps[I].Offset,
+            True, False, pfVCED);
+          FLog.Lines.Add(Format('  VCED source frame at offset %d; associated extension frames are decoded by the voice container.', [Dumps[I].Offset]));
           Inc(VoiceCount);
         end;
         BundleStart := Integer(Dumps[I].Offset + Dumps[I].FrameLength);
