@@ -4,7 +4,7 @@ program fb01_converter;
 
 uses
   Classes, SysUtils, untFB01Data, untFB01SysEx, untFB01Convert,
-  unt4OPVoice, untYamaha4OPProfiles, untYamaha4OPSysEx;
+  unt4OPVoice, untYamaha4OPProfiles, untYamaha4OPSysEx, untSMFScanner;
 
 type
   TVMEMArray = array of TFB01VMEM;
@@ -12,8 +12,8 @@ type
 procedure Usage;
 begin
   WriteLn('FB-01 Converter (native Free Pascal)');
-  WriteLn('  fb01_converter --from-fb01 <input.fb1|input.syx> <output.vmm|output.syx> [tx81z|dx21|dx11|v50]');
-  WriteLn('  fb01_converter --to-fb01   <input.tfi|input.vgi|input.vmm|input.syx> <output.fb1|output.syx> [tx81z|dx21|dx11|v50]');
+  WriteLn('  fb01_converter --from-fb01 <input.fb1|input.syx|input.mid> <output.vmm|output.syx> [tx81z|dx21|dx11|v50]');
+  WriteLn('  fb01_converter --to-fb01   <input.tfi|input.vgi|input.vmm|input.syx|input.mid> <output.fb1|output.syx> [tx81z|dx21|dx11|v50]');
   WriteLn('  fb01_converter --to-4op     <input.tfi|input.vgi> <output.vmm|output.syx> [tx81z|dx21|dx11|v50]');
   WriteLn('  fb01_converter --help');
   WriteLn;
@@ -39,6 +39,71 @@ begin
     ymV50: Result := ftmV50;
   else
     Result := ftmTX81Z;
+  end;
+end;
+
+function ExtractSMFSysEx(AInput: TMemoryStream; out AData: TMemoryStream;
+  out ErrorText: string): Boolean;
+var
+  Info: TSMFInfo;
+  Events: TSMFSysExEvents;
+  E: TSMFSysExEvent;
+  Frame: TMemoryStream;
+  I: Integer;
+begin
+  Result := False;
+  ErrorText := '';
+  AData := TMemoryStream.Create;
+  Frame := nil;
+  try
+    ScanStandardMIDI(AInput, Info, Events);
+    if not Info.IsStandardMIDI then
+    begin
+      ErrorText := 'Input is not a valid Standard MIDI File: ' + Info.Warning;
+      Exit;
+    end;
+    for I := 0 to High(Events) do
+    begin
+      E := Events[I];
+      if E.StatusByte = $F0 then
+      begin
+        if Frame <> nil then
+        begin
+          Frame.Free;
+          Frame := nil;
+        end;
+        Frame := TMemoryStream.Create;
+        Frame.WriteByte($F0);
+        AInput.Position := E.DataOffset;
+        if E.DataLength > 0 then Frame.CopyFrom(AInput, E.DataLength);
+        if E.Terminated then
+        begin
+          Frame.Position := 0;
+          AData.CopyFrom(Frame, 0);
+          FreeAndNil(Frame);
+        end;
+      end
+      else if (E.StatusByte = $F7) and (Frame <> nil) then
+      begin
+        AInput.Position := E.DataOffset;
+        if E.DataLength > 0 then Frame.CopyFrom(AInput, E.DataLength);
+        if E.Terminated then
+        begin
+          Frame.Position := 0;
+          AData.CopyFrom(Frame, 0);
+          FreeAndNil(Frame);
+        end;
+      end;
+    end;
+    if Frame <> nil then
+      ErrorText := 'MIDI file contains an unterminated SysEx sequence; incomplete data was ignored';
+    Result := AData.Size > 0;
+    if not Result and (ErrorText = '') then
+      ErrorText := 'No complete SysEx messages were found in the MIDI file';
+    AData.Position := 0;
+  finally
+    Frame.Free;
+    if not Result then FreeAndNil(AData);
   end;
 end;
 
@@ -85,7 +150,15 @@ begin
   S := TMemoryStream.Create;
   try
     S.LoadFromFile(FileName);
-    if SameText(ExtractFileExt(FileName), '.syx') then
+    if SameText(ExtractFileExt(FileName), '.mid') then
+    begin
+      // Standard MIDI SysEx events are assembled into ordinary F0..F7 frames.
+      var MidiData: TMemoryStream;
+      if not ExtractSMFSysEx(S, MidiData, ErrorText) then Exit;
+      S.Free;
+      S := MidiData;
+    end;
+    if SameText(ExtractFileExt(FileName), '.syx') or SameText(ExtractFileExt(FileName), '.mid') then
     begin
       ScanYamaha4OP(S, Dumps, True);
       BundleStart := 0;
@@ -210,11 +283,19 @@ var
   Report, VoiceReport: TStringList;
 begin
   Result := False;
-  if SameText(ExtractFileExt(InputName), '.syx') then
+  if SameText(ExtractFileExt(InputName), '.syx') or SameText(ExtractFileExt(InputName), '.mid') then
   begin
     Input := TMemoryStream.Create;
     try
       Input.LoadFromFile(InputName);
+      if SameText(ExtractFileExt(InputName), '.mid') then
+      begin
+        var MidiData: TMemoryStream;
+        if not ExtractSMFSysEx(Input, MidiData, ErrorText) then
+          raise Exception.Create(ErrorText);
+        Input.Free;
+        Input := MidiData;
+      end;
       if not FB01ParseSysEx(Input, Voices, Infos, ErrorText) then
         raise Exception.Create(ErrorText);
     finally Input.Free end;
