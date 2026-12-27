@@ -45,6 +45,7 @@ python3 tools/FB01_Converter/fb01_converter.py --engine stable --check to-fb01 s
 
 Options:
 - `--engine beta|stable`: select the TXconvert release (default: beta).
+- `--target-model tx81z|dx21|dx11|v50`: 4OP target for `from-fb01` and `to-4op` (default: TX81Z).
 - `--channel 1..16`: MIDI channel written into generated SysEx.
 - `--check`: validate incoming Yamaha SysEx checksums.
 - `--split`: write separate patch files; default is one combined output file.
