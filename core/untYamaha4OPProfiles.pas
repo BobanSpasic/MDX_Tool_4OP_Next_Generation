@@ -21,6 +21,8 @@ function TryParseModelName(const AText: string; out AModel: TYamaha4OPModel): Bo
 
 implementation
 
+uses SysUtils;
+
 function GetExtensionPolicy(AModel: TYamaha4OPModel): TYamaha4OPExtensionPolicy;
 begin
   Result.HasACED := False;
