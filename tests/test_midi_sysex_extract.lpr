@@ -109,6 +109,8 @@ begin
     DeleteFile(OutDir + '/events/event_000005_track_0003_f0.bin');
     RemoveDir(OutDir + '/events');
     RemoveDir(OutDir);
+    Report.Free;
+    Report := nil;
     Source.Clear;
     PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$02,$00,$02,$00,$60]);
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
