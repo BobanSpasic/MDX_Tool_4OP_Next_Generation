@@ -153,22 +153,22 @@ const
 constructor TMainForm.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  FSelectedParamOffset := -1;
-  FSelectedParamLength := 0;
-  FHexBaseOffset := -1;
-  FUpdatingSelection := False;
 end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
 var
   X: Integer;
 begin
+  FSelectedParamOffset := -1;
+  FSelectedParamLength := 0;
+  FHexBaseOffset := -1;
+  FUpdatingSelection := False;
   FDirPath.Text := GetCurrentDir;
-  FLog.Lines.Add('Diagnostics will appear here.');
   FHexGrid.Cells[0, 0] := 'Source offset';
   for X := 0 to 15 do FHexGrid.Cells[X + 1, 0] := IntToHex(X, 2);
   FHexGrid.Cells[17, 0] := 'ASCII';
   RefreshFileList;
+  FLog.Lines.Add('Diagnostics will appear here.');
 end;
 
 destructor TMainForm.Destroy;
