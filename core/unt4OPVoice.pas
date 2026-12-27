@@ -475,20 +475,11 @@ type
 implementation
 
 procedure T4OPVoiceContainer.SetModel(AModel: TYamaha4OPModel);
-var
-  ReservedACED2: array[4..9] of Byte;
-  i: Integer;
 begin
-  // Keep the original extension bytes: they are independent of the packed
-  // VMEM representation and are reserved (not V50 controls) on DX11.
-  for i := 4 to 9 do
-    ReservedACED2[i] := F4OP_V50_VCED_Params.ACED2.params[i];
+  // Model selection changes interpretation and validation policy only.
+  // Do not rebuild VCED from VMEM here: that would normalize values (notably
+  // DX21 release-rate zero) and could overwrite extension bytes.
   FModel := AModel;
-  // Re-decode the preserved packed record using the selected model's semantics.
-  F4OP_V50_VCED_Params := VMEMtoVCED(F4OP_V50_VMEM_Params);
-  if AModel = ymDX11 then
-    for i := 4 to 9 do
-      F4OP_V50_VCED_Params.ACED2.params[i] := ReservedACED2[i];
 end;
 
 function T4OPVoiceContainer.VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
@@ -778,7 +769,7 @@ begin
   t.VCED.OP4_Attack_Rate := aPar.VMEM.OP4_Attack_Rate and 31;
   t.VCED.OP4_Decay_1_Rate := aPar.VMEM.OP4_Decay_1_Rate and 31;
   t.VCED.OP4_Decay_2_Rate := aPar.VMEM.OP4_Decay_2_Rate and 31;
-  t.VCED.OP4_Release_Rate := max(1, aPar.VMEM.OP4_Release_Rate and 15);
+  t.VCED.OP4_Release_Rate := aPar.VMEM.OP4_Release_Rate and 15;
   t.VCED.OP4_Decay_1_Level := aPar.VMEM.OP4_Decay_1_Level and 15;
   t.VCED.OP4_Level_Scaling := aPar.VMEM.OP4_Level_Scaling and 127;
   t.VCED.OP4_Rate_Scaling := (aPar.VMEM.OP4_LS2_KVS2_RS_DET shr 3) and 3;
@@ -808,7 +799,7 @@ begin
   t.VCED.OP3_Attack_Rate := aPar.VMEM.OP3_Attack_Rate and 31;
   t.VCED.OP3_Decay_1_Rate := aPar.VMEM.OP3_Decay_1_Rate and 31;
   t.VCED.OP3_Decay_2_Rate := aPar.VMEM.OP3_Decay_2_Rate and 31;
-  t.VCED.OP3_Release_Rate := max(1, aPar.VMEM.OP3_Release_Rate and 15);
+  t.VCED.OP3_Release_Rate := aPar.VMEM.OP3_Release_Rate and 15;
   t.VCED.OP3_Decay_1_Level := aPar.VMEM.OP3_Decay_1_Level and 15;
   t.VCED.OP3_Level_Scaling := aPar.VMEM.OP3_Level_Scaling and 127;
   t.VCED.OP3_Rate_Scaling := (aPar.VMEM.OP3_LS2_KVS2_RS_DET shr 3) and 3;
@@ -838,7 +829,7 @@ begin
   t.VCED.OP2_Attack_Rate := aPar.VMEM.OP2_Attack_Rate and 31;
   t.VCED.OP2_Decay_1_Rate := aPar.VMEM.OP2_Decay_1_Rate and 31;
   t.VCED.OP2_Decay_2_Rate := aPar.VMEM.OP2_Decay_2_Rate and 31;
-  t.VCED.OP2_Release_Rate := max(1, aPar.VMEM.OP2_Release_Rate and 15);
+  t.VCED.OP2_Release_Rate := aPar.VMEM.OP2_Release_Rate and 15;
   t.VCED.OP2_Decay_1_Level := aPar.VMEM.OP2_Decay_1_Level and 15;
   t.VCED.OP2_Level_Scaling := aPar.VMEM.OP2_Level_Scaling and 127;
   t.VCED.OP2_Rate_Scaling := (aPar.VMEM.OP2_LS2_KVS2_RS_DET shr 3) and 3;
@@ -868,7 +859,7 @@ begin
   t.VCED.OP1_Attack_Rate := aPar.VMEM.OP1_Attack_Rate and 31;
   t.VCED.OP1_Decay_1_Rate := aPar.VMEM.OP1_Decay_1_Rate and 31;
   t.VCED.OP1_Decay_2_Rate := aPar.VMEM.OP1_Decay_2_Rate and 31;
-  t.VCED.OP1_Release_Rate := max(1, aPar.VMEM.OP1_Release_Rate and 15);
+  t.VCED.OP1_Release_Rate := aPar.VMEM.OP1_Release_Rate and 15;
   t.VCED.OP1_Decay_1_Level := aPar.VMEM.OP1_Decay_1_Level and 15;
   t.VCED.OP1_Level_Scaling := aPar.VMEM.OP1_Level_Scaling and 127;
   t.VCED.OP1_Rate_Scaling := (aPar.VMEM.OP1_LS2_KVS2_RS_DET shr 3) and 3;
