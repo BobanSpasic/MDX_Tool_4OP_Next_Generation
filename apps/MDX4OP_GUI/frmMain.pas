@@ -371,6 +371,15 @@ begin
   Move(P.AMEM3.params[0], AData[84], 44);
 end;
 
+procedure TMainForm.CopyVCEDParams(AVoice: T4OPVoiceContainer; out AData: TBytes);
+var
+  P: T4OP_V50_VCED_Params;
+begin
+  P := AVoice.Get_VCED_Params;
+  SetLength(AData, 93);
+  Move(P.VCED.params[0], AData[0], 93);
+end;
+
 procedure TMainForm.RefreshFileList;
 var
   SR: TSearchRec;
@@ -431,7 +440,7 @@ end;
 
 procedure TMainForm.AddVoiceRecord(const AName: string; const AData,
   AHexData: TBytes; AHexBaseOffset: Integer; AHexSourceOffset: Int64;
-  AHexIsSysExFrame, AIsDecodedView: Boolean);
+  AHexIsSysExFrame, AIsDecodedView: Boolean; AParamFormat: TParameterFormat);
 var
   N: Integer;
   VoiceName: string;
@@ -447,6 +456,7 @@ begin
   FVoiceRecords[N].HexSourceOffset := AHexSourceOffset;
   FVoiceRecords[N].HexIsSysExFrame := AHexIsSysExFrame;
   FVoiceRecords[N].IsDecodedView := AIsDecodedView;
+  FVoiceRecords[N].ParamFormat := AParamFormat;
   FVoiceList.Items.Add(Format('%.2d  %s', [N + 1, VoiceName]));
 end;
 
