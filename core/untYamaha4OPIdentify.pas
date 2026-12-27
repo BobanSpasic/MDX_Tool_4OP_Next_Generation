@@ -208,7 +208,13 @@ begin
     if (AResult.VoiceRecordCount = 100) and
        (AResult.NonInitVoiceCount >= 80) then
     begin
-      AddEvidence(AResult.Evidence, '100 voice records with at least 80 non-INIT names are consistent with a V50-sized collection, but librarian exports and assembled banks make this non-identifying');
+      begin
+        // Collection size is a weak clue only: librarian exports and hand-
+        // assembled sets can combine voices from different instruments.
+        // Record it as a low-weight V50 candidate, never as unique proof.
+        Inc(AResult.Scores[ymV50], 15);
+        AddEvidence(AResult.Evidence, '100 voice records with at least 80 non-INIT names weakly favor a V50-sized collection; librarian exports and assembled banks make this non-identifying');
+      end;
     end
     else if (AResult.VoiceRecordCount = 32) then
       AddEvidence(AResult.Evidence, '32-record bank geometry is shared by several 4-OP models; not model-exclusive');
