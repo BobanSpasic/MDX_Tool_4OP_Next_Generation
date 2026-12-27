@@ -26,11 +26,11 @@ begin
     Check(TryParseModelName('dx11', ParsedModel), 'DX11 model name parses');
     Check(ParsedModel = ymDX11, 'DX11 name maps to internal DX11 model');
     Check(TryParseModelName('V2', ParsedModel), 'regional V2 alias parses case-insensitively');
-    Check(Voice.Model = ymDX11, 'V2 alias maps to the same internal DX11 model');
+    Check(ParsedModel = ymDX11, 'V2 alias maps to the same internal DX11 model');
     Check(TryParseModelName('Yamaha V2', ParsedModel), 'qualified Yamaha V2 alias parses');
-    Check(Voice.Model = ymDX11, 'qualified V2 alias maps to DX11');
+    Check(ParsedModel = ymDX11, 'qualified V2 alias maps to DX11');
     Check(TryParseModelName('dx11/v2', ParsedModel), 'combined DX11/V2 alias parses');
-    Check(Voice.Model = ymDX11, 'combined alias maps to DX11');
+    Check(ParsedModel = ymDX11, 'combined alias maps to DX11');
     Check(not TryParseModelName('V2X', ParsedModel), 'unknown near-match is not accepted');
 
     SetLength(VCED, 93);
