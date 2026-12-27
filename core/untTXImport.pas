@@ -90,6 +90,42 @@ begin
   if Result = '' then Result := 'VOICE';
 end;
 
+procedure AddSoundDiverVoice(var AVoices: TTXImportedVoices;
+  const AData: TBytes; ARecordOffset, ANameLength: SizeInt);
+var
+  V: TTXImportedVoice;
+  N: SizeInt;
+begin
+  if (ANameLength < 0) or (ANameLength > 10) or
+     (ARecordOffset + ANameLength + 30 + 50 > Length(AData)) or
+     (ARecordOffset + ANameLength + 30 + 90 > Length(AData)) or
+     (ARecordOffset + 22 + ANameLength > Length(AData)) then
+    raise EReadError.Create('Truncated SoundDiver TX81Z voice record');
+  GetDefaultVMEM(V);
+  Move(AData[ARecordOffset + ANameLength + 30], V[0], 50);
+  if ANameLength > 0 then
+    Move(AData[ARecordOffset + 22], V[57], ANameLength);
+  if ANameLength < 10 then
+    FillChar(V[57 + ANameLength], 10 - ANameLength, $20);
+  Move(AData[ARecordOffset + ANameLength + 87], V[67], 33);
+  N := Length(AVoices);
+  SetLength(AVoices, N + 1);
+  AVoices[N] := V;
+end;
+
+procedure AddCompactVoice(var AVoices: TTXImportedVoices;
+  const AData: TBytes; AOffset, ALength: SizeInt);
+var N: SizeInt;
+begin
+  if (AOffset < 0) or (ALength <= 0) or (ALength > 128) or
+     (AOffset + ALength > Length(AData)) then
+    raise EReadError.Create('Compact voice record outside file bounds');
+  N := Length(AVoices);
+  SetLength(AVoices, N + 1);
+  GetDefaultVMEM(AVoices[N]);
+  Move(AData[AOffset], AVoices[N][0], ALength);
+end;
+
 function ImportTXConvertFile(const AInputFile, AOutputDir: string;
   AModel: TYamaha4OPModel; out AFormat: string;
   AReport: TStrings): Integer;
@@ -187,6 +223,44 @@ begin
           AddVoice(Voices, Data, Marker - 67, 128);
       P := Marker + 6;
     end;
+  end
+  else if (Ext = '.lib') and BytesMatch(Data, 0, 'MROF') then
+  begin
+    AFormat := 'Emagic SoundDiver TX81Z library';
+    P := 0;
+    while True do
+    begin
+      Marker := FindBytes(Data, 'TNEL', P);
+      if Marker < 0 then Break;
+      if Marker + 22 > Length(Data) then
+        raise EReadError.Create('Truncated SoundDiver voice header');
+      Count := Data[Marker + 21];
+      AddSoundDiverVoice(Voices, Data, Marker, Count);
+      P := Marker + Count + 30 + 90;
+    end;
+  end
+  else if (Ext = '.lib') and (Length(Data) = 4876) and
+          BytesMatch(Data, $1D, 'Yamaha TX81Z') then
+  begin
+    AFormat := 'Opcode Galaxy TX81Z library';
+    AddRecords(Voices, Data, $07B3, 84, 32, 84);
+  end
+  else if BytesMatch(Data, $1C, 'TX81Z Voice') then
+  begin
+    AFormat := 'Opcode Galaxy TX81Z voice collection';
+    Count := (Length(Data) - 66) div 84;
+    if (Count <= 0) or ($42 + Count * 84 > Length(Data)) then
+      raise EReadError.Create('Invalid Opcode Galaxy TX81Z voice collection');
+    AddRecords(Voices, Data, $42, 84, Count, 84);
+  end
+  else if (Length(Data) > $F6) and
+          BytesMatch(Data, $48, 'ccc222') and
+          BytesMatch(Data, $9C, 'ccc222') and
+          BytesMatch(Data, $F0, 'ccc222') then
+  begin
+    AFormat := 'Opcode Galaxy TX81Z compact voice bank';
+    Count := (Length(Data) - 5) div 84;
+    if Count > 0 then AddRecords(Voices, Data, 5, 84, Count, 84);
   end
   else if (Ext = '.vmm') or (Ext = '.bin') then
   begin
