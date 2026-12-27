@@ -50,9 +50,11 @@ end;
 var
   S: TMemoryStream;
   Frames: TSysExFrames;
-  Dump: TYamaha4OPDump;\n  Temp: TMemoryStream;
+  Dump: TYamaha4OPDump;
+  Temp: TMemoryStream;
 begin
   S := TMemoryStream.Create;
+  Temp := TMemoryStream.Create;
   try
     BuildVCED(S, 0);
     ScanSysEx(S, Frames, True);
@@ -128,6 +130,7 @@ begin
 
     WriteLn('All Yamaha 4OP parser tests passed.');
   finally
+    Temp.Free;
     S.Free;
   end;
 end.
