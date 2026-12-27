@@ -57,7 +57,7 @@ begin
   Frame := nil;
   try
     ScanStandardMIDI(AInput, Info, Events);
-    if not Info.IsStandardMIDI then
+    if (not Info.IsStandardMIDI) or (Info.Warning <> '') then
     begin
       ErrorText := 'Input is not a valid Standard MIDI File: ' + Info.Warning;
       Exit;
@@ -134,7 +134,7 @@ end;
 function Load4OPVMEM(const FileName: string; Model: TYamaha4OPModel;
   out Items: TVMEMArray; Report: TStrings; out ErrorText: string): Boolean;
 var
-  S: TMemoryStream;
+  S, MidiData: TMemoryStream;
   Dumps: TYamaha4OPDumps;
   D: TYamaha4OPDump;
   I, J: Integer;
@@ -153,7 +153,6 @@ begin
     if SameText(ExtractFileExt(FileName), '.mid') then
     begin
       // Standard MIDI SysEx events are assembled into ordinary F0..F7 frames.
-      var MidiData: TMemoryStream;
       if not ExtractSMFSysEx(S, MidiData, ErrorText) then Exit;
       S.Free;
       S := MidiData;
@@ -278,7 +277,7 @@ var
   V: TFB01VMEM;
   I: Integer;
   ErrorText: string;
-  Input: TMemoryStream;
+  Input, MidiData: TMemoryStream;
   Output: TMemoryStream;
   Report, VoiceReport: TStringList;
 begin
@@ -290,7 +289,6 @@ begin
       Input.LoadFromFile(InputName);
       if SameText(ExtractFileExt(InputName), '.mid') then
       begin
-        var MidiData: TMemoryStream;
         if not ExtractSMFSysEx(Input, MidiData, ErrorText) then
           raise Exception.Create(ErrorText);
         Input.Free;
