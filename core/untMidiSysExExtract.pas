@@ -51,9 +51,9 @@ begin
   begin
     if Remaining > SizeOf(Buffer) then N := SizeOf(Buffer)
     else N := Remaining;
-    if AInput.Read(Buffer, N) <> N then
+    if AInput.Read(Buffer, Integer(N)) <> Integer(N) then
       raise Exception.Create('Unexpected end of MIDI stream while copying SysEx payload');
-    AOutput.WriteBuffer(Buffer, N);
+    AOutput.WriteBuffer(Buffer, Integer(N));
     Dec(Remaining, N);
   end;
 end;
