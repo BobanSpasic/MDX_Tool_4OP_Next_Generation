@@ -124,6 +124,15 @@ The immediate plan is to use the archive as a documented format and behavior ref
 
 The generated inventory is a navigation aid. The format and conversion claims above were checked against the actual source paths in both archives, but MDX Tool compatibility is not yet implemented or validated.
 
+## Native Pascal SysEx implementation note
+
+The Free Pascal layer now handles the two documented bank-transfer shapes separately:
+- Yamaha format 0CH RAM1 bulk dump: two nibble-packed, independently checksummed blocks (0x2000 and 0x1040 encoded bytes).
+- TXconvert-compatible bank load/dump: a 32-byte nibble-packed identifier block followed by 48 independently checksummed 64-byte voice blocks (each 0x0100 encoded bytes).
+- Single-voice bulk messages: 64-byte voices encoded as 128 low/high nibble bytes with a per-message checksum.
+
+The bank writer emits the 49-block bank format; the parser recognizes both that format and the 0CH RAM1 transfer. The voice writer uses the FB-01 instrument message form (0x28..0x2F). Checksum and nibble-order handling is covered by synthetic round-trip tests; real FB-01 captures are still required for hardware validation.
+
 ## FB-01 fixture gap
 
 The existing `BobanSpasic/4OP_SysEX` repository was checked as a possible validation corpus. Its current 243-file tree contains DX11, DX21, DX100, and V50 material, but no FB-01-named fixtures. It can validate the 4OP side of a conversion, but it does not replace native FB-01 input/output fixtures.
