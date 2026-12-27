@@ -1402,13 +1402,6 @@ begin
     aStream.WriteByte(GetACEDChecksum); aStream.WriteByte($F7);
   end;
 
-  aStream.WriteByte($F0);
-  aStream.WriteByte($43);
-  aStream.WriteByte(FCh);
-  aStream.WriteByte($03);
-  aStream.WriteByte($00);
-  aStream.WriteByte($5D);
-  Add_VCED_ToStream(aStream);
   // DS-55 DELAY and YS EFEDS are independent Yamaha extension records.
   // Their presence is determined by the source voice, not by the selected
   // target profile. Never silently drop either block during SysEx export.
