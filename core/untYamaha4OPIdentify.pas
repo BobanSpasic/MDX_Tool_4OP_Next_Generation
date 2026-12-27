@@ -93,7 +93,7 @@ var
   ID: string;
   B: Byte;
   NameText: string;
-  PegNonZero: Boolean;
+  PegNonZero, PegDiffFromInit: Boolean;
   InitPeg: array[0..5] of Byte;
   M, Best: TYamaha4OPModel;
   CandidateText: string;
@@ -115,12 +115,17 @@ begin
         if ReadVoiceName(AStream, D.Offset + 6 + 77, 10, NameText) then
           CountVoiceName(NameText, AResult);
         PegNonZero := False;
+        PegDiffFromInit := False;
         for J := 0 to 5 do
           if ReadAt(AStream, D.Offset + 6 + 87 + J, B) then
+          begin
             if B <> 0 then PegNonZero := True;
-        // TX81Z has no PEG. The six bytes are present in the common 93-byte
-        // VCED layout, so only populated PEG bytes count as positive evidence.
-        if PegNonZero then AResult.HasPEGData := True;
+            if B <> InitPeg[J] then PegDiffFromInit := True;
+          end;
+        // The six PEG bytes are physically present in the common 93-byte
+        // VCED layout even for models without PEG. Treat only non-zero,
+        // non-initialized values as evidence of actively edited PEG data.
+        if PegNonZero and PegDiffFromInit then AResult.HasPEGData := True;
       end;
       ydkVMEM:
       begin
@@ -143,7 +148,10 @@ begin
         else if ID = 'LM  8036EF' then AResult.HasYSEFEDS := True;
       end;
       ydkV50BlockAnnouncement:
+      begin
+        Inc(AResult.Scores[ymV50], 50);
         AddEvidence(AResult.Evidence, 'V50 block-announcement SysEx structure');
+      end;
     end;
   end;
 
