@@ -1,6 +1,6 @@
 # Yamaha 4OP parameter-range audit
 
-**Status: model-specific VCED validation is implemented for DX21, TX81Z and DX11/V2; TX81Z ACED and DX11 ACED/ACED2 validation are also implemented.** V50 retains its existing dedicated tables. DX11 ACED2 reserved bytes are preserved and deliberately not assigned guessed semantic ranges.
+**Status: model-specific VCED validation is implemented for DX21, TX81Z and DX11/V2; TX81Z ACED and DX11 ACED/ACED2 validation are also implemented.** V50 uses dedicated tables, with explicitly reserved extension bytes preserved rather than assigned guessed semantic ranges.
 
 ## Primary-source evidence
 
@@ -38,7 +38,7 @@ The Yamaha DX11 service manual, Table 1-1, pages 47–48, documents:
 
 Source: https://analogpolyphonic.com/public/files/yamaha-dx11-service-manual.pdf#page=41
 
-The V50 manual separately confirms that ACED2 adds parameters to the TX81Z/DX11 generation and ACED3 adds parameters to the DX11 generation for V50: https://manualzz.com/doc/22289400/yamaha-v50-digital-synthesizer-product-manual
+The V50 manual separately confirms that ACED2 adds parameters to the TX81Z/DX11 generation and ACED3 adds parameters to the DX11 generation for V50. It also states that operator on/off is a temporary editing convenience and cannot be stored in a voice. Source: https://manualzz.com/doc/22289400/yamaha-v50-digital-synthesizer-product-manual
 
 ## Implementation
 
@@ -47,10 +47,10 @@ GetVCEDParameterRange in core/untYamaha4OPProfiles.pas provides model-aware rang
 - TX81Z PEG parameters 87–92 return “not applicable”; they are not falsely range-checked as active parameters.
 - DX11/V2 has active PEG fields and its documented 0–100 BC pitch-bias range.
 - The voice name bytes are checked against the documented 32–127 range.
-- V50 continues using its existing V50-specific tables and normalization.
+- V50 continues using its existing V50-specific tables and normalization. Explicitly reserved V50 ACED2 byte 9 and ACED3 bytes 8..19 are excluded from semantic range checks and normalization.
 - DS-55 DELAY and YS EFEDS data remain preserved; they are not folded into these VCED range profiles.
 
-T4OPVoiceContainer.CheckMinMax now uses these ranges for DX21, TX81Z and DX11/V2. It also validates TX81Z ACED and DX11 ACED/ACED2 fields where the manuals give numeric limits. DX11 ACED2 bytes 4..9 are documented as reserved, so they are preserved but not range-clamped.
+T4OPVoiceContainer.CheckMinMax now uses these ranges for DX21, TX81Z and DX11/V2. It also validates TX81Z ACED and DX11 ACED/ACED2 fields where the manuals give numeric limits. DX11 ACED2 bytes 4..9 are documented as reserved, so they are preserved but not range-clamped. The V50 ACED2 byte 9 and ACED3 bytes 8..19 are likewise explicitly labelled reserved and are now excluded from semantic validation/clamping.
 
 The packed VMEM decoder preserves raw release-rate values, including zero. This matters because DX21 allows 0..15 while TX81Z/DX11 require 1..15: decoding must not silently normalize an invalid TX81Z value or destroy a valid DX21 value. Model-aware validation reports the correct result.
 
@@ -72,7 +72,7 @@ A file can pass transport and structural checks while some extension semantics r
 
 1. Confirm DX11 packed reserved-bit behavior against real DX11/V2 bank dumps when available; the code preserves source bits but does not assign undocumented semantics.
 2. Resolve the TX81Z ACED fixed-frequency-range ambiguity: the manual's numeric range says 1–7 while its explanatory note identifies value 0 as 250 Hz. Current validation accepts 0–7 pending stronger evidence.
-3. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
+3. Complete V50 range verification against original MIDI parameter tables and expand boundary tests for every semantic field.
 4. Add real fixture validation and byte-preserving round-trip tests for each model.
 
 Do not use TX7 PCED or MDX PCEDx performance tables as voice parameter range tables.
