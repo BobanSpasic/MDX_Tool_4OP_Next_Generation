@@ -3,7 +3,7 @@
 | Format / structure | Current status | Notes |
 |---|---|---|
 | Raw MIDIX / .syx binary | Supported for extraction | Raw F0 ... F7 frames; no manufacturer filter. |
-| Standard MIDI File .mid / .midi | Supported for extraction | Bounded MThd / MTrk event parsing; SysEx events are extracted by declared event lengths. |
+| Standard MIDI File (SMF) formats 0, 1 and 2; RIFF/RMID-wrapped SMF | Supported by standalone universal extractor | `MIDI_SysEx_Extractor` scans every track without manufacturer filtering, preserves raw F0/F7 events, reassembles F0 messages across multiple F7 continuations, exports standalone F7 escape events, and retains unterminated messages as partial files. A manifest records offsets and output paths. The source MIDI file is never modified. |
 | IFF FORM / LIST / CAT | Structural scan | Big-endian chunk sizes, nested chunks, and both padded and observed unpadded odd-length legacy records. |
 | RIFF | Structural scan | Little-endian chunk sizes. |
 | RIFX | Structural scan | Big-endian RIFF-style chunk sizes. |
