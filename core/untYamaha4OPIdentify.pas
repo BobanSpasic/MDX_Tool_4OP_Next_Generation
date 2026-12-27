@@ -131,7 +131,7 @@ begin
       begin
         for J := 0 to 31 do
           if ReadVoiceName(AStream, D.Offset + 6 + Int64(J) * 128 + 57,
-            10, NameText) and (NameText <> '') then
+            10, NameText) then
             CountVoiceName(NameText, AResult);
       end;
       ydkUniversalExtension:
