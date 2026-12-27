@@ -4,6 +4,10 @@ A Lazarus / Free Pascal toolkit for inspecting, validating, repairing and conver
 
 This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanSpasic/MDX_Tool). The original project remains separate and is not modified by this repository.
 
+## Testing with your own files
+
+See [Real-file testing guide](docs/REAL_FILE_TESTING.md) for build instructions, safe read-only inspection commands, split/join checks, and a recommended test corpus. Start with copies of your files and retain untouched originals.
+
 ## Applications
 
 | Application | Purpose |
