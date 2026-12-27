@@ -1,0 +1,95 @@
+program test_midi_sysex_extract;
+
+{$mode ObjFPC}{$H+}
+
+uses Classes, SysUtils, untMidiSysExExtract, untSMFScanner;
+
+procedure Check(ACondition: Boolean; const AMessage: string);
+begin
+  if not ACondition then raise Exception.Create('FAIL: ' + AMessage);
+end;
+
+procedure PutBytes(S: TStream; const B: array of Byte);
+var I: Integer;
+begin
+  for I := 0 to High(B) do S.WriteByte(B[I]);
+end;
+
+function LoadBytes(const AFile: string): TBytes;
+var S: TMemoryStream;
+begin
+  S := TMemoryStream.Create;
+  try
+    S.LoadFromFile(AFile);
+    SetLength(Result, S.Size);
+    if S.Size > 0 then Move(S.Memory^, Result[0], S.Size);
+  finally
+    S.Free;
+  end;
+end;
+
+var
+  Source: TMemoryStream;
+  Info: TSMFInfo;
+  Stats: TMidiSysExExtractResult;
+  Report: TStringList;
+  OutDir: string;
+  B: TBytes;
+begin
+  Source := TMemoryStream.Create;
+  Report := nil;
+  OutDir := 'work/midi-sysex-extractor-test';
+  try
+    ForceDirectories('work');
+    ForceDirectories(OutDir);
+    ForceDirectories(OutDir + '/events');
+    // Remove known outputs from a previous local run.
+    DeleteFile(OutDir + '/manifest.txt');
+    DeleteFile(OutDir + '/sysex_000001_track_0001.syx');
+    DeleteFile(OutDir + '/sysex_000002_track_0002.syx');
+    DeleteFile(OutDir + '/events/event_000001_track_0001_f0.bin');
+    DeleteFile(OutDir + '/events/event_000002_track_0001_f7.bin');
+    DeleteFile(OutDir + '/events/event_000003_track_0001_f7.bin');
+    DeleteFile(OutDir + '/events/event_000004_track_0002_f0.bin');
+
+    // SMF format 1, two tracks:
+    // Track 1: F0 start, F7 continuation completing it, standalone F7 escape, EOT.
+    // Track 2: independent complete F0 SysEx, EOT.
+    PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$01,$00,$02,$00,$60]);
+    PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$13]);
+    PutBytes(Source, [$00,$F0,$02,$43,$01]);
+    PutBytes(Source, [$00,$F7,$02,$02,$F7]);
+    PutBytes(Source, [$00,$F7,$02,$7E,$7F]);
+    PutBytes(Source, [$00,$FF,$2F,$00]);
+    PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
+    PutBytes(Source, [$00,$F0,$03,$43,$00,$F7]);
+    PutBytes(Source, [$00,$FF,$2F,$00]);
+    Source.Position := 0;
+
+    Check(ExtractStandardMIDISysEx(Source, OutDir, Info, Stats, Report),
+      'universal extractor accepts a valid format-1 MIDI file');
+    Check(Info.FormatType = 1, 'format 1 metadata retained');
+    Check(Info.TrackCount = 2, 'both tracks enumerated');
+    Check(Stats.EventCount = 4, 'all F0 and F7 events counted');
+    Check(Stats.CompleteMessageCount = 2, 'continued and independent messages reconstructed');
+    Check(Stats.PartialMessageCount = 0, 'complete fixture has no partial messages');
+    Check(Stats.EscapeEventCount = 1, 'standalone F7 escape event preserved');
+
+    B := LoadBytes(OutDir + '/sysex_000001_track_0001.syx');
+    Check((Length(B) = 5) and (B[0] = $F0) and (B[1] = $43) and
+      (B[2] = $01) and (B[3] = $02) and (B[4] = $F7),
+      'F0 and F7 continuation are reassembled byte-for-byte');
+    B := LoadBytes(OutDir + '/sysex_000002_track_0002.syx');
+    Check((Length(B) = 4) and (B[0] = $F0) and (B[3] = $F7),
+      'independent track SysEx is extracted');
+    B := LoadBytes(OutDir + '/events/event_000003_track_0001_f7.bin');
+    Check((Length(B) = 3) and (B[0] = $F7) and (B[1] = $7E) and (B[2] = $7F),
+      'standalone F7 escape event is preserved exactly');
+    Check(FileExists(OutDir + '/manifest.txt'), 'manifest is written');
+
+    WriteLn('All universal MIDI SysEx extraction tests passed.');
+  finally
+    Report.Free;
+    Source.Free;
+  end;
+end.
