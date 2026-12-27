@@ -14,7 +14,7 @@ unit unt4OPBank;
 
 interface
 
-uses Classes, SysUtils, unt4OPVoice;
+uses Classes, SysUtils, unt4OPVoice, untYamaha4OPProfiles;
 
 type
   T4OP_VMEM_BankDump = array[1..32] of T4OP_V50_VMEM_Params;
