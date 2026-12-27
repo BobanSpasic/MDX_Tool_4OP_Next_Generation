@@ -126,6 +126,20 @@ begin
   Move(AData[AOffset], AVoices[N][0], ALength);
 end;
 
+procedure AddV50DiskVoice(var AVoices: TTXImportedVoices;
+  const AData: TBytes; AOffset: SizeInt);
+var N: SizeInt; V: TTXImportedVoice;
+begin
+  if (AOffset < 0) or (AOffset + 128 > Length(AData)) then
+    raise EReadError.Create('Truncated V50 disk voice record');
+  Move(AData[AOffset], V[0], 128);
+  if V[86] < 50 then Inc(V[86], 51)
+  else Dec(V[86], 50);
+  N := Length(AVoices);
+  SetLength(AVoices, N + 1);
+  AVoices[N] := V;
+end;
+
 procedure AddPATVoice(var AVoices: TTXImportedVoices;
   const AData: TBytes; ARecordOffset: SizeInt);
 var
@@ -239,6 +253,31 @@ begin
   begin
     AFormat := 'CX5M YRM305 DX21 bank';
     AddRecords(Voices, Data, 39, 73, 32, 73);
+  end
+  else if (Length(Data) = 32768) and BytesMatch(Data, 4, 'YS S/V') then
+  begin
+    AFormat := 'Yamaha V50 YS S/V disk image';
+    for I := 0 to 3 do
+      for J := 0 to 24 do
+        AddV50DiskVoice(Voices, Data, $1000 + $2000 * I + 128 * J);
+  end
+  else if (Length(Data) = 32768) and BytesMatch(Data, 4, 'V50SYN') then
+  begin
+    AFormat := 'Yamaha V50 SYN disk image';
+    for I := 0 to 3 do
+      for J := 0 to 24 do
+        AddV50DiskVoice(Voices, Data, $3900 + $0C80 * I + 128 * J);
+  end
+  else if (Copy(Ext, 1, 2) in ['.i', '.v']) and
+          TryStrToInt(Copy(Ext, 3, Length(Ext) - 2), P) and
+          ((Length(Data) = 17729) or (Length(Data) = 26624) or
+           (Length(Data) > 50000)) then
+  begin
+    AFormat := 'Yamaha V50 internal disk file';
+    Count := (Length(Data) - $3600) div 128;
+    if Count > 100 then Count := 100;
+    for I := 0 to Count - 1 do
+      AddV50DiskVoice(Voices, Data, $3600 + 128 * I);
   end
   else if (Ext = '.sql') and BytesMatch(Data, 0, 'LIST') and
           BytesMatch(Data, $20, 'Yamaha TX81Z') then
