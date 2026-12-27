@@ -154,9 +154,10 @@ The material recovered here supports the following conservative rules:
    TX81Z signature: later models can carry earlier extension blocks as part of
    their compatibility data. Treat ACED alone as ambiguous model evidence.
 3. Presence of active PEG data is evidence against a plain DX21/DX27/DX100
-   voice profile and is consistent with TX81Z/DX11/V50-era capabilities. The
-   manual says TX81Z itself does not provide PEG, so PEG must not be attributed
-   to TX81Z.
+   voice profile and is consistent with DX11/V50-generation capabilities.
+   The TX81Z manual says TX81Z itself does not provide PEG. PEG data therefore
+   helps separate the older DX21/DX27/DX100 family from later models, but does
+   not distinguish DX11 from V50.
 4. The 32-voice VMEM geometry is documented for TX81Z but should not by itself
    be treated as a unique TX81Z signature; banks can be assembled or converted.
 5. Performance, effect, system and microtuning identifiers are stronger
