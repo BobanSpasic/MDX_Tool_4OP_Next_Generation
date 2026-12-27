@@ -1,7 +1,8 @@
 program test_fb01_reverse;
 {$mode ObjFPC}{$H+}
-uses Classes, SysUtils, untFB01Data, untFB01Convert;
-var VMEM: TFB01VMEM; Voice: TFB01Voice; Report: TStringList; Op, I: Integer;
+uses Classes, SysUtils, untFB01Data, untFB01Convert, unt4OPVoice;
+var VMEM: TFB01VMEM; Voice: TFB01Voice; Report: TStringList;
+  Extensions: T4OP_V50_VCED_Params; Op, I: Integer;
 begin
   FillChar(VMEM, SizeOf(VMEM), 0);
   for Op := 0 to 3 do
@@ -49,6 +50,18 @@ begin
       raise Exception.Create('Conversion report missing');
     if Pos('Fixed/fine frequency', Report.Text) > 0 then
       raise Exception.Create('VMEM AMEM3 bytes were incorrectly interpreted as ACED fixed/fine-frequency data');
+    // ACED is separate from the 128-byte VMEM record. When supplied from a
+    // decoded SysEx voice, the extension-aware API must report its quantization.
+    FillChar(Extensions, SizeOf(Extensions), 0);
+    Extensions.ACED.params[15] := 1; // OP1 fixed-frequency extension
+    Extensions.ACED.params[17] := 2; // OP1 fine-ratio extension
+    if not FourOPVMEMToFB01Ex(VMEM, ftmTX81Z, Extensions, True, False,
+      Voice, Report) then
+      raise Exception.Create('Extension-aware Yamaha 4OP to FB-01 conversion failed');
+    if Pos('Fixed/fine frequency', Report.Text) = 0 then
+      raise Exception.Create('ACED fixed/fine frequency loss was not reported');
+    if Pos('OP1 fixed/fine extension', Report.Text) = 0 then
+      raise Exception.Create('ACED fixed/fine loss was not attributed to OP1');
   finally Report.Free end;
   WriteLn('Yamaha 4OP to FB-01 conversion tests passed');
 end.
