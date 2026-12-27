@@ -449,6 +449,7 @@ jobs:
           path: |
             bin/MidiQuest_Extractor
             bin/MDX4OP_CLI
+            bin/fb01_converter
             bin/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
