@@ -100,6 +100,7 @@ begin
     Prefix[3] := $00; Prefix[4] := $A5; Prefix[5] := $19;
     S2.Clear;
     S2.WriteBuffer(Prefix[0], SizeOf(Prefix));
+    S.Position := 0;
     S2.CopyFrom(S, 0);
     S2.Position := 0;
     ScanSysEx(S2, Frames, True);
