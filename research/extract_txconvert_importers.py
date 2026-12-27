@@ -8,7 +8,7 @@ import re
 import zipfile
 
 ARCHIVES = ["research/DXconvert-3.2.4.zip", "research/DXconvert-3.2.5beta.zip"]
-FILES = ("TXC.py", "fb01.py", "fourop.py", "vopm.py", "rym2612.py", "bohmorla.py")
+FILES = ("TXC.py", "fb01.py", "fourop.py", "vopm.py", "rym2612.py", "bohmorla.py", "txconvert.py")
 TOKENS = re.compile(r"read|import|fb|vmm|vcd|vopm|rym|bhm|four|vog|tfi|vgi|b16|fbd|write|convert|clean", re.I)
 
 def extract(path: str, data: bytes) -> str:
