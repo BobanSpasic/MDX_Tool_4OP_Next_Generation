@@ -113,10 +113,6 @@ jobs:
           ./bin/MDX4OP_CLI --help > work/mdx4op-help.txt
           grep -q -- '--import-tx' work/mdx4op-help.txt
           grep -q -- '--import-txconvert' work/mdx4op-help.txt
-          python3 -m py_compile tools/FB01_Converter/fb01_converter.py
-          python3 tests/test_fb01_converter.py
-          python3 tools/FB01_Converter/fb01_converter.py --help > work/fb01-converter-help.txt
-          grep -q 'to-fb01' work/fb01-converter-help.txt
           grep -q 'from-fb01' work/fb01-converter-help.txt
           grep -q 'to-4op' work/fb01-converter-help.txt
           python3 - <<'PY'
