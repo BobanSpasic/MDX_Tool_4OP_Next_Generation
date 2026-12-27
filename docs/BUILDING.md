@@ -76,3 +76,14 @@ The GUI project requires a Lazarus installation with the LCL widgetset configure
 The GitHub Actions workflow installs Free Pascal on Ubuntu, builds the extractor, Yamaha CLI and standalone FB-01 converter, runs the console regression programs, and exercises the supplied MidiQuest 6 and MidiQuest 12.2 samples. To run the tests locally, compile and execute each `tests/*.lpr` program with the same `-Fu./core -FE./bin -FU./lib` paths (plus `-Fu./tools/FB01_Converter_Pascal` for converter tests).
 
 The automated workflow currently verifies Linux x86-64 and publishes tested executables as workflow artifacts. Windows and macOS builds should be treated as unverified until run on those platforms; the Windows commands above are build instructions, not a claim of a tested release binary.
+
+
+### CI artifacts
+
+Successful GitHub Actions runs publish these Linux x86-64 artifacts:
+
+- `mdx-tool-linux-x86_64` — MidiQuest Extractor, MDX4OP CLI, native FB-01 converter and checksums.
+- `fb01-converter-linux-x86_64` — the standalone FB-01 converter executable.
+- `mdx4op-gui-linux-x86_64` — the Lazarus GUI executable (GTK2 build).
+
+These are Linux binaries. Windows and macOS are not yet covered by the automated build.
