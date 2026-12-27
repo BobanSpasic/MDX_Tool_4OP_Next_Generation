@@ -15,7 +15,7 @@ MDX4OP_CLI --import-tx <source-file> <output-directory> [dx21|tx81z|dx11|v50]
 MDX4OP_CLI --import-txconvert <source-file> <output-directory> [dx21|tx81z|dx11|v50]
 ```
 
-`--import-tx` uses only the independent Pascal adapters below. `--import-txconvert` launches the separate GPL-3 TXconvert process in `to-4op` mode and can therefore use the wider upstream format set. It requires Python 3 and the checked-in DXconvert archive (or a configured wrapper path). The result is standard 4OP voice SysEx in the selected output directory.
+`--import-tx` uses only the independent Pascal adapters below. `--import-txconvert` launches the separate GPL-3 TXconvert process in `to-4op` mode and can therefore use the wider upstream format set. It requires Python 3 and the checked-in DXconvert archive (or a configured wrapper path). The output directory must not already contain `.syx` files; this avoids mixing new imports with stale patches. Set `PYTHON` to select the Python executable or `MDX_TXCONVERT_WRAPPER` to override the wrapper location. The result is standard 4OP voice SysEx in the selected output directory.
 
 The command writes one standard voice SysEx file per imported voice and an `import-manifest.txt`. It preserves the source file and refuses unknown layouts.
 
