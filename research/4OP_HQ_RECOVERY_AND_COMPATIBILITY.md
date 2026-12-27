@@ -52,6 +52,38 @@ it as a real-world regression corpus. Preserve original filenames and hashes;
 identify each file's actual format before assigning a model label. Do not assume
 that a librarian's model support list proves every file is model-exclusive.
 
+### Additional surviving librarian and editor archives
+
+Further searches found independent records for 4OP Librarian and a current
+4-operator editor project:
+
+- Info-Mac's archived 1998 digest reproduces the 4OP Librarian 1.0.4
+  announcement and its supported-model list (DX100, DX21, DX27, DX27S,
+  TX81Z, WT11, TQ5, YS100, YS200, B200, DX11 and V50):
+  https://info-mac.org/viewtopic.php?t=10722
+- Info-Mac's 2000 digest reproduces the 1.0.6 announcement and identifies an
+  archived binary path, `/info-mac/gst/4op-librarian.hqx`, with a 594 KB
+  download size:
+  https://groups.google.com/g/fj.sys.mac/c/t-evVMV4ViQ
+- Macintosh Repository has a separate 4OP Librarian catalogue entry:
+  https://www.macintoshrepository.org/applications/?c=19&p=17
+- Vector Japan's 4OP Librarian record describes support for DX100, DX21,
+  DX27/DX27S, TX81Z, WT11, TQ5, YS100/YS200, B200, V2 and V50, and confirms
+  the editor handles one-voice and 32-voice SysEx:
+  https://www.vector.co.jp/soft/mac/art/se042802.html
+- Martin Tarenskeen's Ctrlr panel page (updated 2026) lists support for
+  DX100, DX27/DX27S, DX21, TX81Z, DX11 (= V2), WT11, YS100/YS200, TQ5,
+  B200, DS55 and V50:
+  https://ctrlr.martintarenskeen.nl/
+
+These are independent confirmations of the broad instrument family and
+librarian workflows, not a recovered copy of 4OP HQ's original comparison
+tables. The Info-Mac announcement is particularly useful because it records
+the original application's intended SysEx workflow and 32-voice file model.
+The Vector and Ctrlr pages also add V2 and DS55 to the list of instruments
+handled by later editors. Editor support alone does not prove identical
+parameter maps or byte-compatible SysEx.
+
 ## 3. Confirmed compatibility facts from Yamaha documentation
 
 ### DX21 / DX27 / DX100 versus TX81Z
