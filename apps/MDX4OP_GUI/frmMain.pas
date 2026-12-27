@@ -41,7 +41,6 @@ type
     FDirectoryPanel: TPanel;
     FSplitterFileVoice: TSplitter;
     FSplitterVoiceInspector: TSplitter;
-    FSplitterVoiceLog: TSplitter;
     FSplitterHexTree: TSplitter;
 
     FOpen: TButton;
@@ -56,8 +55,6 @@ type
     FVoiceList: TListBox;
     FModel: TComboBox;
     FLog: TMemo;
-    FVoiceTitle: TLabel;
-    FLogTitle: TLabel;
     FInspectorHeader: TLabel;
     FHexLegend: TLabel;
     FHexGrid: TStringGrid;
@@ -265,27 +262,10 @@ begin
   FFileList.Sorted := True;
   FFileList.OnClick := @FileListClick;
 
-  FVoiceTitle := TLabel.Create(Self);
-  FVoiceTitle.Parent := FVoicePanel;
-  FVoiceTitle.Align := alTop;
-  FVoiceTitle.Height := 22;
-  FVoiceTitle.Caption := 'Voices / records';
-
   FVoiceList := TListBox.Create(Self);
   FVoiceList.Parent := FVoicePanel;
   FVoiceList.Align := alClient;
   FVoiceList.OnClick := @VoiceListClick;
-
-  FLogTitle := TLabel.Create(Self);
-  FLogTitle.Parent := FVoicePanel;
-  FLogTitle.Align := alBottom;
-  FLogTitle.Height := 22;
-  FLogTitle.Caption := 'Diagnostics';
-
-  FSplitterVoiceLog := TSplitter.Create(Self);
-  FSplitterVoiceLog.Parent := FVoicePanel;
-  FSplitterVoiceLog.Align := alBottom;
-  FSplitterVoiceLog.Height := 8;
 
   FLog := TMemo.Create(Self);
   FLog.Parent := FVoicePanel;
