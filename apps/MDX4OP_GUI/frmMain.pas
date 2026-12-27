@@ -452,8 +452,8 @@ begin
   VoiceName := Trim(AName);
   if VoiceName = '' then VoiceName := Format('Voice %.2d', [N + 1]);
   FVoiceRecords[N].Name := VoiceName;
-  FVoiceRecords[N].Data := Copy(AData);
-  FVoiceRecords[N].HexData := Copy(AHexData);
+  FVoiceRecords[N].Data := Copy(AData, 0, Length(AData));
+  FVoiceRecords[N].HexData := Copy(AHexData, 0, Length(AHexData));
   FVoiceRecords[N].HexBaseOffset := AHexBaseOffset;
   FVoiceRecords[N].HexSourceOffset := AHexSourceOffset;
   FVoiceRecords[N].HexIsSysExFrame := AHexIsSysExFrame;
@@ -471,7 +471,7 @@ var
   D: TYamaha4OPDump;
   FrameBytes, HexBytes, Data: TBytes;
   I, J, BankDumpIndex, VoiceCount, Count: Integer;
-  BundleStart: Int64;
+  BundleStart: Integer;
   NameText, Ext: string;
   IsBankFrame: Boolean;
 begin
@@ -579,13 +579,13 @@ begin
           Voice.Model := SelectedModel;
           CopyVMEMParams(Voice, Data);
           NameText := Voice.GetVoiceName;
-          HexBytes := Copy(Data);
+          HexBytes := Copy(Data, 0, Length(Data));
           AddVoiceRecord(NameText, Data, HexBytes, 0, 0,
             False, True);
           FLog.Lines.Add(Format('  Decoded VCED voice at source offset %d', [Dumps[I].Offset]));
           Inc(VoiceCount);
         end;
-        BundleStart := Dumps[I].Offset + Dumps[I].FrameLength;
+        BundleStart := Integer(Dumps[I].Offset + Dumps[I].FrameLength);
       end;
       if VoiceCount > 0 then
         FLog.Lines.Add(Format('Decoded VCED voice records: %d', [VoiceCount]));
@@ -626,8 +626,8 @@ begin
   Index := FVoiceList.ItemIndex;
   if (Index < 0) or (Index >= Length(FVoiceRecords)) then Exit;
   R := FVoiceRecords[Index];
-  FCurrentVMEM := Copy(R.Data);
-  FHexBytes := Copy(R.HexData);
+  FCurrentVMEM := Copy(R.Data, 0, Length(R.Data));
+  FHexBytes := Copy(R.HexData, 0, Length(R.HexData));
   FHexBaseOffset := R.HexBaseOffset;
   FHexSourceOffset := R.HexSourceOffset;
   FHexIsSysExFrame := R.HexIsSysExFrame;
@@ -673,7 +673,7 @@ begin
   else if AOffset < 67 then Result := HG_NAME
   else if AOffset < 73 then Result := HG_PEG
   else if AOffset < 84 then Result := HG_ACED
-  else if AOffset < 114 then Result := HG_EXTENDED
+  else if AOffset < 101 then Result := HG_EXTENDED
   else if AOffset < 128 then Result := HG_RESERVED
   else Result := HG_OTHER;
 end;
@@ -930,7 +930,7 @@ begin
   AddParameter(GroupNode, 'Effect time', 92, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Effect balance', 93, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Effect select', 94, 1, HG_EXTENDED);
-  AddParameter(GroupNode, 'Effect balance (extended)', 95, 1, HG_EXTENDED);
+  AddParameter(GroupNode, 'Balance', 95, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Output level', 96, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Stereo mix', 97, 1, HG_EXTENDED);
   AddParameter(GroupNode, 'Effect parameter 1', 98, 1, HG_EXTENDED);
