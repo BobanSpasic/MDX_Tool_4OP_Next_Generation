@@ -1309,7 +1309,7 @@ var
   Bank: T4OPBankContainer;
   Voice: T4OPVoiceContainer;
   S: TMemoryStream;
-  I, Loaded: Integer;
+  I, LoadedCount: Integer;
   D: TSaveDialog;
 begin
   DirName := '';
@@ -1336,23 +1336,23 @@ begin
     Files.Sort;
     if Files.Count = 0 then
       raise Exception.Create('No .syx files found in selected directory');
-    Loaded := 0;
+    LoadedCount := 0;
     for I := 0 to Files.Count - 1 do
     begin
-      if Loaded = 32 then Break;
+      if LoadedCount = 32 then Break;
       S.Clear;
       S.LoadFromFile(Files[I]);
       if not LoadVoiceStrict(S, Voice) then
         raise Exception.Create('Invalid or non-4OP voice file: ' + Files[I]);
       Voice.Model := SelectedModel;
-      Inc(Loaded);
-      Bank.SetVoice(Loaded, Voice);
+      Inc(LoadedCount);
+      Bank.SetVoice(LoadedCount, Voice);
     end;
     Bank.SaveBankToSysExFile(OutFile);
     FLog.Clear;
     FLog.Lines.Add('Created: ' + ExpandFileName(OutFile));
-    FLog.Lines.Add('Voices loaded: ' + IntToStr(Loaded));
-    if Loaded < 32 then
+    FLog.Lines.Add('Voices loaded: ' + IntToStr(LoadedCount));
+    if LoadedCount < 32 then
       FLog.Lines.Add('Unused slots contain initialized default voices.');
   finally
     S.Free;
