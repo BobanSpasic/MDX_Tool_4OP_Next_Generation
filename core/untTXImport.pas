@@ -140,10 +140,10 @@ begin
   V := T4OPVoiceContainer.Create;
   try
     S.WriteBuffer(AData[ARecordOffset], 129);
-    if not V.Load_ACED_FromStream(S, 1) then
-      raise EReadError.Create('Unable to decode PAT ACED section');
     if not V.Load_VCED_FromStream(S, 35) then
       raise EReadError.Create('Unable to decode PAT VCED section');
+    if not V.Load_ACED_FromStream(S, 1) then
+      raise EReadError.Create('Unable to decode PAT ACED section');
     if not V.Save_VMEM_ToStream(Raw) or (Raw.Size <> 128) then
       raise EWriteError.Create('Unable to convert PAT voice to VMEM');
     N := Length(AVoices);
