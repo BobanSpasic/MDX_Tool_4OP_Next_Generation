@@ -463,6 +463,12 @@ begin
       VoiceCount := 0;
       for I := 0 to High(Dumps) do
       begin
+        if VoiceCount >= MAX_RAW_VMEM_RECORDS then
+        begin
+          FLog.Lines.Add(Format('Voice listing capped at %d records to keep the GUI responsive.',
+            [MAX_RAW_VMEM_RECORDS]));
+          Break;
+        end;
         if (Dumps[I].Kind <> ydkVCED) or (Dumps[I].Status <> ypsValid) then Continue;
         if Voice.Load_Voice_FromStream(S, BundleStart) then
         begin
