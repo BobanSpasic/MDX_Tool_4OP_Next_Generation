@@ -720,7 +720,7 @@ begin
   else if AOffset < 57 then Result := HG_GLOBAL
   else if AOffset < 67 then Result := HG_NAME
   else if AOffset < 73 then Result := HG_PEG
-  else if AOffset < 84 then Result := HG_ACED
+  else if AOffset < 84 then Result := HG_AMEM
   else if AOffset < 101 then Result := HG_EXTENDED
   else if AOffset < 128 then Result := HG_RESERVED
   else Result := HG_OTHER;
@@ -749,7 +749,7 @@ begin
     HG_GLOBAL: Result := RGBToColor(255, 242, 204);
     HG_NAME: Result := RGBToColor(217, 210, 233);
     HG_PEG: Result := RGBToColor(208, 224, 227);
-    HG_ACED: Result := RGBToColor(234, 209, 220);
+    HG_AMEM: Result := RGBToColor(234, 209, 220);
     HG_EXTENDED: Result := RGBToColor(218, 238, 243);
     HG_RESERVED: Result := RGBToColor(242, 242, 242);
     HG_CHECKSUM: Result := RGBToColor(255, 220, 180);
@@ -1056,17 +1056,17 @@ begin
       67 + I, 1, HG_PEG);
 
   GroupNode := FParamTree.Items.AddChild(Root, 'AMEM / VMEM extension data  [49-53]');
-  AddParameter(GroupNode, 'OP4 mode / fixed-range data', 73, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP4 waveform / fine data', 74, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP2 mode / fixed-range data', 75, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP2 waveform / fine data', 76, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP3 mode / fixed-range data', 77, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP3 waveform / fine data', 78, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP1 mode / fixed-range data', 79, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP1 waveform / fine data', 80, 1, HG_ACED);
-  AddParameter(GroupNode, 'Reverb rate', 81, 1, HG_ACED);
-  AddParameter(GroupNode, 'Foot controller pitch', 82, 1, HG_ACED);
-  AddParameter(GroupNode, 'Foot controller amplitude', 83, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP4 mode / fixed-range data', 73, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP4 waveform / fine data', 74, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP2 mode / fixed-range data', 75, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP2 waveform / fine data', 76, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP3 mode / fixed-range data', 77, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP3 waveform / fine data', 78, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP1 mode / fixed-range data', 79, 1, HG_AMEM);
+  AddParameter(GroupNode, 'OP1 waveform / fine data', 80, 1, HG_AMEM);
+  AddParameter(GroupNode, 'Reverb rate', 81, 1, HG_AMEM);
+  AddParameter(GroupNode, 'Foot controller pitch', 82, 1, HG_AMEM);
+  AddParameter(GroupNode, 'Foot controller amplitude', 83, 1, HG_AMEM);
 
   GroupNode := FParamTree.Items.AddChild(Root, 'Model-specific extended data  [54-64]');
   AddParameter(GroupNode, 'Aftertouch pitch', 84, 1, HG_EXTENDED);
