@@ -57,12 +57,20 @@ begin
     Voice.Model := ymTX81Z;
     Voice.SysExVoiceToStream(1, S2);
     ScanSysEx(S2, Frames);
-    Check(Length(Frames) = 2, 'TX81Z emits VCED and ACED only');
+    Check(Length(Frames) = 4, 'TX81Z retains ACED, YS EFEDS and DS-55 DELAY alongside VCED');
     ScanYamaha4OP(S2, Dumps, True);
-    Check(Length(Dumps) = 2, 'TX81Z extension structure count');
+    Check(Length(Dumps) = 4, 'TX81Z extension structure count includes DS-55 and YS blocks');
     Check(Dumps[0].ExtensionID = 'LM  8976AE', 'TX81Z ACED identifier is raw 10-byte ASCII');
     Check(Dumps[0].DeclaredDataLength = 33, 'TX81Z ACED length includes identifier and 23 data bytes');
-    Check(Dumps[1].Kind = ydkVCED, 'TX81Z VCED follows ACED');
+    Check(Dumps[1].ExtensionID = 'LM  8036EF', 'YS EFEDS retained regardless of selected target profile');
+    Check(Dumps[1].DeclaredDataLength = 13, 'YS EFEDS payload length includes ID and three parameters');
+    Check(Dumps[2].ExtensionID = 'LM  8054DL', 'DS-55 DELAY retained regardless of selected target profile');
+    Check(Dumps[2].DeclaredDataLength = 12, 'DS-55 DELAY payload length includes ID and two parameters');
+    Check(Dumps[3].Kind = ydkVCED, 'TX81Z VCED follows all retained extension blocks');
+    S2.Position := 0;
+    Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reloads serialized voice and Yamaha extensions');
+    Check(Reloaded.HasEFEDS, 'YS EFEDS presence survives serialization and reload');
+    Check(Reloaded.HasDELAY, 'DS-55 DELAY presence survives serialization and reload');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('TX81Z frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -72,13 +80,15 @@ begin
     Voice.Model := ymDX11;
     Voice.SysExVoiceToStream(1, S2);
     ScanSysEx(S2, Frames);
-    Check(Length(Frames) = 3, 'DX11 emits ACED2, ACED and VCED');
+    Check(Length(Frames) = 5, 'DX11 emits ACED2, ACED, YS EFEDS, DS-55 DELAY and VCED');
     ScanYamaha4OP(S2, Dumps, True);
-    Check(Length(Dumps) = 3, 'DX11 extension structure count');
+    Check(Length(Dumps) = 5, 'DX11 extension structure count includes retained YS/DS-55 blocks');
     Check(Dumps[0].ExtensionID = 'LM  8023AE', 'DX11 ACED2 identifier is raw 10-byte ASCII');
     Check(Dumps[0].DeclaredDataLength = 20, 'DX11 ACED2 length includes identifier and 10 data bytes');
     Check(Dumps[1].ExtensionID = 'LM  8976AE', 'DX11 retains TX81Z ACED');
-    Check(Dumps[2].Kind = ydkVCED, 'DX11 VCED follows ACED2 and ACED');
+    Check(Dumps[2].ExtensionID = 'LM  8036EF', 'DX11 output retains YS EFEDS');
+    Check(Dumps[3].ExtensionID = 'LM  8054DL', 'DX11 output retains DS-55 DELAY');
+    Check(Dumps[4].Kind = ydkVCED, 'DX11 VCED follows all extension records');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -88,13 +98,15 @@ begin
     Voice.Model := ymV50;
     Voice.SysExVoiceToStream(1, S2);
     ScanSysEx(S2, Frames);
-    Check(Length(Frames) = 4, 'V50 emits VCED, ACED, ACED2 and ACED3');
+    Check(Length(Frames) = 6, 'V50 emits ACED3, ACED2, ACED, YS EFEDS, DS-55 DELAY and VCED');
     ScanYamaha4OP(S2, Dumps, True);
-    Check(Length(Dumps) = 4, 'V50 extension structure count');
+    Check(Length(Dumps) = 6, 'V50 extension structure count includes YS/DS-55 blocks');
     Check(Dumps[0].ExtensionID = 'LM  8073AE', 'V50 ACED3 identifier is first');
     Check(Dumps[1].ExtensionID = 'LM  8023AE', 'V50 ACED2 identifier is second');
     Check(Dumps[2].ExtensionID = 'LM  8976AE', 'V50 ACED identifier is third');
-    Check(Dumps[3].Kind = ydkVCED, 'V50 VCED is transmitted last');
+    Check(Dumps[3].ExtensionID = 'LM  8036EF', 'V50 output retains YS EFEDS');
+    Check(Dumps[4].ExtensionID = 'LM  8054DL', 'V50 output retains DS-55 DELAY');
+    Check(Dumps[5].Kind = ydkVCED, 'V50 VCED is transmitted last');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('V50 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -104,7 +116,11 @@ begin
     Voice.Model := ymDX21;
     Voice.SysExVoiceToStream(1, S2);
     ScanSysEx(S2, Frames);
-    Check(Length(Frames) = 1, 'DX21 emits only VCED');
+    Check(Length(Frames) = 3, 'DX21 still retains source YS and DS-55 extensions');
+    ScanYamaha4OP(S2, Dumps, True);
+    Check((Length(Dumps) = 3) and (Dumps[0].ExtensionID = 'LM  8036EF') and
+      (Dumps[1].ExtensionID = 'LM  8054DL') and (Dumps[2].Kind = ydkVCED),
+      'DS-55 and YS blocks are not dropped when selected model is DX21');
     WriteLn('All Yamaha voice record and model serialization tests passed.');
   finally
     S2.Free;
