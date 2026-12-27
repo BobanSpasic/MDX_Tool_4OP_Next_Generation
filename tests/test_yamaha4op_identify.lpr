@@ -59,6 +59,28 @@ begin
   S.Position := 0;
 end;
 
+procedure AppendVCED(S: TMemoryStream; const AName: string);
+var
+  Data: array[0..92] of Byte;
+  I: Integer;
+begin
+  if Length(AName) <> 10 then
+    raise Exception.Create('Voice name must contain exactly 10 characters');
+  FillChar(Data, SizeOf(Data), 0);
+  for I := 1 to 10 do Data[76 + I] := Ord(AName[I]);
+  S.Position := S.Size;
+  S.WriteByte($F0);
+  S.WriteByte($43);
+  S.WriteByte($00);
+  S.WriteByte($03);
+  S.WriteByte(0);
+  S.WriteByte(93);
+  S.WriteBuffer(Data[0], SizeOf(Data));
+  S.WriteByte(YamahaChecksum(Data));
+  S.WriteByte($F7);
+  S.Position := 0;
+end;
+
 procedure Identify(S: TMemoryStream;
   out R: TYamaha4OPModelIdentification);
 var
@@ -126,6 +148,16 @@ begin
     Check(R.HasPEGData, 'populated PEG bytes are detected');
     Check(not R.ModelIdentified,
       'PEG data alone must not distinguish DX11 from V50');
+
+    // A large collection may weakly favor V50-sized libraries, but must not
+    // become a model assertion without model-specific extension evidence.
+    S.Clear;
+    for I := 1 to 100 do AppendVCED(S, 'VOICE ' + Format('%4.4d', [I]));
+    Identify(S, R);
+    Check((R.VoiceRecordCount = 100) and (R.NonInitVoiceCount = 100),
+      '100 separate voice records are counted');
+    Check((R.Scores[ymV50] = 15) and not R.ModelIdentified,
+      '100 non-INIT voices weakly favor V50 without forcing identification');
 
     WriteLn('All Yamaha 4OP model-identification tests passed.');
   finally
