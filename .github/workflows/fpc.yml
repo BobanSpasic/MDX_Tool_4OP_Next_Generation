@@ -60,6 +60,12 @@ jobs:
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.vmm /tmp/fb01-one-back.fb1 tx81z
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.vmm /tmp/fb01-one.syx tx81z
           ./bin/fb01_converter --from-fb01 /tmp/fb01-one.syx /tmp/fb01-one-roundtrip.vmm tx81z
+          cp /tmp/fb01-one.fb1 /tmp/fb01-source-copy.fb1
+          if ./bin/fb01_converter --from-fb01 /tmp/fb01-one.fb1 /tmp/fb01-one.fb1 tx81z; then exit 1; fi
+          cmp /tmp/fb01-one.fb1 /tmp/fb01-source-copy.fb1
+          printf 'keep' > /tmp/fb01-protected.vmm
+          if ./bin/fb01_converter --from-fb01 /tmp/fb01-one.fb1 /tmp/fb01-protected.vmm tx81z; then exit 1; fi
+          test "$(cat /tmp/fb01-protected.vmm)" = "keep"
           dd if=/dev/zero of=/tmp/fb01-one.tfi bs=42 count=1 status=none
           dd if=/dev/zero of=/tmp/fb01-one.vgi bs=43 count=1 status=none
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.tfi /tmp/fb01-tfi.fb1 tx81z
