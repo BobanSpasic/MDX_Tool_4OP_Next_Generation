@@ -120,7 +120,7 @@ function FB01ParseSysEx(AStream: TStream; out AVoices: TFB01VoiceArray;
   out AInfos: TFB01DumpInfos; out AError: string): Boolean;
 var P, StartPos, FrameEnd: Int64; B, SubStatus, Msg, Op1, Op2, BankNo: Byte;
   Info: TFB01DumpInfo; Chunk1, Chunk2: TBytes; Data: TBytes;
-  I, V, Base: Integer; Err: string; ValidCount: Integer;
+  I, V, Base, ParsedVoices: Integer; Err: string; ValidCount: Integer;
 begin
   SetLength(AVoices, 0); SetLength(AInfos, 0); AError := '';
   Result := False; P := 0; ValidCount := 0;
@@ -169,14 +169,16 @@ begin
           if ParseChunk(AStream, P, 64, Chunk1, Err) and (Length(Chunk1) = 32) then
           begin
             Base := Length(AVoices);
+            ParsedVoices := 0;
             for V := 0 to FB01_BANK_VOICES - 1 do
             begin
               if not ParseChunk(AStream, P, 128, Data, Err) or
                  (Length(Data) <> FB01_VOICE_SIZE) then Break;
               SetLength(AVoices, Base + V + 1);
               Move(Data[0], AVoices[Base + V].Data[0], FB01_VOICE_SIZE);
+              Inc(ParsedVoices);
             end;
-            if V = FB01_BANK_VOICES then
+            if ParsedVoices = FB01_BANK_VOICES then
             begin
               Info.ChecksumValid := True; Inc(ValidCount);
             end
