@@ -10,6 +10,25 @@ begin
   if not ACondition then raise Exception.Create('FAIL: ' + AMessage);
 end;
 
+procedure CheckSysExRoundTrip(AVoice: T4OPVoiceContainer;
+  ASource, AOutput: TMemoryStream; const ALabel: string);
+var
+  OriginalBytes, ReencodedBytes: array of Byte;
+  I: Integer;
+begin
+  AVoice.SysExVoiceToStream(1, AOutput);
+  Check(AOutput.Size = ASource.Size, ALabel + ': complete SysEx frame length');
+  SetLength(OriginalBytes, ASource.Size);
+  SetLength(ReencodedBytes, AOutput.Size);
+  ASource.Position := 0;
+  AOutput.Position := 0;
+  ASource.ReadBuffer(OriginalBytes[0], Length(OriginalBytes));
+  AOutput.ReadBuffer(ReencodedBytes[0], Length(ReencodedBytes));
+  for I := 0 to High(OriginalBytes) do
+    Check(OriginalBytes[I] = ReencodedBytes[I],
+      Format('%s: byte-exact round trip at offset %d', [ALabel, I]));
+end;
+
 var
   Voice, Reloaded: T4OPVoiceContainer;
   S, S2: TMemoryStream;
@@ -202,6 +221,8 @@ begin
       (P.EFEDS.Balance = 55), 'YS EFEDS parameter values survive SysEx round-trip');
     Check((P.DELAY.Delay_SW = 1) and (P.DELAY.Long_Short = 1),
       'DS-55 DELAY parameter values survive SysEx round-trip');
+    CheckSysExRoundTrip(Reloaded, S2, S,
+      'TX81Z voice with retained ACED, EFEDS and DELAY extensions');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('TX81Z frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -234,6 +255,11 @@ begin
     Check(ModelID.HasPEGData, 'non-default PEG bytes are detected');
     Check(not ModelID.ModelIdentified,
       'ACED2 plus active PEG remains ambiguous between DX11 and V50');
+    Reloaded.Model := ymDX11;
+    S2.Position := 0;
+    Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reload DX11 voice with PEG and retained extensions');
+    CheckSysExRoundTrip(Reloaded, S2, S,
+      'DX11 voice with ACED2, PEG, EFEDS and DELAY extensions');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -255,6 +281,11 @@ begin
     IdentifyYamaha4OPModel(S2, Dumps, ModelID);
     Check(ModelID.ModelIdentified and (ModelID.BestModel = ymV50),
       'ACED3 identifies V50 even when earlier model extensions are also present');
+    Reloaded.Model := ymV50;
+    S2.Position := 0;
+    Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reload V50 voice with ACED3 and retained extensions');
+    CheckSysExRoundTrip(Reloaded, S2, S,
+      'V50 voice with ACED3, ACED2, ACED, EFEDS and DELAY extensions');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('V50 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
