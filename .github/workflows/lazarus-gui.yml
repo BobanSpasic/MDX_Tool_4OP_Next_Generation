@@ -13,7 +13,7 @@ jobs:
       - name: Install Lazarus LCL and GTK2 widgetset
         run: |
           sudo apt-get update
-          sudo apt-get install -y lazarus-ide-gtk2
+          sudo apt-get install -y lazarus-ide-gtk2 libgtk2.0-dev
       - name: Build MDX4OP Lazarus GUI
         run: |
           mkdir -p bin
