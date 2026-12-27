@@ -132,6 +132,20 @@ begin
   end;
 end;
 
+function NearestIndexExpo(AValue: Double; const ATable: array of Double): Integer;
+var I: Integer; D, Best: Double;
+begin
+  Result := 0;
+  if AValue <= 0 then Exit;
+  Best := 1.0E100;
+  for I := 0 to High(ATable) do
+  begin
+    if ATable[I] <= 0 then Continue;
+    D := Abs(Ln(ATable[I] / AValue));
+    if D < Best then begin Best := D; Result := I end;
+  end;
+end;
+
 function Carrier(AAlgorithm, AOperator: Integer): Boolean;
 const
   C: array[0..7,0..3] of Byte = (
