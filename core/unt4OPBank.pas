@@ -22,6 +22,8 @@ type
   T4OPBankContainer = class(TPersistent)
   private
     F4OPBankParams: array[1..32] of T4OPVoiceContainer;
+    FModel: TYamaha4OPModel;
+    procedure SetModel(AModel: TYamaha4OPModel);
   public
     constructor Create;
     destructor Destroy; override;
@@ -34,6 +36,7 @@ type
     function GetChecksum: Integer;
     procedure InitBank;
     procedure SysExBankToStream(AChannel: Integer; var AStream: TMemoryStream);
+    property Model: TYamaha4OPModel read FModel write SetModel;
   end;
 
 implementation
@@ -43,6 +46,7 @@ var
   I: Integer;
 begin
   inherited Create;
+  FModel := ymV50; // Preserve the original default interpretation.
   for I := 1 to 32 do
   begin
     F4OPBankParams[I] := T4OPVoiceContainer.Create;
@@ -64,6 +68,7 @@ function T4OPBankContainer.GetVoice(AVoiceNr: Integer;
 begin
   Result := False;
   if (AVoiceNr < 1) or (AVoiceNr > 32) or not Assigned(AVoice) then Exit;
+  AVoice.Model := FModel;
   AVoice.Set_VMEM_Params(F4OPBankParams[AVoiceNr].Get_VMEM_Params);
   Result := True;
 end;
@@ -73,6 +78,7 @@ function T4OPBankContainer.SetVoice(AVoiceNr: Integer;
 begin
   Result := False;
   if (AVoiceNr < 1) or (AVoiceNr > 32) or not Assigned(AVoice) then Exit;
+  F4OPBankParams[AVoiceNr].Model := FModel;
   F4OPBankParams[AVoiceNr].Set_VMEM_Params(AVoice.Get_VMEM_Params);
   Result := True;
 end;
@@ -102,6 +108,7 @@ begin
     begin
       TempVoices[I] := T4OPVoiceContainer.Create;
       TempVoices[I].InitVoice;
+      TempVoices[I].Model := FModel;
       if not TempVoices[I].Load_VMEM_FromStream(AStream,
         APosition + Int64(I - 1) * 128) then Exit;
     end;
@@ -155,11 +162,24 @@ begin
   Result := (128 - (Sum and $7F)) and $7F;
 end;
 
+procedure T4OPBankContainer.SetModel(AModel: TYamaha4OPModel);
+var
+  I: Integer;
+begin
+  FModel := AModel;
+  for I := 1 to 32 do
+    F4OPBankParams[I].Model := AModel;
+end;
+
 procedure T4OPBankContainer.InitBank;
 var
   I: Integer;
 begin
-  for I := 1 to 32 do F4OPBankParams[I].InitVoice;
+  for I := 1 to 32 do
+  begin
+    F4OPBankParams[I].InitVoice;
+    F4OPBankParams[I].Model := FModel;
+  end;
 end;
 
 procedure T4OPBankContainer.SysExBankToStream(AChannel: Integer;
