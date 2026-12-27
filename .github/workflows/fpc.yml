@@ -39,6 +39,10 @@ jobs:
         run: |
           fpc -Fu./core -FE./bin -FU./lib tests/test_fb01_sysex.lpr
           ./bin/test_fb01_sysex
+      - name: Build and test native FB-01 to Yamaha 4OP conversion
+        run: |
+          fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tests/test_fb01_convert.lpr
+          ./bin/test_fb01_convert
       - name: Build and test MDX4OP CLI import support
         run: |
           fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
