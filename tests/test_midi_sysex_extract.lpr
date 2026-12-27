@@ -98,6 +98,16 @@ begin
     Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and (B[2] = $01),
       'unterminated message is retained without fabricated terminator');
     Check(FileExists(OutDir + '/manifest.txt'), 'manifest is written');
+    Check(Pos('raw_file=events/event_000004_track_0001_f7.bin', Report.Text) > 0,
+      'manifest links the exact raw F7 event file');
+    Check(Pos('CompleteMessages=2', Report.Text) > 0,
+      'manifest records complete-message totals');
+    Report.Free;
+    Report := nil;
+    Check(not ExtractStandardMIDISysEx(Source, OutDir, Info, Stats, Report),
+      'non-empty output directory is rejected to prevent overwriting');
+    Check(Pos('must be empty', Report.Text) > 0,
+      'non-empty output rejection is explained');
 
     // Reuse the now-empty output folder to verify format-2 asynchronous tracks.
     DeleteFile(OutDir + '/manifest.txt');
