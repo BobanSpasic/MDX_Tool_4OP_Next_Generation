@@ -13,7 +13,7 @@ var
   Bank, Reloaded: T4OPBankContainer;
   Voice: T4OPVoiceContainer;
   P: T4OP_V50_VCED_Params;
-  Packed: T4OP_V50_VMEM_Params;
+  PackedParams: T4OP_V50_VMEM_Params;
   Input, Output: TMemoryStream;
   Dumps: TYamaha4OPDumps;
   I: Integer;
@@ -60,12 +60,12 @@ begin
       'DX11 bank does not expose V50-only packed fields');
     P.VCED.params[77] := Ord('X');
     Check(Voice.Set_VCED_Params(P), 'edit unrelated DX11 bank voice parameter');
-    Packed := Voice.Get_VMEM_Params;
-    Check(((Packed.VMEM.params[9] and $40) <> 0) and
+    PackedParams := Voice.Get_VMEM_Params;
+    Check(((PackedParams.VMEM.params[9] and $40) <> 0) and
       ((Packed.VMEM.params[19] and $40) <> 0) and
       ((Packed.VMEM.params[29] and $40) <> 0) and
       ((Packed.VMEM.params[39] and $40) <> 0) and
-      ((Packed.AMEM.params[0] and $40) <> 0) and
+      ((PackedParams.AMEM.params[0] and $40) <> 0) and
       ((Packed.AMEM.params[2] and $40) <> 0) and
       ((Packed.AMEM.params[4] and $40) <> 0) and
       ((Packed.AMEM.params[6] and $40) <> 0),
