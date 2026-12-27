@@ -1,6 +1,6 @@
 # MDX_Tool_4OP_Next_Generation
 
-A Lazarus / Free Pascal toolkit for inspecting, validating, repairing and converting Yamaha 4-operator SysEx data, plus a separate, format-oriented MidiQuest container extractor.
+A Lazarus / Free Pascal toolkit for inspecting, validating, repairing and converting Yamaha 4-operator SysEx data, plus separate universal MIDI SysEx and format-oriented MidiQuest extractors.
 
 This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanSpasic/MDX_Tool). The original project remains separate and is not modified by this repository.
 
@@ -11,6 +11,7 @@ This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanS
 | `MDX4OP_CLI` | Command-line SysEx inspection and, as the Yamaha modules mature, validation, repair, conversion and batch processing. |
 | `MDX4OP_GUI` | Lazarus desktop front end. It is intended to call the same core units as the CLI. |
 | `MidiQuest_Extractor` | Standalone, instrument-independent MidiQuest container inspector and extractor. |
+| `MIDI_SysEx_Extractor` | Standalone, model-independent Standard MIDI File SysEx extractor for formats 0, 1 and 2. |
 | `tools/FB01_Converter_Pascal` | Native Free Pascal FB-01 converter (separate GPL-3-or-later executable), including raw/SysEx, TFI/VGI and Yamaha 4OP conversion. |
 
 ## Important design decisions
@@ -30,6 +31,7 @@ Implemented and under regression testing:
 
 * Bounded IFF/FORM and RIFF chunk walking, including embedded chunk candidates in opaque wrappers.
 * Generic raw SysEx scanning and Standard MIDI File track parsing, with manufacturer-independent SysEx extraction.
+* Separate universal MIDI SysEx extractor: preserves raw F0/F7 event records, reconstructs continued SysEx messages per track, retains standalone F7 escape events, and writes unterminated messages as partial files with a manifest.
 * Original container preservation, raw chunk extraction and forensic manifests.
 * Ported Yamaha 4OP voice and bank records, with packed-layout checks and SHA-256 fingerprints.
 * Strict VCED/VMEM framing and checksum checks; explicit DX21, TX81Z, DX11 and V50 extension policies, including documented extension-first serialization order.
@@ -45,6 +47,7 @@ See the [format support matrix](docs/FORMAT_MATRIX.md) and [TXconvert import cov
 
 See [build instructions](docs/BUILDING.md) for Linux, Windows and Lazarus setup. Open each `.lpi` project in Lazarus, or compile with Free Pascal (FPC) using the project unit paths.
 
+* `apps/MIDI_SysEx_Extractor/MIDI_SysEx_Extractor.lpr` (standalone FPC application)
 * `projects/MidiQuest_Extractor/MidiQuest_Extractor.lpi`
 * `projects/MDX4OP_CLI/MDX4OP_CLI.lpi`
 * `projects/MDX4OP_GUI/MDX4OP_GUI.lpi`
@@ -71,6 +74,25 @@ MDX4OP_CLI --validate-v50 <file>
 \`\`\`
 
 The batch command recursively scans `.syx`, `.mid` and `.midi` files. Voice listing, model-aware bank splitting/joining, SHA-256 voice fingerprints, and an initial set of TXconvert-compatible source import adapters are now available. `--import-tx` writes one standard Yamaha 4OP voice SysEx file per imported voice plus an `import-manifest.txt`. The initial adapters handle X-OR TX81Z (`.txz`), Voyetra TX81Z (`.b15`), X-OR V50 (`.v5b`), Musicode V50 (`.vlb`), Yamaha V50 YS S/V and V50SYN disk images plus internal `.iNN`/`.vNN` files, M. Gregory TX81Z Programmer (`.tx8`), CX5M YRM305 (`.d21`), MidiQuest TX81Z SQL (`.sql`), the Tim Thompson raw 4OP bank (`.dx1`), and headerless 128-byte VMM records (`.vmm`/`.bin`). PAT, SoundDiver and Opcode Galaxy have dedicated native Pascal adapters. TFI/VGI import is provided by the separate native Free Pascal FB-01 converter (`--import-fb01`); the old `--import-txconvert` switch remains as a TFI/VGI-only alias and no longer launches Python. VOPM and other remaining compact formats still need dedicated adapters. The importer refuses unknown layouts rather than guessing. V50 parameter validation and normalization are explicitly opt-in; normalization refuses unknown/non-V50 extensions, never overwrites the input, and leaves DELAY/EFEDS data outside the V50 profile. Checksum repair only changes checksum bytes on otherwise well-formed frames and refuses malformed data. Broader heuristic repair, non-V50 normalization profiles, file renaming and advanced MidiQuest native-container recovery remain to be migrated. See [CLI migration notes](docs/CLI_MIGRATION.md).
+
+## Universal MIDI SysEx extractor
+
+Build with Free Pascal:
+
+```sh
+fpc -Fu./core -FE./bin -FU./lib apps/MIDI_SysEx_Extractor/MIDI_SysEx_Extractor.lpr
+```
+
+Usage:
+
+```text
+MIDI_SysEx_Extractor <input.mid|input.midi> <empty-output-directory>
+MIDI_SysEx_Extractor --help
+```
+
+The utility is independent of Yamaha and any other manufacturer. It supports Standard MIDI File formats 0, 1 and 2 and scans every track. Each original F0/F7 event is preserved under `events/` with its status byte and exact event payload. F0 messages completed in one event or continued through subsequent F7 events are reconstructed as ordinary `.syx` files. F7 events without a pending F0 message are preserved as standalone escape-event binary files. Unterminated F0 messages are retained as `.partial.syx` rather than discarded. A `manifest.txt` records source offsets, track numbers, event status, message counts and extraction notes. The output directory must be empty; the input MIDI file is never modified.
+
+This is a byte-preserving event extractor, not a MIDI player or manufacturer-specific decoder. It does not infer device identity, strip manufacturer bytes, rewrite checksums, or claim that an arbitrary F7 escape payload is a complete SysEx message.
 
 ## MidiQuest extractor usage
 
