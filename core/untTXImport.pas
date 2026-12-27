@@ -126,6 +126,37 @@ begin
   Move(AData[AOffset], AVoices[N][0], ALength);
 end;
 
+procedure AddPATVoice(var AVoices: TTXImportedVoices;
+  const AData: TBytes; ARecordOffset: SizeInt);
+var
+  S, Raw: TMemoryStream;
+  V: T4OPVoiceContainer;
+  N: SizeInt;
+begin
+  if ARecordOffset + 129 > Length(AData) then
+    raise EReadError.Create('Truncated Bowker/Henderson/Michelson PAT record');
+  S := TMemoryStream.Create;
+  Raw := TMemoryStream.Create;
+  V := T4OPVoiceContainer.Create;
+  try
+    S.WriteBuffer(AData[ARecordOffset], 129);
+    if not V.Load_ACED_FromStream(S, 1) then
+      raise EReadError.Create('Unable to decode PAT ACED section');
+    if not V.Load_VCED_FromStream(S, 35) then
+      raise EReadError.Create('Unable to decode PAT VCED section');
+    if not V.Save_VMEM_ToStream(Raw) or (Raw.Size <> 128) then
+      raise EWriteError.Create('Unable to convert PAT voice to VMEM');
+    N := Length(AVoices);
+    SetLength(AVoices, N + 1);
+    Raw.Position := 0;
+    Raw.ReadBuffer(AVoices[N][0], 128);
+  finally
+    V.Free;
+    Raw.Free;
+    S.Free;
+  end;
+end;
+
 function ImportTXConvertFile(const AInputFile, AOutputDir: string;
   AModel: TYamaha4OPModel; out AFormat: string;
   AReport: TStrings): Integer;
@@ -223,6 +254,16 @@ begin
           AddVoice(Voices, Data, Marker - 67, 128);
       P := Marker + 6;
     end;
+  end
+  else if (Ext = '.pat') and BytesMatch(Data, 0,
+          #$00 + 'LM  8976AE') then
+  begin
+    AFormat := 'Bowker/Henderson/Michelson TX81Z/DX11 PAT archive';
+    if ((Length(Data) - 11) mod 129) <> 0 then
+      raise EReadError.Create('PAT file has an incomplete 129-byte voice record');
+    Count := (Length(Data) - 11) div 129;
+    for I := 0 to Count - 1 do
+      AddPATVoice(Voices, Data, 11 + I * 129);
   end
   else if (Ext = '.lib') and BytesMatch(Data, 0, 'MROF') then
   begin
