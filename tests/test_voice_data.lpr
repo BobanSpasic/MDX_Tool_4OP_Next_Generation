@@ -68,6 +68,26 @@ begin
   S := TMemoryStream.Create;
   S2 := TMemoryStream.Create;
   try
+    // Raw VMEM release-rate zero is valid on DX21 and must not be silently
+    // normalized to one while decoding. TX81Z must retain the raw value so
+    // model-aware validation can report it as out of range.
+    S.Clear;
+    for I := 0 to 127 do S.WriteByte(0);
+    S.Position := 0;
+    Voice.Model := ymDX21;
+    Check(Voice.Load_VMEM_FromStream(S, 0), 'load zero-valued DX21 VMEM fixture');
+    P := Voice.Get_VCED_Params;
+    Check((P.VCED.params[3] = 0) and (P.VCED.params[13] = 0) and
+      (P.VCED.params[23] = 0) and (P.VCED.params[33] = 0),
+      'all four DX21 VMEM release-rate zero values survive decoding');
+    ValidationReport.Clear;
+    Check(Voice.CheckMinMax(ValidationReport),
+      'DX21 accepts all four release-rate zero values');
+    Voice.Model := ymTX81Z;
+    ValidationReport.Clear;
+    Check(not Voice.CheckMinMax(ValidationReport),
+      'TX81Z validation reports raw zero release rates instead of normalizing them');
+
     Voice.InitVoice;
     P := Voice.Get_VCED_Params;
     P.VCED.params[3] := 0;
