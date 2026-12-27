@@ -70,8 +70,6 @@ object MainForm: TMainForm
       TabOrder = 5
     end
     object FModel: TComboBox
-      AnchorSideRight.Control = FTopPanel
-      AnchorSideRight.Side = asrBottom
       Anchors = [akTop, akRight]
       Left = 1310
       Height = 30
@@ -129,7 +127,6 @@ object MainForm: TMainForm
     end
     object FSplitterFileVoice: TSplitter
       Align = alLeft
-      ResizeAnchor = akLeft
       Width = 8
     end
     object FVoicePanel: TPanel
