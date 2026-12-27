@@ -310,10 +310,10 @@ begin
   FHexGrid.FixedCols := 1;
   FHexGrid.FixedRows := 1;
   FHexGrid.DefaultRowHeight := 22;
-  FHexGrid.DefaultColWidth := 38;
-  FHexGrid.ColWidths[0] := 92;
-  for X := 1 to 16 do FHexGrid.ColWidths[X] := 38;
-  FHexGrid.ColWidths[17] := 150;
+  FHexGrid.DefaultColWidth := 34;
+  FHexGrid.ColWidths[0] := 90;
+  for X := 1 to 16 do FHexGrid.ColWidths[X] := 34;
+  FHexGrid.ColWidths[17] := 130;
   FHexGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine,
     goHorzLine, goColSizing];
   FHexGrid.DefaultDrawing := False;
