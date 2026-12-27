@@ -7,7 +7,13 @@ uses
   unt4OPVoice, untYamaha4OPProfiles, untYamaha4OPSysEx, untSMFScanner;
 
 type
-  TVMEMArray = array of TFB01VMEM;
+  TYamahaSourceVoice = record
+    Data: TFB01VMEM;
+    Extensions: T4OP_V50_VCED_Params;
+    HasACED: Boolean;
+    HasACED2: Boolean;
+  end;
+  TVMEMArray = array of TYamahaSourceVoice;
 
 procedure EnsureSafeOutput(const InputName, OutputName: string);
 var
@@ -119,12 +125,16 @@ begin
   end;
 end;
 
-procedure AddVMEM(var Items: TVMEMArray; const V: TFB01VMEM);
+procedure AddVMEM(var Items: TVMEMArray; const V: TFB01VMEM;
+  const Extensions: T4OP_V50_VCED_Params; AHasACED, AHasACED2: Boolean);
 var N: Integer;
 begin
   N := Length(Items);
   SetLength(Items, N + 1);
-  Items[N] := V;
+  Items[N].Data := V;
+  Items[N].Extensions := Extensions;
+  Items[N].HasACED := AHasACED;
+  Items[N].HasACED2 := AHasACED2;
 end;
 
 procedure AddFBVoice(var Items: TFB01VoiceArray; const V: TFB01Voice);
@@ -153,11 +163,14 @@ var
   V: TFB01VMEM;
   C: T4OPVoiceContainer;
   P: T4OP_V50_VMEM_Params;
+  FullParams: T4OP_V50_VCED_Params;
+  EmptyParams: T4OP_V50_VCED_Params;
   BundleStart: Int64;
 begin
   Result := False;
   ErrorText := '';
   SetLength(Items, 0);
+  FillChar(EmptyParams, SizeOf(EmptyParams), 0);
   if not FileExists(FileName) then begin ErrorText := 'Input file not found'; Exit end;
   S := TMemoryStream.Create;
   try
@@ -183,7 +196,7 @@ begin
           begin
             S.Position := D.Offset + 6 + J * 128;
             S.ReadBuffer(V[0], SizeOf(V));
-            AddVMEM(Items, V);
+            AddVMEM(Items, V, EmptyParams, False, False);
           end;
         end
         else if D.Kind = ydkVCED then
@@ -195,7 +208,8 @@ begin
             begin
               P := C.Get_VMEM_Params;
               ParamsToVMEM(P, V);
-              AddVMEM(Items, V);
+              FullParams := C.Get_VCED_Params;
+              AddVMEM(Items, V, FullParams, C.HasACED, C.HasACED2);
             end
             else if Report <> nil then
               Report.Add(Format('Could not decode VCED voice at source offset %d', [D.Offset]));
@@ -219,7 +233,7 @@ begin
       while S.Position < S.Size do
       begin
         S.ReadBuffer(V[0], SizeOf(V));
-        AddVMEM(Items, V);
+        AddVMEM(Items, V, EmptyParams, False, False);
       end;
     end;
     Result := Length(Items) > 0;
@@ -383,7 +397,9 @@ begin
       SetLength(Voices, Length(VMEMs));
       for I := 0 to High(VMEMs) do
       begin
-        if not FourOPVMEMToFB01(VMEMs[I], TargetToConverterModel(Model), Voices[I], VoiceReport) then
+        if not FourOPVMEMToFB01Ex(VMEMs[I].Data, TargetToConverterModel(Model),
+          VMEMs[I].Extensions, VMEMs[I].HasACED, VMEMs[I].HasACED2,
+          Voices[I], VoiceReport) then
           raise Exception.Create('Yamaha 4OP to FB-01 conversion failed at voice ' + IntToStr(I + 1));
         Report.Add('Yamaha 4OP voice ' + IntToStr(I + 1) + ':');
         Report.AddStrings(VoiceReport);
