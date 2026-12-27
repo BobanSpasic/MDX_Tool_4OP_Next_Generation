@@ -16,6 +16,13 @@ begin
       raise Exception.Create('Single voice SysEx parse result incorrect');
     if not CompareMem(@V[0].Data[0], @Loaded[0].Data[0], 64) then
       raise Exception.Create('Single voice SysEx round trip mismatch');
+    // A valid payload without the mandatory F7 terminator must not be accepted.
+    S.Size := S.Size - 1;
+    S.Position := 0;
+    if FB01ParseSysEx(S, Loaded, Infos, Err) then
+      raise Exception.Create('Unterminated single-voice SysEx was accepted');
+    if Length(Loaded) <> 0 then
+      raise Exception.Create('Voice data from an unterminated frame was retained');
     SetLength(V, 48);
     for I := 0 to 47 do for J := 0 to 63 do V[I].Data[J] := (I * 11 + J * 7) and $FF;
     if not FB01WriteBank0SysEx(V, 3, S, Err) then raise Exception.Create(Err);
