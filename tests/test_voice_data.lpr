@@ -43,6 +43,8 @@ var
   Dumps: TYamaha4OPDumps;
   I: Integer;
   B1Byte, B2Byte: Byte;
+  Prefix: array[0..5] of Byte;
+  OriginalVoiceName: string;
   ValidationReport: TStringList;
 begin
   Check(ModelName(ymDX11) = 'Yamaha DX11 / V2',
@@ -87,6 +89,35 @@ begin
   S := TMemoryStream.Create;
   S2 := TMemoryStream.Create;
   try
+    // Legacy librarian files may prepend arbitrary identification bytes before
+    // the first SysEx message. Keep this compatibility explicit: both the
+    // scanner and the original voice loader must locate the actual F0 frame.
+    Voice.Model := ymTX81Z;
+    Voice.InitVoice;
+    Voice.SysExVoiceToStream(1, S);
+    OriginalVoiceName := Voice.GetVoiceName;
+    Prefix[0] := $4D; Prefix[1] := $51; Prefix[2] := $36;
+    Prefix[3] := $00; Prefix[4] := $A5; Prefix[5] := $19;
+    S2.Clear;
+    S2.WriteBuffer(Prefix[0], SizeOf(Prefix));
+    S2.CopyFrom(S, 0);
+    S2.Position := 0;
+    ScanSysEx(S2, Frames, True);
+    Check((Length(Frames) = 1) and
+      (Frames[0].Offset = SizeOf(Prefix)),
+      'SysEx scanner skips librarian prefix and reports actual frame offset');
+    ScanYamaha4OP(S2, Dumps, True);
+    Check((Length(Dumps) = 1) and
+      (Dumps[0].Offset = SizeOf(Prefix)) and
+      (Dumps[0].Status = ypsValid),
+      'Yamaha parser recognizes a valid VCED after librarian prefix');
+    Reloaded.Model := ymTX81Z;
+    S2.Position := 0;
+    Check(Reloaded.Load_Voice_FromStream(S2, 0),
+      'legacy voice loader locates VCED after librarian prefix');
+    Check(Reloaded.GetVoiceName = OriginalVoiceName,
+      'prefixed voice load preserves the original voice name');
+
     // Raw VMEM release-rate zero is valid on DX21 and must not be silently
     // normalized to one while decoding. TX81Z must retain the raw value so
     // model-aware validation can report it as out of range.
