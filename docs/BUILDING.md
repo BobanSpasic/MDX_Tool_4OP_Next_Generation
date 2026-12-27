@@ -32,13 +32,34 @@ fpc -Fu.\core -FE.\bin -FU.\lib apps\MidiQuest_Extractor\MidiQuest_Extractor.lpr
 
 The project uses the FCL Zipper and ZStream units for ZIP and gzip/SQZ support. Make sure the FCL package containing those units is installed for the selected compiler.
 
-## Yamaha 4OP CLI
+## Yamaha 4OP CLI and FB-01 converter
 
-Compile the shared-core command-line application:
+Build the standalone native Pascal FB-01 converter first. It is a separate GPL-3-or-later executable and is not linked into the LGPL-2 core:
+
+### Linux
+
+```sh
+mkdir -p bin lib
+fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tools/FB01_Converter_Pascal/fb01_converter.lpr
+./bin/fb01_converter --help
+```
+
+### Windows (PowerShell)
+
+```powershell
+New-Item -ItemType Directory -Force bin,lib | Out-Null
+fpc -Fu.\core -Fu.\tools\FB01_Converter_Pascal -FE.\bin -FU.\lib tools\FB01_Converter_Pascal\fb01_converter.lpr
+.\bin\fb01_converter.exe --help
+```
+
+Then compile the shared-core MDX4OP command-line application into the same `bin` directory:
 
 ```sh
 fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
+./bin/MDX4OP_CLI --help
 ```
+
+Keeping both executables in `bin/` enables `MDX4OP_CLI --import-fb01` and its legacy alias `--import-txconvert` to invoke the native converter for TFI/VGI sources. The FB-01 executable itself does not require Python.
 
 ## Lazarus projects
 
@@ -52,6 +73,6 @@ The GUI project requires a Lazarus installation with the LCL widgetset configure
 
 ## Regression tests
 
-The GitHub Actions workflow installs Free Pascal on Ubuntu, builds the extractor and Yamaha CLI, runs the console regression programs, and exercises the supplied MidiQuest 6 and MidiQuest 12.2 samples. To run the tests locally, compile and execute each `tests/*.lpr` program with the same `-Fu./core -FE./bin -FU./lib` paths.
+The GitHub Actions workflow installs Free Pascal on Ubuntu, builds the extractor, Yamaha CLI and standalone FB-01 converter, runs the console regression programs, and exercises the supplied MidiQuest 6 and MidiQuest 12.2 samples. To run the tests locally, compile and execute each `tests/*.lpr` program with the same `-Fu./core -FE./bin -FU./lib` paths (plus `-Fu./tools/FB01_Converter_Pascal` for converter tests).
 
-The automated workflow currently verifies Linux x86-64 and publishes the tested `MidiQuest_Extractor` and `MDX4OP_CLI` executables as the `mdx-tool-linux-x86_64` artifact. After extracting that artifact on Linux, verify the files with `sha256sum -c SHA256SUMS`. Windows and macOS builds should be treated as unverified until run on those platforms; the Windows commands above are build instructions, not a claim of a tested release binary.
+The automated workflow currently verifies Linux x86-64 and publishes tested executables as workflow artifacts. Windows and macOS builds should be treated as unverified until run on those platforms; the Windows commands above are build instructions, not a claim of a tested release binary.
