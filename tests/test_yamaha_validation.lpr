@@ -19,6 +19,8 @@ var
   Params: T4OP_V50_VCED_Params;
   ParsedModel: TYamaha4OPModel;
   RangeMin, RangeMax: Byte;
+  MinValues, MaxValues, TestBlock: array of Byte;
+  I: Integer;
 begin
   Report := TStringList.Create;
   S := TMemoryStream.Create;
@@ -72,6 +74,104 @@ begin
     Check(ValidateV50VoiceBlocks(VCED, ACED, ACED2, ACED3, True, True, True, Report),
       'factory-default V50 voice validates');
     Check(Report.Count = 0, 'valid defaults produce no warnings');
+
+    // Exercise every semantic V50 field against its table boundaries. Reserved
+    // extension bytes are deliberately excluded from these range tests.
+    SetLength(MinValues, 93);
+    SetLength(MaxValues, 93);
+    Check(GetDefinedValues(V50VCED, fMin, MinValues) and
+      GetDefinedValues(V50VCED, fMax, MaxValues), 'V50 VCED range tables available');
+    for I := 0 to 92 do
+    begin
+      if MaxValues[I] < 255 then
+      begin
+        TestBlock := Copy(VCED, 0, Length(VCED));
+        TestBlock[I] := MaxValues[I] + 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(TestBlock, ACED, ACED2, ACED3,
+          True, True, True, Report), 'V50 VCED upper boundary enforced at index ' + IntToStr(I));
+      end;
+      if MinValues[I] > 0 then
+      begin
+        TestBlock := Copy(VCED, 0, Length(VCED));
+        TestBlock[I] := MinValues[I] - 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(TestBlock, ACED, ACED2, ACED3,
+          True, True, True, Report), 'V50 VCED lower boundary enforced at index ' + IntToStr(I));
+      end;
+    end;
+
+    SetLength(MinValues, 23);
+    SetLength(MaxValues, 23);
+    Check(GetDefinedValues(V50ACED, fMin, MinValues) and
+      GetDefinedValues(V50ACED, fMax, MaxValues), 'V50 ACED range tables available');
+    for I := 0 to 22 do
+    begin
+      if MaxValues[I] < 255 then
+      begin
+        TestBlock := Copy(ACED, 0, Length(ACED));
+        TestBlock[I] := MaxValues[I] + 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(VCED, TestBlock, ACED2, ACED3,
+          True, True, True, Report), 'V50 ACED upper boundary enforced at index ' + IntToStr(I));
+      end;
+      if MinValues[I] > 0 then
+      begin
+        TestBlock := Copy(ACED, 0, Length(ACED));
+        TestBlock[I] := MinValues[I] - 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(VCED, TestBlock, ACED2, ACED3,
+          True, True, True, Report), 'V50 ACED lower boundary enforced at index ' + IntToStr(I));
+      end;
+    end;
+
+    SetLength(MinValues, 10);
+    SetLength(MaxValues, 10);
+    Check(GetDefinedValues(V50ACED2, fMin, MinValues) and
+      GetDefinedValues(V50ACED2, fMax, MaxValues), 'V50 ACED2 range tables available');
+    for I := 0 to 8 do
+    begin
+      if MaxValues[I] < 255 then
+      begin
+        TestBlock := Copy(ACED2, 0, Length(ACED2));
+        TestBlock[I] := MaxValues[I] + 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(VCED, ACED, TestBlock, ACED3,
+          True, True, True, Report), 'V50 ACED2 upper boundary enforced at index ' + IntToStr(I));
+      end;
+      if MinValues[I] > 0 then
+      begin
+        TestBlock := Copy(ACED2, 0, Length(ACED2));
+        TestBlock[I] := MinValues[I] - 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(VCED, ACED, TestBlock, ACED3,
+          True, True, True, Report), 'V50 ACED2 lower boundary enforced at index ' + IntToStr(I));
+      end;
+    end;
+
+    SetLength(MinValues, 20);
+    SetLength(MaxValues, 20);
+    Check(GetDefinedValues(V50ACED3, fMin, MinValues) and
+      GetDefinedValues(V50ACED3, fMax, MaxValues), 'V50 ACED3 range tables available');
+    for I := 0 to 7 do
+    begin
+      if MaxValues[I] < 255 then
+      begin
+        TestBlock := Copy(ACED3, 0, Length(ACED3));
+        TestBlock[I] := MaxValues[I] + 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(VCED, ACED, ACED2, TestBlock,
+          True, True, True, Report), 'V50 ACED3 upper boundary enforced at index ' + IntToStr(I));
+      end;
+      if MinValues[I] > 0 then
+      begin
+        TestBlock := Copy(ACED3, 0, Length(ACED3));
+        TestBlock[I] := MinValues[I] - 1;
+        Report.Clear;
+        Check(not ValidateV50VoiceBlocks(VCED, ACED, ACED2, TestBlock,
+          True, True, True, Report), 'V50 ACED3 lower boundary enforced at index ' + IntToStr(I));
+      end;
+    end;
 
     // Reserved extension bytes are opaque: do not range-check or rewrite them.
     ACED2[9] := 255;
