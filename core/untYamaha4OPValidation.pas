@@ -17,6 +17,16 @@ implementation
 
 uses untParConst;
 
+function IsReservedV50Parameter(AType: TTypeMatrix; AIndex: Integer): Boolean;
+begin
+  // Reserved V50 extension bytes are opaque and must survive normalization.
+  case AType of
+    V50ACED2: Result := AIndex = 9;
+    V50ACED3: Result := AIndex >= 8;
+    else Result := False;
+  end;
+end;
+
 procedure CheckBlock(const AValues: array of Byte; AType: TTypeMatrix;
   const ANames: array of string; const ALabel: string; AReport: TStrings;
   var AValid: Boolean);
@@ -34,6 +44,8 @@ begin
     Exit;
   end;
   for I := 0 to High(AValues) do
+  begin
+    if IsReservedV50Parameter(AType, I) then Continue;
     if (AValues[I] < MinValues[I]) or (AValues[I] > MaxValues[I]) then
     begin
       AValid := False;
@@ -61,6 +73,7 @@ begin
     raise Exception.Create(ALabel + ': parameter range table unavailable');
   for I := 0 to High(AValues) do
   begin
+    if IsReservedV50Parameter(AType, I) then Continue;
     OldValue := AValues[I];
     if AValues[I] < MinValues[I] then AValues[I] := MinValues[I];
     if AValues[I] > MaxValues[I] then AValues[I] := MaxValues[I];
