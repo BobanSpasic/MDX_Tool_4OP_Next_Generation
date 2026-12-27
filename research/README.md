@@ -6,6 +6,10 @@ Research documents should distinguish verified observations from hypotheses, rec
 
 Planned topics include MidiQuest container formats, instrument-specific file formats, and third-party tools such as DXconvert. Keep implementation code in the appropriate source directories; this directory is for research and documentation.
 
+## Yamaha 4-operator model research
+
+- [4OP HQ recovery and compatibility evidence](4OP_HQ_RECOVERY_AND_COMPATIBILITY.md) — surviving 4OP HQ/archive leads, 4OP Librarian references, documented DX21/27/100-to-TX81Z compatibility differences, TX81Z SysEx structures, and conservative identification implications.
+
 ## DXconvert / TXconvert
 
 - [Research plan](DXCONVERT_RESEARCH_PLAN.md) — prioritized TXconvert import and FB-01 conversion work.
