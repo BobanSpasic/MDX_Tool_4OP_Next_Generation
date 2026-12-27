@@ -6,8 +6,8 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <CompilerOptions><SearchPaths><OtherUnitFiles Value="../../core;../../apps/MDX4OP_GUI"/></SearchPaths>
-      <Target><Filename Value="../../bin/MDX4OP_GUI"/></Target></CompilerOptions>
+    <CompilerOptions><SearchPaths><OtherUnitFiles Value="$(ProjPath)/../../core;$(ProjPath)/../../apps/MDX4OP_GUI"/></SearchPaths>
+      <Target><Filename Value="$(ProjPath)/../../bin/MDX4OP_GUI"/></Target></CompilerOptions>
     <Units>
       <Unit><Filename Value="../../apps/MDX4OP_GUI/MDX4OP_GUI.lpr"/><IsPartOfProject Value="True"/></Unit>
       <Unit><Filename Value="../../apps/MDX4OP_GUI/frmMain.pas"/><IsPartOfProject Value="True"/></Unit>
