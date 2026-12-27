@@ -32,6 +32,26 @@ fpc -Fu.\core -FE.\bin -FU.\lib apps\MidiQuest_Extractor\MidiQuest_Extractor.lpr
 
 The project uses the FCL Zipper and ZStream units for ZIP and gzip/SQZ support. Make sure the FCL package containing those units is installed for the selected compiler.
 
+## Universal MIDI SysEx Extractor (Free Pascal)
+
+This is a separate, model-independent command-line utility. It supports Standard MIDI File formats 0, 1 and 2 and does not require Lazarus or the FCL Zipper package.
+
+Linux:
+
+```sh
+mkdir -p bin lib
+fpc -Fu./core -FE./bin -FU./lib apps/MIDI_SysEx_Extractor/MIDI_SysEx_Extractor.lpr
+./bin/MIDI_SysEx_Extractor --help
+```
+
+Windows (PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force bin,lib | Out-Null
+fpc -Fu.\core -FE.\bin -FU.\lib apps\MIDI_SysEx_Extractor\MIDI_SysEx_Extractor.lpr
+.\bin\MIDI_SysEx_Extractor.exe --help
+```
+
 ## Yamaha 4OP CLI and FB-01 converter
 
 Build the standalone native Pascal FB-01 converter first. It is a separate GPL-3-or-later executable and is not linked into the LGPL-2 core:
@@ -73,7 +93,7 @@ The GUI project requires a Lazarus installation with the LCL widgetset configure
 
 ## Regression tests
 
-The GitHub Actions workflow installs Free Pascal on Ubuntu, builds the extractor, Yamaha CLI and standalone FB-01 converter, runs the console regression programs, and exercises the supplied MidiQuest 6 and MidiQuest 12.2 samples. To run the tests locally, compile and execute each `tests/*.lpr` program with the same `-Fu./core -FE./bin -FU./lib` paths (plus `-Fu./tools/FB01_Converter_Pascal` for converter tests).
+The GitHub Actions workflow installs Free Pascal on Ubuntu, builds the MidiQuest extractor, universal MIDI SysEx extractor, Yamaha CLI and standalone FB-01 converter, runs the console regression programs, and exercises the supplied MidiQuest 6 and MidiQuest 12.2 samples. To run the tests locally, compile and execute each `tests/*.lpr` program with the same `-Fu./core -FE./bin -FU./lib` paths (plus `-Fu./tools/FB01_Converter_Pascal` for converter tests).
 
 The automated workflow currently verifies Linux x86-64 and publishes tested executables as workflow artifacts. Windows and macOS builds should be treated as unverified until run on those platforms; the Windows commands above are build instructions, not a claim of a tested release binary.
 
@@ -82,7 +102,7 @@ The automated workflow currently verifies Linux x86-64 and publishes tested exec
 
 Successful GitHub Actions runs publish these Linux x86-64 artifacts:
 
-- `mdx-tool-linux-x86_64` — MidiQuest Extractor, MDX4OP CLI, native FB-01 converter and checksums.
+- `mdx-tool-linux-x86_64` — MidiQuest Extractor, universal MIDI SysEx Extractor, MDX4OP CLI, native FB-01 converter and checksums.
 - `fb01-converter-linux-x86_64` — the standalone FB-01 converter executable.
 - `mdx4op-gui-linux-x86_64` — the Lazarus GUI executable (GTK2 build).
 
