@@ -81,6 +81,12 @@ const
     0,0,0,0,0,0,0,0,0,0,0,0,0,50,0,50,
     100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+  DT1_MAP: array[0..7] of Byte = (7,6,5,0,1,2,3,4);
+  VCAD_MAP: array[0..3] of Integer = (39,13,26,0);
+  FREQ_MAP: array[0..3] of Integer = (50,24,37,11);
+  FBBASE_MAP: array[0..3] of Integer = (40,32,24,16);
+  ACED_FIXED_MAP: array[0..3] of Integer = (15,5,10,0);
+  ACED_FINE_MAP: array[0..3] of Integer = (17,7,12,2);
   OUT_4OP_CX5: array[0..99] of Byte = (
     119,114,110,106,102,99,96,94,92,90,
     88,86,84,82,80,78,77,76,74,73,
@@ -299,12 +305,6 @@ var
   NameChars: array[0..6] of Char;
   HasFineOrFixed: Boolean;
   MaxCtrl: array[0..4] of Integer;
-  DT1Map: array[0..7] of Byte = (7,6,5,0,1,2,3,4);
-  VCADMap: array[0..3] of Integer = (39,13,26,0);
-  FreqMap: array[0..3] of Integer = (50,24,37,11);
-  FBBaseMap: array[0..3] of Integer = (40,32,24,16);
-  ACEDFixedMap: array[0..3] of Integer = (15,5,10,0);
-  ACEDFineMap: array[0..3] of Integer = (17,7,12,2);
 begin
   Result := False;
   FillChar(AVoice, SizeOf(AVoice), 0);
@@ -381,10 +381,10 @@ begin
       HasFineOrFixed := False;
       for Op := 0 to 3 do
       begin
-        VCAD := VCADMap[Op];
-        FBBase := FBBaseMap[Op];
-        FixedIndex := ACEDFixedMap[Op];
-        FineIndex := ACEDFineMap[Op];
+        VCAD := VCAD_MAP[Op];
+        FBBase := FBBASE_MAP[Op];
+        FixedIndex := ACED_FIXED_MAP[Op];
+        FineIndex := ACED_FINE_MAP[Op];
         if (ACED[FixedIndex] <> 0) or (ACED[FineIndex] <> 0) then
           HasFineOrFixed := True;
 
@@ -398,12 +398,12 @@ begin
         TLAdj := EnsureRange(TLAdj, 0, 15);
         TL := EnsureRange(TL, 0, 127);
 
-        FreqIndex := VCD[FreqMap[Op]] and 63;
+        FreqIndex := VCD[FREQ_MAP[Op]] and 63;
         Freq := FREQ_DX21[FreqIndex];
         CRSTableIndex := NearestIndexExpo(Freq, FREQ_FB01);
         MUL := (CRSTableIndex shr 2) and 15;
         DT2 := CRSTableIndex and 3;
-        DT1 := DT1Map[VCD[12 + VCAD] and 7];
+        DT1 := DT1_MAP[VCD[12 + VCAD] and 7];
         KVS := VCD[9 + VCAD];
         if KVS > 7 then KVS := 0;
         LS := Round(0.152 * VCD[5 + VCAD]);
