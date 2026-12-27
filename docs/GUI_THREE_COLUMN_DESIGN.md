@@ -17,7 +17,7 @@ Reference layout:
 
 The exact dimensions are initial values, not fixed constraints. The left and
 middle columns should behave like the reference Librarian tab when the window
-is resized.
+is resized. The diagnostics memo starts at 180 px high.
 
 ## 1. File manager — left column
 
@@ -41,7 +41,8 @@ Follow the reference voice manager:
 
 - Upper area: list of voices, performances, banks, parts or records found in
   the selected file.
-- Lower area: read-only diagnostic memo, separated by a horizontal splitter.
+- Lower area: read-only diagnostic memo at the bottom of the column, matching
+  the reference project's list-plus-log arrangement.
 - The voice list displays a stable ordinal, type, slot and name when known.
 - Selecting a voice updates the right inspector.
 - If names cannot be decoded, use a neutral label such as `Voice 01`; do not
