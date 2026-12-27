@@ -145,6 +145,7 @@ begin
     77..86:
       begin
         AMin := 32;
+        if AModel = ymDX21 then AMin := 0;    // DX21 manual specifies ASCII, not printable-only
         AMax := 127;                          // voice name characters
       end;
     87..92:
