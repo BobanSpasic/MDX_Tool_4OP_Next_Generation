@@ -80,6 +80,10 @@ begin
     Check((P.VCED.params[3] = 0) and (P.VCED.params[13] = 0) and
       (P.VCED.params[23] = 0) and (P.VCED.params[33] = 0),
       'all four DX21 VMEM release-rate zero values survive decoding');
+    // DX21's first PEG rate has a documented minimum of 10; keep that
+    // unrelated parameter valid so this assertion isolates release rates.
+    P.VCED.params[87] := 10;
+    Check(Voice.Set_VCED_Params(P), 'set legal DX21 PEG rate while retaining zero release rates');
     ValidationReport.Clear;
     Check(Voice.CheckMinMax(ValidationReport),
       'DX21 accepts all four release-rate zero values');
