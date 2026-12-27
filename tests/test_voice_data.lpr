@@ -51,6 +51,16 @@ begin
     (B1Byte = 0) and (B2Byte = 99), 'DX11 PEG fields are active');
   Check(GetVCEDParameterRange(ymDX21, 87, B1Byte, B2Byte) and
     (B1Byte = 10) and (B2Byte = 99), 'DX21 PEG rate 1 has documented minimum 10');
+  Check(GetACEDParameterRange(ymTX81Z, 0, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 1), 'TX81Z ACED fixed-frequency switch range');
+  Check(GetACEDParameterRange(ymDX11, 3, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 7), 'DX11 ACED operator waveform range');
+  Check(GetACEDParameterRange(ymDX11, 20, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 7), 'DX11 ACED reverb range');
+  Check(GetACED2ParameterRange(ymDX11, 2, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 100), 'DX11 ACED2 aftertouch pitch bias range');
+  Check(not GetACED2ParameterRange(ymTX81Z, 2, B1Byte, B2Byte),
+    'ACED2 is not a TX81Z extension');
 
   ValidationReport := TStringList.Create;
   Voice := T4OPVoiceContainer.Create;
