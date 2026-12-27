@@ -68,6 +68,16 @@ ACED2 packed-field decoding is model-aware. DX11 ACED2 bytes 4–9 are exposed a
 
 A file can pass transport and structural checks while some extension semantics remain unsupported.
 
+## V50 Table 1 source and boundary-test coverage
+
+The V50 authorized product manual identifies the relevant voice parameter table as **Table 1**, printed pages 134–135 (manual page sequence 134–135). Its accompanying note distinguishes parameters added or modified relative to TX81Z (%%% markers) and DX11 (### markers). The same manual's SysEx section defines ACED3 as the V50 extension to the DX11 parameter set and documents the bulk-block composition and transmission order.
+
+Source: https://manualzz.com/doc/22289400/yamaha-v50-digital-synthesizer-product-manual (Table 1 and SysEx section; printed pages 134–135).
+
+Important source limitation: the accessible text extraction exposes the Table 1 heading and explanatory note, but not the table cells themselves; the parameter table is rendered as page imagery. Consequently, the current V50 min/max constants are retained as the repository's existing data pending direct visual transcription or an independently readable Yamaha source. The tests added here verify that the validator consistently enforces every semantic minimum/maximum already encoded in those tables; they are regression tests, not independent proof that each constant matches Yamaha's original table.
+
+Boundary tests now exercise every semantic field in V50 VCED indices 0–92, ACED indices 0–22, ACED2 indices 0–8, and ACED3 indices 0–7. For each field, they check one value above the current maximum and, where the minimum is nonzero, one value below the current minimum. Reserved ACED2 index 9 and ACED3 indices 8–19 are deliberately excluded and separately tested for byte preservation.
+
 ## Remaining work
 
 1. Confirm DX11 packed reserved-bit behavior against real DX11/V2 bank dumps when available; the code preserves source bits but does not assign undocumented semantics.
