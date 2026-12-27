@@ -12,7 +12,7 @@ Planned topics include MidiQuest container formats, instrument-specific file for
 
 ## Yamaha 4-operator parameter validation
 
-- [Parameter-range audit](YAMAHA_PARAMETER_RANGE_AUDIT.md) — current V50-only range validation, table-category pitfalls, and evidence required before adding TX81Z/DX11/DX21 limits.
+- [Parameter-range audit](YAMAHA_PARAMETER_RANGE_AUDIT.md) — manual-derived DX21/TX81Z/DX11 VCED range validation, remaining extension gaps, and evidence sources.
 
 ## DXconvert / TXconvert
 
