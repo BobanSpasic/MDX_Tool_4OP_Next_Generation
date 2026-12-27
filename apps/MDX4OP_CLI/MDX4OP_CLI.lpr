@@ -2,7 +2,7 @@ program MDX4OP_CLI;
 
 {$mode ObjFPC}{$H+}
 
-uses Classes, SysUtils, TypInfo, untSysExScanner, untSafeFileUtils,
+uses Classes, SysUtils, TypInfo, Process, untSysExScanner, untSafeFileUtils,
   untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
   unt4OPVoice, unt4OPBank, untYamaha4OPRepair, untTXImport;
 
@@ -19,6 +19,7 @@ begin
   WriteLn('  MDX4OP_CLI --batch <directory>');
   WriteLn('  MDX4OP_CLI --voices <bank-file>');
   WriteLn('  MDX4OP_CLI --import-tx <source-file> <output-dir> [model]');
+  WriteLn('  MDX4OP_CLI --import-txconvert <source-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [model]');
   WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
@@ -435,6 +436,94 @@ begin
   end;
 end;
 
+function ModelToTXconvert(AModel: TYamaha4OPModel): string;
+begin
+  case AModel of
+    ymDX21: Result := 'dx21';
+    ymTX81Z: Result := 'tx81z';
+    ymDX11: Result := 'dx11';
+    ymV50: Result := 'v50';
+  else
+    Result := 'tx81z';
+  end;
+end;
+
+procedure ImportViaTXconvert(const AInputFile, AOutputDir: string;
+  AModel: TYamaha4OPModel);
+var
+  ExeDir, RootDir, Wrapper, PythonExe, OutputFile: string;
+  P: TProcess;
+  Existing, Outputs: TStringList;
+begin
+  if not FileExists(AInputFile) then
+    raise Exception.Create('Input file not found: ' + AInputFile);
+  if not ForceDirectories(AOutputDir) then
+    if not DirectoryExists(AOutputDir) then
+      raise Exception.Create('Unable to create output directory: ' + AOutputDir);
+
+  Existing := TStringList.Create;
+  Outputs := TStringList.Create;
+  try
+    FindFilesRecursive(AOutputDir, '*.syx', Existing);
+    if Existing.Count > 0 then
+      raise Exception.Create('Output directory already contains .syx files; use an empty directory');
+
+    Wrapper := GetEnvironmentVariable('MDX_TXCONVERT_WRAPPER');
+    if Wrapper = '' then
+    begin
+      ExeDir := ExtractFileDir(ExpandFileName(ParamStr(0)));
+      RootDir := ExeDir;
+      if not DirectoryExists(IncludeTrailingPathDelimiter(RootDir) + 'tools') then
+        RootDir := ExpandFileName(IncludeTrailingPathDelimiter(ExeDir) + '..');
+      Wrapper := IncludeTrailingPathDelimiter(RootDir) +
+        'tools' + DirectorySeparator + 'FB01_Converter' +
+        DirectorySeparator + 'fb01_converter.py';
+    end;
+    if not FileExists(Wrapper) then
+      raise Exception.Create('TXconvert wrapper not found. Set MDX_TXCONVERT_WRAPPER or run tools/FB01_Converter separately.');
+
+    PythonExe := GetEnvironmentVariable('PYTHON');
+    if PythonExe = '' then
+    begin
+      {$IFDEF Windows}
+      PythonExe := 'python';
+      {$ELSE}
+      PythonExe := 'python3';
+      {$ENDIF}
+    end;
+    OutputFile := IncludeTrailingPathDelimiter(AOutputDir) + 'converted.syx';
+    P := TProcess.Create(nil);
+    try
+      P.Executable := PythonExe;
+      P.Parameters.Add(Wrapper);
+      P.Parameters.Add('to-4op');
+      P.Parameters.Add(ExpandFileName(AInputFile));
+      P.Parameters.Add(OutputFile);
+      P.Parameters.Add('--target-model');
+      P.Parameters.Add(ModelToTXconvert(AModel));
+      P.Parameters.Add('--split');
+      P.Options := [poWaitOnExit];
+      P.Execute;
+      if P.ExitStatus <> 0 then
+        raise Exception.CreateFmt('TXconvert returned exit code %d', [P.ExitStatus]);
+    finally
+      P.Free;
+    end;
+
+    FindFilesRecursive(AOutputDir, '*.syx', Outputs);
+    if Outputs.Count = 0 then
+      raise Exception.Create('TXconvert completed but produced no .syx voice files');
+    WriteLn('TXconvert import completed.');
+    WriteLn('Source: ', ExpandFileName(AInputFile));
+    WriteLn('Target model: ', ModelToTXconvert(AModel));
+    WriteLn('Voice SysEx files: ', Outputs.Count);
+    WriteLn('Output directory: ', ExpandFileName(AOutputDir));
+  finally
+    Outputs.Free;
+    Existing.Free;
+  end;
+end;
+
 procedure Run;
 var
   Files: TStringList;
@@ -467,6 +556,15 @@ begin
     if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
       raise Exception.Create('Unknown model: ' + ParamStr(4));
     ImportTXFile(ParamStr(2), ParamStr(3), Model);
+    Exit;
+  end;
+
+  if (Command = '--import-txconvert') and (ParamCount >= 3) and (ParamCount <= 4) then
+  begin
+    Model := ymTX81Z;
+    if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
+      raise Exception.Create('Unknown model: ' + ParamStr(4));
+    ImportViaTXconvert(ParamStr(2), ParamStr(3), Model);
     Exit;
   end;
 
