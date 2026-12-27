@@ -126,3 +126,8 @@ For each MidiQuest sample, record the MidiQuest version, operating system if kno
 The ported Yamaha 4OP voice, bank and parameter-table modules retain their original modified-LGPL notices from Boban Spasic's [MDX_Tool_4OP](https://github.com/BobanSpasic/MDX_Tool_4OP). The repository includes both `COPYING.modifiedLGPL.txt` and the referenced `COPYING.LGPL.txt`. Preserve these notices when redistributing or modifying those modules.
 
 Newly written modules are covered by the repository's project license once finalized. The MidiQuest parser and other new code must not be assumed to share the modified-LGPL terms automatically. Third-party notices and licenses must be reviewed before distributing binaries.
+
+
+## Lazarus GUI
+
+The three-column inspection workspace requirements are documented in [GUI_THREE_COLUMN_DESIGN.md](docs/GUI_THREE_COLUMN_DESIGN.md).
