@@ -18,14 +18,25 @@ Suggested test corpus:
 
 Do not assume a file's model from its extension or filename. Keep a note of the synthesizer/application that produced it where known.
 
-## 2. Build
+## 2. Obtain or build the tools
 
-Build the command-line application from the repository root:
+**Prebuilt Linux binaries:** the successful [GitHub Actions run](https://github.com/BobanSpasic/MDX_Tool_4OP_Next_Generation/actions/runs/52111531319) publishes the `mdx-tool-linux-x86_64` artifact. Expand the artifact ZIP and make the executables runnable (for example, `chmod +x MDX4OP_CLI MIDI_SysEx_Extractor`). The artifact is Linux x86-64 only and is retained for a limited time; it is not a Windows build.
+
+**Build locally:** from the repository root, install Free Pascal and its FCL units, then run:
 
 ```sh
 mkdir -p bin lib
 fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
+fpc -Fu./core -FE./bin -FU./lib apps/MIDI_SysEx_Extractor/MIDI_SysEx_Extractor.lpr
 ```
+
+For TFI/VGI import, also build the separate FB-01 converter into the same `bin` directory:
+
+```sh
+fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tools/FB01_Converter_Pascal/fb01_converter.lpr
+```
+
+The standalone MIDI extractor does not need the FB-01 converter. See [build instructions](BUILDING.md) for Windows commands and Lazarus projects.
 
 The Lazarus GUI project is under `apps/MDX4OP_GUI`; the CI workflow builds it independently.
 
@@ -62,7 +73,7 @@ Only after inspection, test transformations on copies:
 ./bin/MDX4OP_CLI --compare work/split-tx81z/01_VOICE_NAME.syx path/to/reference-voice.syx
 ```
 
-Replace the example filename with the actual filename produced by `--split`. Use the correct model argument only when the source model is known. The accepted aliases include `dx11` and `v2` for the same model profile.
+Replace the example filename with the actual filename produced by `--split`. **Always supply the model argument to both `--split` and `--join`**: the current CLI defaults to V50 when it is omitted, which may select the wrong extension policy for another instrument. Use the source model only when independently known; do not guess it from a filename. The accepted aliases include `dx11` and `v2` for the same model profile.
 
 The join operation fills unspecified bank slots with initialized voices. Do not use its output as a replacement for the source bank until you have compared and listened to it.
 
