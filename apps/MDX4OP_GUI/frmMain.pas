@@ -92,7 +92,7 @@ type
       AOffset, ALength, AGroup: Integer; ABitOffset: Integer = -1;
       ABitLength: Integer = 0);
     procedure AddOperatorParameters(AParent: TTreeNode; ABaseOffset,
-      AGroup: Integer; const AOperatorName: string);
+      AGroup: Integer);
     procedure HexDrawCell(Sender: TObject; ACol, ARow: Integer;
       ARect: TRect; AState: TGridDrawState);
     procedure HexSelectCell(Sender: TObject; ACol, ARow: Integer;
@@ -810,7 +810,7 @@ begin
 end;
 
 procedure TMainForm.AddOperatorParameters(AParent: TTreeNode;
-  ABaseOffset, AGroup: Integer; const AOperatorName: string);
+  ABaseOffset, AGroup: Integer);
 var
   PackedNode: TTreeNode;
 begin
@@ -849,13 +849,13 @@ begin
 
   Root := FParamTree.Items.Add(nil, 'Yamaha 4OP VMEM — 128 bytes');
   GroupNode := FParamTree.Items.AddChild(Root, 'OP4  [00-09]');
-  AddOperatorParameters(GroupNode, 0, HG_OP4, 'OP4');
+  AddOperatorParameters(GroupNode, 0, HG_OP4);
   GroupNode := FParamTree.Items.AddChild(Root, 'OP2  [0A-13]');
-  AddOperatorParameters(GroupNode, 10, HG_OP2, 'OP2');
+  AddOperatorParameters(GroupNode, 10, HG_OP2);
   GroupNode := FParamTree.Items.AddChild(Root, 'OP3  [14-1D]');
-  AddOperatorParameters(GroupNode, 20, HG_OP3, 'OP3');
+  AddOperatorParameters(GroupNode, 20, HG_OP3);
   GroupNode := FParamTree.Items.AddChild(Root, 'OP1  [1E-27]');
-  AddOperatorParameters(GroupNode, 30, HG_OP1, 'OP1');
+  AddOperatorParameters(GroupNode, 30, HG_OP1);
 
   GroupNode := FParamTree.Items.AddChild(Root, 'Global parameters  [28-38]');
   PackedNode := FParamTree.Items.AddChild(GroupNode, 'SY / FBL / ALG');
