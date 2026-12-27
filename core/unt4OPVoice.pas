@@ -1579,14 +1579,28 @@ var
   arMin, arMax: array of byte;
   i: integer;
 begin
-  Result := False;
+  Result := True;
+
+  // DX21, TX81Z and DX11/V2 use documented model-specific VCED limits.
+  // TX81Z PEG fields (87..92) are explicitly unused and are not range-tested.
   if FModel <> ymV50 then
   begin
-    if Assigned(slReport) then
-      slReport.Add('V50 parameter ranges cannot be applied to ' + ModelName(FModel));
+    for i := 0 to 92 do
+    begin
+      if GetVCEDParameterRange(FModel, i, arMinByte, arMaxByte) then
+      begin
+        if (F4OP_V50_VCED_Params.VCED.params[i] < arMinByte) or
+           (F4OP_V50_VCED_Params.VCED.params[i] > arMaxByte) then
+        begin
+          Result := False;
+          if Assigned(slReport) then
+            slReport.Add(Format('VCED parameter %d has value %d. Allowed range is [%d,%d]',
+              [i, F4OP_V50_VCED_Params.VCED.params[i], arMinByte, arMaxByte]));
+        end;
+      end;
+    end;
     Exit;
   end;
-  Result := True;
 
   SetLength(arMin, 93); SetLength(arMax, 93);
   if not GetDefinedValues(V50VCED, fMin, arMin) or
