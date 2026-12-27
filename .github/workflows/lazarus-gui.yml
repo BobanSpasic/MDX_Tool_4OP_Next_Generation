@@ -1,0 +1,19 @@
+name: Lazarus GUI build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-lazarus-gui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lazarus LCL and GTK2 widgetset
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lazarus-ide-gtk2
+      - name: Build MDX4OP Lazarus GUI
+        run: |
+          lazbuild --ws=gtk2 projects/MDX4OP_GUI/MDX4OP_GUI.lpi
