@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+This directory contains a separate FB-01 converter derived from the
+DXconvert/TXconvert conversion implementation. It is distributed under
+the GNU General Public License, version 3 or (at your option) any later
+version.
+
+A complete copy of the GNU GPL version 3 is available at:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+The MDX4OP core remains separately licensed under its existing LGPL terms.
