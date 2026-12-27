@@ -122,8 +122,8 @@ begin
     ScanYamaha4OP(S2, Dumps, True);
     IdentifyYamaha4OPModel(S2, Dumps, ModelID);
     Check(ModelID.HasPEGData, 'non-default PEG bytes are detected');
-    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymDX11),
-      'ACED2 plus active PEG identifies DX11');
+    Check(not ModelID.ModelIdentified,
+      'ACED2 plus active PEG remains ambiguous between DX11 and V50');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
