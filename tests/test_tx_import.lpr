@@ -91,5 +91,19 @@ begin
   if (Count <> 32) or (Fmt <> 'Opcode Galaxy TX81Z library') then
     raise Exception.Create('Opcode Galaxy adapter regression failed');
 
-  WriteLn('TX import regression passed: raw TX81Z, SoundDiver and Opcode Galaxy');
+  { PAT archives contain one ACED/VCED pair per 129-byte record. }
+  SetLength(Data, 140);
+  FillChar(Data[0], Length(Data), 0);
+  Data[0] := 0;
+  Move('LM  8976AE', Data[1], 10);
+  Move('PATVOICE  ', Data[11 + 35 + 77], 10);
+  InputName := IncludeTrailingPathDelimiter(Root) + 'test.pat';
+  S := TFileStream.Create(InputName, fmCreate);
+  try S.WriteBuffer(Data[0], Length(Data)); finally S.Free; end;
+  Count := ImportTXConvertFile(InputName, OutputDir, ymTX81Z, Fmt, Report);
+  if (Count <> 1) or
+     (Fmt <> 'Bowker/Henderson/Michelson TX81Z/DX11 PAT archive') then
+    raise Exception.Create('PAT adapter regression failed');
+
+  WriteLn('TX import regression passed: TX81Z, PAT, SoundDiver and Opcode Galaxy');
 end.
