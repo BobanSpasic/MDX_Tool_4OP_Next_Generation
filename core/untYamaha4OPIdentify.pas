@@ -107,7 +107,8 @@ begin
   for I := 0 to High(ADumps) do
   begin
     D := ADumps[I];
-    if D.Status <> ypsValid then Continue;
+    if (D.Status <> ypsValid) and
+       (D.Kind <> ydkV50BlockAnnouncement) then Continue;
 
     case D.Kind of
       ydkVCED:
