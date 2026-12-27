@@ -105,5 +105,19 @@ begin
      (Fmt <> 'Bowker/Henderson/Michelson TX81Z/DX11 PAT archive') then
     raise Exception.Create('PAT adapter regression failed');
 
-  WriteLn('TX import regression passed: TX81Z, PAT, SoundDiver and Opcode Galaxy');
+  { V50 YS S/V disk image: four 25-voice banks at fixed offsets. }
+  SetLength(Data, 32768);
+  FillChar(Data[0], Length(Data), 0);
+  Move('YS S/V', Data[4], 6);
+  for I := 0 to 3 do
+    for J := 0 to 24 do
+      Data[$1000 + $2000 * I + 128 * J + 57] := Ord('V');
+  InputName := IncludeTrailingPathDelimiter(Root) + 'v50.img';
+  S := TFileStream.Create(InputName, fmCreate);
+  try S.WriteBuffer(Data[0], Length(Data)); finally S.Free; end;
+  Count := ImportTXConvertFile(InputName, OutputDir, ymV50, Fmt, Report);
+  if (Count <> 100) or (Fmt <> 'Yamaha V50 YS S/V disk image') then
+    raise Exception.Create('V50 YS S/V disk adapter regression failed');
+
+  WriteLn('TX import regression passed: TX81Z, PAT, SoundDiver, Opcode Galaxy and V50 disk');
 end.
