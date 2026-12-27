@@ -41,9 +41,7 @@ begin
   OutDir := 'work/midi-sysex-extractor-test';
   try
     ForceDirectories('work');
-    ForceDirectories(OutDir);
-    ForceDirectories(OutDir + '/events');
-    // Remove known outputs from a previous local run.
+    // Clean the dedicated test output from any previous local run.
     DeleteFile(OutDir + '/manifest.txt');
     DeleteFile(OutDir + '/sysex_000001_track_0001.syx');
     DeleteFile(OutDir + '/sysex_000002_track_0002.syx');
@@ -51,6 +49,8 @@ begin
     DeleteFile(OutDir + '/events/event_000002_track_0001_f7.bin');
     DeleteFile(OutDir + '/events/event_000003_track_0001_f7.bin');
     DeleteFile(OutDir + '/events/event_000004_track_0002_f0.bin');
+    RemoveDir(OutDir + '/events');
+    RemoveDir(OutDir);
 
     // SMF format 1, two tracks:
     // Track 1: F0 start, F7 continuation completing it, standalone F7 escape, EOT.
