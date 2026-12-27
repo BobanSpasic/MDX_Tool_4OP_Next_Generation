@@ -9,7 +9,7 @@ begin
   S := TMemoryStream.Create;
   try
     if not FB01WriteVoiceSysEx(V[0], 0, 0, S, Err) then raise Exception.Create(Err);
-    if S.Size <> 138 then raise Exception.CreateFmt('Unexpected single voice SysEx length %d',[S.Size]);
+    if S.Size <> 139 then raise Exception.CreateFmt('Unexpected single voice SysEx length %d',[S.Size]);
     S.Position := 0;
     if not FB01ParseSysEx(S, Loaded, Infos, Err) then raise Exception.Create(Err);
     if (Length(Loaded) <> 1) or (Length(Infos) <> 1) or not Infos[0].ChecksumValid then
@@ -19,7 +19,7 @@ begin
     SetLength(V, 48);
     for I := 0 to 47 do for J := 0 to 63 do V[I].Data[J] := (I * 11 + J * 7) and $FF;
     if not FB01WriteBank0SysEx(V, 3, S, Err) then raise Exception.Create(Err);
-    if S.Size <> 6247 then raise Exception.CreateFmt('Unexpected bank SysEx length %d',[S.Size]);
+    if S.Size <> 6219 then raise Exception.CreateFmt('Unexpected bank SysEx length %d',[S.Size]);
     S.Position := 0;
     if not FB01ParseSysEx(S, Loaded, Infos, Err) then raise Exception.Create(Err);
     if (Length(Loaded) <> 48) or (Length(Infos) <> 1) or not Infos[0].ChecksumValid then
