@@ -140,7 +140,7 @@ const
   HG_GLOBAL = 5;
   HG_NAME = 6;
   HG_PEG = 7;
-  HG_ACED = 8;
+  HG_AMEM = 8;
   HG_EXTENDED = 9;
   HG_RESERVED = 10;
   HG_OTHER = 11;
@@ -295,7 +295,7 @@ begin
   FHexLegend.Align := alTop;
   FHexLegend.Height := 22;
   FHexLegend.Font.Size := 8;
-  FHexLegend.Caption := 'Legend: Header / OP4 / OP2 / OP3 / OP1 / Global / Name / Pitch EG / ACED / Extended / Reserved / Checksum / Footer';
+  FHexLegend.Caption := 'Legend: Header / OP4 / OP2 / OP3 / OP1 / Global / Name / Pitch EG / AMEM / Extended / Reserved / Checksum / Footer';
 
   FParamTree := TTreeView.Create(Self);
   FParamTree.Parent := FInspectorPanel;
@@ -1055,15 +1055,15 @@ begin
     AddParameter(GroupNode, Format('Pitch EG byte %d', [I + 1]),
       67 + I, 1, HG_PEG);
 
-  GroupNode := FParamTree.Items.AddChild(Root, 'ACED operator extensions  [49-53]');
-  AddParameter(GroupNode, 'OP4 fixed range / EG shift / FIX / FIXRG', 73, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP4 waveform / fine', 74, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP2 fixed range / EG shift / FIX / FIXRG', 75, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP2 waveform / fine', 76, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP3 fixed range / EG shift / FIX / FIXRG', 77, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP3 waveform / fine', 78, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP1 fixed range / EG shift / FIX / FIXRG', 79, 1, HG_ACED);
-  AddParameter(GroupNode, 'OP1 waveform / fine', 80, 1, HG_ACED);
+  GroupNode := FParamTree.Items.AddChild(Root, 'AMEM / VMEM extension data  [49-53]');
+  AddParameter(GroupNode, 'OP4 mode / fixed-range data', 73, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP4 waveform / fine data', 74, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP2 mode / fixed-range data', 75, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP2 waveform / fine data', 76, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP3 mode / fixed-range data', 77, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP3 waveform / fine data', 78, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP1 mode / fixed-range data', 79, 1, HG_ACED);
+  AddParameter(GroupNode, 'OP1 waveform / fine data', 80, 1, HG_ACED);
   AddParameter(GroupNode, 'Reverb rate', 81, 1, HG_ACED);
   AddParameter(GroupNode, 'Foot controller pitch', 82, 1, HG_ACED);
   AddParameter(GroupNode, 'Foot controller amplitude', 83, 1, HG_ACED);
