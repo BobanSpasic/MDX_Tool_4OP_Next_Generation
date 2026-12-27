@@ -30,6 +30,8 @@ begin
   WriteLn;
   WriteLn('--validate-v50 applies the V50 reference ranges to VCED payloads.');
   WriteLn('Do not use it as a TX81Z or DX11 range validator.');
+  WriteLn('--import-tx is the independent Pascal importer; --import-txconvert uses the');
+  WriteLn('separate GPL-3 TXconvert process and requires Python 3.');
   WriteLn('Inspection commands are read-only. Repair, normalization, split and join');
   WriteLn('write only to explicit output paths and preserve the input files.');
 end;
