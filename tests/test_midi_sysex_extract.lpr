@@ -55,7 +55,7 @@ begin
     // SMF format 1, two tracks:
     // Track 1: F0 start, F7 continuation completing it, standalone F7 escape, EOT.
     // Track 2: independent complete F0 SysEx, EOT.
-    PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$01,$00,$02,$00,$60]);
+    PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$01,$00,$03,$00,$60]);
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$13]);
     PutBytes(Source, [$00,$F0,$02,$43,$01]);
     PutBytes(Source, [$00,$F7,$02,$02,$F7]);
@@ -64,15 +64,19 @@ begin
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
     PutBytes(Source, [$00,$F0,$03,$43,$00,$F7]);
     PutBytes(Source, [$00,$FF,$2F,$00]);
+    // Track 3: unterminated message retained as a partial file.
+    PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$09]);
+    PutBytes(Source, [$00,$F0,$02,$43,$01]);
+    PutBytes(Source, [$00,$FF,$2F,$00]);
     Source.Position := 0;
 
     Check(ExtractStandardMIDISysEx(Source, OutDir, Info, Stats, Report),
       'universal extractor accepts a valid format-1 MIDI file');
     Check(Info.FormatType = 1, 'format 1 metadata retained');
-    Check(Info.TrackCount = 2, 'both tracks enumerated');
-    Check(Stats.EventCount = 4, 'all F0 and F7 events counted');
+    Check(Info.TrackCount = 3, 'all tracks enumerated');
+    Check(Stats.EventCount = 5, 'all F0 and F7 events counted');
     Check(Stats.CompleteMessageCount = 2, 'continued and independent messages reconstructed');
-    Check(Stats.PartialMessageCount = 0, 'complete fixture has no partial messages');
+    Check(Stats.PartialMessageCount = 1, 'unterminated message is retained as a partial');
     Check(Stats.EscapeEventCount = 1, 'standalone F7 escape event preserved');
 
     B := LoadBytes(OutDir + '/sysex_000001_track_0001.syx');
@@ -85,6 +89,9 @@ begin
     B := LoadBytes(OutDir + '/events/event_000003_track_0001_f7.bin');
     Check((Length(B) = 3) and (B[0] = $F7) and (B[1] = $7E) and (B[2] = $7F),
       'standalone F7 escape event is preserved exactly');
+    B := LoadBytes(OutDir + '/sysex_000003_track_0003.partial.syx');
+    Check((Length(B) = 3) and (B[0] = $F0) and (B[1] = $43) and (B[2] = $01),
+      'unterminated message is retained without fabricated terminator');
     Check(FileExists(OutDir + '/manifest.txt'), 'manifest is written');
 
     WriteLn('All universal MIDI SysEx extraction tests passed.');
