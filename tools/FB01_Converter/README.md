@@ -1,6 +1,6 @@
 # FB01 Converter
 
-A separate command-line application for conversion **to and from Yamaha FB-01**. It is intentionally isolated from the MDX4OP Pascal application and does not link to MDX4OP core units.
+A separate command-line application for conversion **to and from Yamaha FB-01**, plus an optional TXconvert-backed source-to-4OP import mode used by MDX4OP. It is intentionally isolated from the MDX4OP Pascal application and does not link to MDX4OP core units.
 
 ## Engine and licence boundary
 
@@ -21,6 +21,7 @@ From the repository root:
 ```text
 python3 tools/FB01_Converter/fb01_converter.py to-fb01 <source-file> <output-file>
 python3 tools/FB01_Converter/fb01_converter.py from-fb01 <fb01-source> <output-file>
+python3 tools/FB01_Converter/fb01_converter.py to-4op <source-file> <output-file>
 ```
 
 Examples:
@@ -34,6 +35,9 @@ python3 tools/FB01_Converter/fb01_converter.py from-fb01 fb01-bank.syx converted
 
 # Export raw FB-01 voice records
 python3 tools/FB01_Converter/fb01_converter.py to-fb01 source.tfi converted.fb1
+
+# Convert any TXconvert-supported source to 4OP SysEx
+python3 tools/FB01_Converter/fb01_converter.py to-4op source.vgi converted.syx --target-model tx81z
 
 # Select the stable engine and validate incoming SysEx checksums
 python3 tools/FB01_Converter/fb01_converter.py --engine stable --check to-fb01 source.syx output.syx
@@ -54,6 +58,6 @@ FB-01 and Yamaha TX81Z/DX11 are different parameter models. Cross-model conversi
 
 ## Current scope
 
-This wrapper provides a reproducible, separate entry point around TXconvert. It is not a new Pascal reimplementation of the FB-01 engine. Native FB-01 raw voice records are 64 bytes, with 48 voices per bank; the TXconvert engine handles FB-01 SysEx framing, nibble packing and checksums.
+This wrapper provides a reproducible, separate entry point around TXconvert. MDX4OP's --import-txconvert command launches its to-4op mode as a separate process; no GPL modules are linked into the Pascal executable. This is not a new Pascal reimplementation of the FB-01 engine. Native FB-01 raw voice records are 64 bytes, with 48 voices per bank; the TXconvert engine handles FB-01 SysEx framing, nibble packing and checksums.
 
 MDX4OP's own `--import-tx` command remains focused on directly extractable Yamaha 4OP records. It does not call this GPL-3 tool as a hidden dependency.
