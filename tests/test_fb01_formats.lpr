@@ -1,8 +1,8 @@
 program test_fb01_formats;
 {$mode ObjFPC}{$H+}
 uses Classes, SysUtils, untFB01Data, untFB01Convert;
-var TFI: array[0..41] of Byte; VGI: array[0..42] of Byte;
-  Voice: TFB01Voice; Err: string; Op, Base: Integer;
+var TFI: array[0..41] of Byte; ShortTFI: array[0..40] of Byte;
+  VGI: array[0..42] of Byte; Voice: TFB01Voice; Err: string; Op, Base: Integer;
 begin
   FillChar(TFI, SizeOf(TFI), 0);
   TFI[0] := 3; TFI[1] := 5;
@@ -35,7 +35,8 @@ begin
   if not FB01FromVGI(VGI, 'VGIvoice.vgi', Voice, Err) then
     raise Exception.Create(Err);
   if Voice.Data[13] <> $23 then raise Exception.Create('VGI AMS/PMS byte mapping failed');
-  if FB01FromTFI(Copy(TFI, 0, 41), 'broken.tfi', Voice, Err) then
+  Move(TFI[0], ShortTFI[0], SizeOf(ShortTFI));
+  if FB01FromTFI(ShortTFI, 'broken.tfi', Voice, Err) then
     raise Exception.Create('Truncated TFI data was unexpectedly accepted');
   if Pos('exactly 42 bytes', Err) = 0 then
     raise Exception.Create('TFI length diagnostic missing');
