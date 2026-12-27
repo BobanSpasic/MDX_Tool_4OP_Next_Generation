@@ -181,3 +181,14 @@ It does not imply universal MidiQuest/TXconvert or FB-01 editor support.
   scrollable byte data and a visible range.
 - Conversion, repair and export remain explicit user actions.
 - Unknown bytes and unparsed chunks are preserved when exporting raw data.
+
+
+## 4. Lazarus Form Designer ownership
+
+All visual controls and their properties are defined in
+`apps/MDX4OP_GUI/frmMain.lfm`. The Pascal unit declares the streamed controls
+as published fields and contains event handlers, state management and parsing
+logic only. Do not construct controls dynamically in `frmMain.pas`; doing so
+makes the main window unavailable for normal visual editing in Lazarus Form
+Designer. Changes to layout, control hierarchy, sizes, anchors, splitters,
+captions, tab order and visual properties belong in the LFM resource.
