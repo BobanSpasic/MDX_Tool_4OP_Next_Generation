@@ -866,7 +866,7 @@ begin
   GroupNode := FParamTree.Items.AddChild(Root, 'Global parameters  [28-38]');
   PackedNode := FParamTree.Items.AddChild(GroupNode, 'SY / FBL / ALG');
   AddParameter(PackedNode, 'Packed byte', 40, 1, HG_GLOBAL);
-  AddParameter(PackedNode, 'System flag', 40, 1, HG_GLOBAL, 6, 1);
+  AddParameter(PackedNode, 'LFO sync', 40, 1, HG_GLOBAL, 6, 1);
   AddParameter(PackedNode, 'Feedback', 40, 1, HG_GLOBAL, 3, 3);
   AddParameter(PackedNode, 'Algorithm', 40, 1, HG_GLOBAL, 0, 3);
   AddParameter(GroupNode, 'LFO speed', 41, 1, HG_GLOBAL);
@@ -882,7 +882,7 @@ begin
   AddParameter(GroupNode, 'Pitch bend range', 47, 1, HG_GLOBAL);
   PackedNode := FParamTree.Items.AddChild(GroupNode, 'CH / MO / SU / PO / PM');
   AddParameter(PackedNode, 'Packed byte', 48, 1, HG_GLOBAL);
-  AddParameter(PackedNode, 'Channel flag', 48, 1, HG_GLOBAL, 4, 1);
+  AddParameter(PackedNode, 'Chorus', 48, 1, HG_GLOBAL, 4, 1);
   AddParameter(PackedNode, 'Mono', 48, 1, HG_GLOBAL, 3, 1);
   AddParameter(PackedNode, 'Sustain', 48, 1, HG_GLOBAL, 2, 1);
   AddParameter(PackedNode, 'Portamento enable', 48, 1, HG_GLOBAL, 1, 1);
