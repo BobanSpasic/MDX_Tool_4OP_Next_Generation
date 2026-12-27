@@ -48,6 +48,10 @@ jobs:
           from pathlib import Path
           Path('work/sample.tfi').write_bytes(bytes(42))
           PY
+          python3 tools/FB01_Converter/fb01_converter.py to-fb01 work/sample.tfi work/sample.fb1
+          test -s work/sample.fb1
+          python3 tools/FB01_Converter/fb01_converter.py from-fb01 work/sample.fb1 work/sample-from-fb01.syx
+          test -s work/sample-from-fb01.syx
           ./bin/MDX4OP_CLI --import-txconvert work/sample.tfi work/txconvert-import tx81z
           find work/txconvert-import -name '*.syx' -type f -print -quit | grep -q .
       - name: Smoke-test supplied MidiQuest archives and SQZ modules
