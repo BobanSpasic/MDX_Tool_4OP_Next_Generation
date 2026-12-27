@@ -367,6 +367,7 @@ begin
 
     // V50 continues to decode the same packed fields as its documented
     // fixed-range-mode and level-scaling-sign extension.
+    Reloaded.Model := ymV50;
     Reloaded.InitVoice;
     S.Position := 0;
     Check(Reloaded.Load_VMEM_FromStream(S, 0),
