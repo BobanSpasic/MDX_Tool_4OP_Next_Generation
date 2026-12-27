@@ -126,6 +126,16 @@ begin
     ADump.Status := ypsMalformed; Exit;
   end;
 
+  // All Yamaha dump header bytes after F0 must be 7-bit data. A malformed
+  // length/header must not be interpreted as a very large or wrapped payload.
+  if (ADump.FormatByte > $7F) or (MSB > $7F) or (LSB > $7F) then
+  begin
+    ADump.Status := ypsInvalid7BitData;
+    ADump.Detail := 'Yamaha dump header contains a byte outside the 7-bit data range';
+    Result := True;
+    Exit;
+  end;
+
   ADump.DeclaredDataLength := (Integer(MSB) shl 7) or Integer(LSB);
   ADump.ActualDataLength := AFrame.Length - 8;
 
@@ -221,6 +231,13 @@ begin
   if not ReadByteAt(AStream, AFrame.Offset + AFrame.Length - 2, ADump.Checksum) then
   begin
     ADump.Status := ypsMalformed;
+    Result := True;
+    Exit;
+  end;
+  if ADump.Checksum > $7F then
+  begin
+    ADump.Status := ypsInvalid7BitData;
+    ADump.Detail := 'Yamaha checksum byte is outside the MIDI 7-bit data range';
     Result := True;
     Exit;
   end;
