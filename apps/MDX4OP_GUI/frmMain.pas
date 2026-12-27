@@ -148,6 +148,7 @@ const
   HG_CHECKSUM = 12;
   HG_FOOTER = 13;
   MAX_VOICE_RECORDS = 1024;
+  MAX_DIAGNOSTIC_STRUCTURES = 512;
 
 constructor TMainForm.Create(AOwner: TComponent);
 begin
@@ -373,12 +374,16 @@ begin
         ypsMalformed, ypsChecksumMismatch, ypsInvalid7BitData: Inc(InvalidDumps);
         ypsUnsupported, ypsNotYamaha: Inc(UnsupportedDumps);
       end;
-      FLog.Lines.Add(Format('  offset=%d length=%d kind=%s status=%s extension="%s": %s',
-        [Dumps[I].Offset, Dumps[I].FrameLength,
-         GetEnumName(TypeInfo(TYamaha4OPDumpKind), Ord(Dumps[I].Kind)),
-         GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
-         Dumps[I].ExtensionID, Dumps[I].Detail]));
+      if I < MAX_DIAGNOSTIC_STRUCTURES then
+        FLog.Lines.Add(Format('  offset=%d length=%d kind=%s status=%s extension="%s": %s',
+          [Dumps[I].Offset, Dumps[I].FrameLength,
+           GetEnumName(TypeInfo(TYamaha4OPDumpKind), Ord(Dumps[I].Kind)),
+           GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
+           Dumps[I].ExtensionID, Dumps[I].Detail]));
     end;
+    if Length(Dumps) > MAX_DIAGNOSTIC_STRUCTURES then
+      FLog.Lines.Add(Format('%d additional structure details omitted from the log.',
+        [Length(Dumps) - MAX_DIAGNOSTIC_STRUCTURES]));
     if Length(Dumps) > 0 then
     begin
       if InvalidDumps > 0 then
