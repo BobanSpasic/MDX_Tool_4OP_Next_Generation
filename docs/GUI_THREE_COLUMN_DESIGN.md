@@ -103,7 +103,7 @@ the actual VMEM record layout, not a guessed TX81Z panel order:
 | 57–66 | Voice name | 10 name bytes |
 | 67–72 | Pitch EG | Six pitch-envelope fields |
 | 73–83 | ACED | Operator fixed-frequency/range/waveform/EG-shift fields and reverb data |
-| 84–127 | Extended | V50/DX11 extension, effect data and reserved fields; show exact labels only where the model-specific descriptor confirms them |
+| 84–127 | Extended | Model-specific extension/effect data and reserved fields; labels follow the V50 VMEM field layout and must not imply every model supports every field |
 
 ### VCED source-frame mapping
 
