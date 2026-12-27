@@ -47,6 +47,8 @@ begin
       raise Exception.Create('Conversion report missing');
     if Pos('Fixed/fine frequency', Report.Text) = 0 then
       raise Exception.Create('Fixed/fine frequency loss was not reported');
+    if Pos('OP1 fixed/fine extension', Report.Text) = 0 then
+      raise Exception.Create('Fixed/fine loss was not attributed to the correct operator');
   finally Report.Free end;
   WriteLn('Yamaha 4OP to FB-01 conversion tests passed');
 end.
