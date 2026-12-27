@@ -86,6 +86,24 @@ begin
     Check(Dump.Status = ypsInvalid7BitData,
       'payload byte with status bit set is rejected');
 
+    BuildVCED(S, 0);
+    S.Position := 4;
+    S.WriteByte($80); // high bit in the declared-length header
+    S.Position := 0;
+    ScanSysEx(S, Frames, True);
+    Check(ParseYamaha4OPFrame(S, Frames[0], Dump) and
+      (Dump.Status = ypsInvalid7BitData),
+      'non-7-bit length header is rejected');
+
+    BuildVCED(S, 0);
+    S.Position := S.Size - 2;
+    S.WriteByte($80); // checksum is also a 7-bit MIDI data byte
+    S.Position := 0;
+    ScanSysEx(S, Frames, True);
+    Check(ParseYamaha4OPFrame(S, Frames[0], Dump) and
+      (Dump.Status = ypsInvalid7BitData),
+      'non-7-bit checksum byte is rejected');
+
     BuildUnknownExtension(S, 'UNKNOWN001');
     ScanSysEx(S, Frames, True);
     Check((Length(Frames) = 1) and
