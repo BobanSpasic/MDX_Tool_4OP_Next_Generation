@@ -35,7 +35,9 @@ begin
   if not FB01FromVGI(VGI, 'VGIvoice.vgi', Voice, Err) then
     raise Exception.Create(Err);
   if Voice.Data[13] <> $23 then raise Exception.Create('VGI AMS/PMS byte mapping failed');
-  if not FB01FromTFI(Copy(TFI, 0, 41), 'broken.tfi', Voice, Err) then
-    if Pos('exactly 42 bytes', Err) = 0 then raise Exception.Create('TFI length diagnostic missing')
-    else WriteLn('TFI/VGI format tests passed');
+  if FB01FromTFI(Copy(TFI, 0, 41), 'broken.tfi', Voice, Err) then
+    raise Exception.Create('Truncated TFI data was unexpectedly accepted');
+  if Pos('exactly 42 bytes', Err) = 0 then
+    raise Exception.Create('TFI length diagnostic missing');
+  WriteLn('TFI/VGI format tests passed');
 end.
