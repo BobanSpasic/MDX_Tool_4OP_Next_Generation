@@ -57,9 +57,6 @@ begin
     finally
       O.Free;
     end;
-  finally
-    Report.Free;
-  end;
   { SoundDiver stores a 50-byte VMM prefix, a variable-length name,
     then a 33-byte VMM tail. }
   SetLength(Data, 200);
@@ -120,4 +117,7 @@ begin
     raise Exception.Create('V50 YS S/V disk adapter regression failed');
 
   WriteLn('TX import regression passed: TX81Z, PAT, SoundDiver, Opcode Galaxy and V50 disk');
+finally
+  Report.Free;
+end;
 end.
