@@ -6,6 +6,8 @@ This guide is the recommended first test pass before connecting any synthesizer.
 
 Make a working copy of your test collection. Keep the original files read-only and write all generated output to a separate directory. The inspection commands below do not modify their input files.
 
+Legacy librarian exports may contain proprietary identification bytes before the first `F0` byte. The SysEx scanner searches the entire file rather than requiring `F0` at byte zero, and the voice loader retains this prefix-tolerant behavior. Saving a voice writes a fresh SysEx message; the original librarian preamble is not reproduced. A regression test covers a prefixed Yamaha VCED file.
+
 Suggested test corpus:
 
 - One known-good TX81Z single-voice SysEx file.
