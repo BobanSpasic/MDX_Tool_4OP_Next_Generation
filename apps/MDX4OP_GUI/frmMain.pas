@@ -666,7 +666,8 @@ begin
   Index := FVoiceList.ItemIndex;
   if (Index < 0) or (Index >= Length(FVoiceRecords)) then Exit;
   R := FVoiceRecords[Index];
-  FCurrentVMEM := Copy(R.Data, 0, Length(R.Data));
+  FCurrentParamData := Copy(R.Data, 0, Length(R.Data));
+  FCurrentParamFormat := R.ParamFormat;
   FHexBytes := Copy(R.HexData, 0, Length(R.HexData));
   FHexBaseOffset := R.HexBaseOffset;
   FHexSourceOffset := R.HexSourceOffset;
@@ -674,12 +675,12 @@ begin
   FSelectedParamOffset := -1;
   FSelectedParamLength := 0;
 
-  if R.HexIsSysExFrame then
+  if R.ParamFormat = pfVCED then
+    FInspectorHeader.Caption := Format('%s — VCED SysEx frame at source offset $%.8x',
+      [R.Name, R.HexSourceOffset])
+  else if R.HexIsSysExFrame then
     FInspectorHeader.Caption := Format('%s — VMEM bank frame at source offset $%.8x; voice %d',
       [R.Name, R.HexSourceOffset, Index + 1])
-  else if R.IsDecodedView then
-    FInspectorHeader.Caption := Format('%s — decoded canonical VMEM; source VCED offset is listed in diagnostics',
-      [R.Name])
   else
     FInspectorHeader.Caption := Format('%s — VMEM record at source offset $%.8x',
       [R.Name, R.HexSourceOffset]);
@@ -690,7 +691,8 @@ end;
 
 procedure TMainForm.ClearInspector;
 begin
-  SetLength(FCurrentVMEM, 0);
+  SetLength(FCurrentParamData, 0);
+  FCurrentParamFormat := pfVMEM;
   SetLength(FHexBytes, 0);
   SetLength(FByteGroups, 0);
   FHexBaseOffset := -1;
@@ -831,9 +833,9 @@ var
   DisplayText: string;
 begin
   DisplayText := AName;
-  if (AOffset >= 0) and (AOffset < Length(FCurrentVMEM)) then
+  if (AOffset >= 0) and (AOffset < Length(FCurrentParamData)) then
   begin
-    V := FCurrentVMEM[AOffset];
+    V := FCurrentParamData[AOffset];
     if ABitLength > 0 then
     begin
       Mask := (1 shl ABitLength) - 1;
@@ -887,7 +889,7 @@ var
   I: Integer;
 begin
   ClearParameterTree;
-  if Length(FCurrentVMEM) <> 128 then
+  if Length(FCurrentParamData) <> 128 then
   begin
     FParamTree.Items.Add(nil, 'No verified Yamaha 4OP parameter mapping');
     Exit;
@@ -1047,7 +1049,7 @@ begin
   ByteIndex := (ARow - 1) * 16 + (ACol - 1);
   if (ByteIndex < 0) or (ByteIndex >= Length(FHexBytes)) then Exit;
   LocalOffset := ByteIndex - FHexBaseOffset;
-  if (LocalOffset < 0) or (LocalOffset >= Length(FCurrentVMEM)) then Exit;
+  if (LocalOffset < 0) or (LocalOffset >= Length(FCurrentParamData)) then Exit;
   Node := FindParameterNodeForByte(LocalOffset);
   if Node <> nil then FParamTree.Selected := Node;
 end;
