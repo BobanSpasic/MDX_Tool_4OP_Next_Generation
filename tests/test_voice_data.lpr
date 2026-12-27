@@ -24,6 +24,8 @@ var
   Dumps: TYamaha4OPDumps;
   I: Integer;
 begin
+  Check(ModelName(ymDX11) = 'Yamaha DX11 / V2',
+    'DX11 and V2 are presented as regional names for the same model');
   Check(SizeOf(T4OP_VCED_Params) = 94, 'VCED in-memory record layout');
   Check(SizeOf(T4OP_ACED_Params) = 23, 'ACED record layout');
   Check(SizeOf(T4OP_ACED2_Params) = 10, 'ACED2 record layout');
