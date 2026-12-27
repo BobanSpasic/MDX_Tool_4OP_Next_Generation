@@ -29,7 +29,6 @@ type
     HexBaseOffset: Integer;
     HexSourceOffset: Int64;
     HexIsSysExFrame: Boolean;
-    IsDecodedView: Boolean;
     ParamFormat: TParameterFormat;
   end;
   TVoiceRecordArray = array of TVoiceRecord;
@@ -85,8 +84,7 @@ type
     procedure LoadSelectedFile;
     procedure AddVoiceRecord(const AName: string; const AData, AHexData: TBytes;
       AHexBaseOffset: Integer; AHexSourceOffset: Int64;
-      AHexIsSysExFrame, AIsDecodedView: Boolean;
-      AParamFormat: TParameterFormat);
+      AHexIsSysExFrame: Boolean; AParamFormat: TParameterFormat);
     procedure CopyVMEMParams(AVoice: T4OPVoiceContainer; out AData: TBytes);
     procedure CopyVCEDParams(AVoice: T4OPVoiceContainer; out AData: TBytes);
     function ReadBytesAt(AStream: TStream; AOffset: Int64; ACount: Integer): TBytes;
@@ -442,7 +440,7 @@ end;
 
 procedure TMainForm.AddVoiceRecord(const AName: string; const AData,
   AHexData: TBytes; AHexBaseOffset: Integer; AHexSourceOffset: Int64;
-  AHexIsSysExFrame, AIsDecodedView: Boolean; AParamFormat: TParameterFormat);
+  AHexIsSysExFrame: Boolean; AParamFormat: TParameterFormat);
 var
   N: Integer;
   VoiceName: string;
@@ -457,7 +455,6 @@ begin
   FVoiceRecords[N].HexBaseOffset := AHexBaseOffset;
   FVoiceRecords[N].HexSourceOffset := AHexSourceOffset;
   FVoiceRecords[N].HexIsSysExFrame := AHexIsSysExFrame;
-  FVoiceRecords[N].IsDecodedView := AIsDecodedView;
   FVoiceRecords[N].ParamFormat := AParamFormat;
   FVoiceList.Items.Add(Format('%.2d  %s', [N + 1, VoiceName]));
 end;
@@ -586,10 +583,10 @@ begin
         NameText := Voice.GetVoiceName;
         if IsBankFrame then
           AddVoiceRecord(NameText, Data, FrameBytes, 6 + (I - 1) * 128,
-            D.Offset, True, False, pfVMEM)
+            D.Offset, True, pfVMEM)
         else
           AddVoiceRecord(NameText, Data, FrameBytes, (I - 1) * 128,
-            0, False, False, pfVMEM);
+            0, False, pfVMEM);
       end;
       FLog.Lines.Add('Voice records loaded: ' + IntToStr(Length(FVoiceRecords)));
     end
@@ -607,7 +604,7 @@ begin
           NameText := Voice.GetVoiceName
         else
           NameText := '';
-        AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, False, pfVMEM);
+        AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, pfVMEM);
       end;
       FLog.Lines.Add(Format('Detected raw VMEM records: %d', [Count]));
       FLog.Lines.Add('Source model: generic VMEM bytes do not identify the instrument reliably.');
@@ -627,7 +624,7 @@ begin
           NameText := Voice.GetVoiceName;
           HexBytes := ReadBytesAt(S, Dumps[I].Offset, Integer(Dumps[I].FrameLength));
           AddVoiceRecord(NameText, Data, HexBytes, 6, Dumps[I].Offset,
-            True, False, pfVCED);
+            True, pfVCED);
           FLog.Lines.Add(Format('  VCED source frame at offset %d; associated extension frames are decoded by the voice container.', [Dumps[I].Offset]));
           Inc(VoiceCount);
         end;
