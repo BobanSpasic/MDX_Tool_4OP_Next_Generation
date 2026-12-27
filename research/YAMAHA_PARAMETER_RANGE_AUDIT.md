@@ -1,6 +1,6 @@
 # Yamaha 4OP parameter-range audit
 
-**Status: initial model-specific VCED validation is implemented for DX21, TX81Z and DX11/V2; V50 retains its existing dedicated tables.** ACED/ACED2 semantic validation for TX81Z and DX11 remains a follow-up.
+**Status: model-specific VCED validation is implemented for DX21, TX81Z and DX11/V2; TX81Z ACED and DX11 ACED/ACED2 validation are also implemented.** V50 retains its existing dedicated tables. DX11 ACED2 reserved bytes are preserved and deliberately not assigned guessed semantic ranges.
 
 ## Primary-source evidence
 
@@ -40,7 +40,7 @@ Source: https://analogpolyphonic.com/public/files/yamaha-dx11-service-manual.pdf
 
 ## Implementation
 
-GetVCEDParameterRange in core/untYamaha4OPProfiles.pas now provides model-aware ranges for all 93 bulk VCED data bytes for DX21, TX81Z and DX11/V2:
+GetVCEDParameterRange in core/untYamaha4OPProfiles.pas provides model-aware ranges for all applicable bulk VCED data bytes for DX21, TX81Z and DX11/V2:
 - DX21-specific release-rate, detune, AMS and PEG-rate-1 differences are represented.
 - TX81Z PEG parameters 87–92 return “not applicable”; they are not falsely range-checked as active parameters.
 - DX11/V2 has active PEG fields and its documented 0–100 BC pitch-bias range.
@@ -48,7 +48,7 @@ GetVCEDParameterRange in core/untYamaha4OPProfiles.pas now provides model-aware 
 - V50 continues using its existing V50-specific tables and normalization.
 - DS-55 DELAY and YS EFEDS data remain preserved; they are not folded into these VCED range profiles.
 
-T4OPVoiceContainer.CheckMinMax now uses these ranges for DX21, TX81Z and DX11/V2. It does not apply V50 tables to those models. The new tests cover boundary distinctions and model-specific rejection/acceptance.
+T4OPVoiceContainer.CheckMinMax now uses these ranges for DX21, TX81Z and DX11/V2. It also validates TX81Z ACED and DX11 ACED/ACED2 fields where the manuals give numeric limits. DX11 ACED2 bytes 4..9 are documented as reserved, so they are preserved but not range-clamped. The new tests cover boundary distinctions and model-specific rejection/acceptance.
 
 ## Important validation layers
 
@@ -60,10 +60,9 @@ A file can pass transport and structural checks while some extension semantics r
 
 ## Remaining work
 
-1. Implement and test TX81Z ACED parameter limits, including its model-specific fixed-frequency-range minimum.
-2. Implement DX11 ACED and ACED2 semantic validation from Table 1-1.
-3. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
-4. Check model-specific packed VMEM bitfields separately from unpacked VCED bytes.
-5. Add real fixture validation and byte-preserving round-trip tests for each model.
+1. Resolve the TX81Z ACED fixed-frequency-range table's apparent ambiguity: the manual's numeric range says 1–7 while its explanatory note identifies value 0 as 250 Hz. Current validation accepts 0–7 and does not reject a potentially valid documented encoding.
+2. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
+3. Check model-specific packed VMEM bitfields separately from unpacked VCED bytes.
+4. Add real fixture validation and byte-preserving round-trip tests for each model.
 
 Do not use TX7 PCED or MDX PCEDx performance tables as voice parameter range tables.
