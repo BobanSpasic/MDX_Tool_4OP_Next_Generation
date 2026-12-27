@@ -111,7 +111,9 @@ jobs:
           fpc -Fu./core -FE./bin -FU./lib tests/test_tx_import.lpr
           ./bin/test_tx_import
           ./bin/MDX4OP_CLI --help > work/mdx4op-help.txt
+          ./bin/fb01_converter --help > work/fb01-converter-help.txt
           grep -q -- '--import-tx' work/mdx4op-help.txt
+          grep -q -- '--import-fb01' work/mdx4op-help.txt
           grep -q -- '--import-txconvert' work/mdx4op-help.txt
           grep -q 'from-fb01' work/fb01-converter-help.txt
           grep -q 'to-4op' work/fb01-converter-help.txt
@@ -119,12 +121,14 @@ jobs:
           from pathlib import Path
           Path('work/sample.tfi').write_bytes(bytes(42))
           PY
-          python3 tools/FB01_Converter/fb01_converter.py to-fb01 work/sample.tfi work/sample.fb1
-          test -s work/sample.fb1
-          python3 tools/FB01_Converter/fb01_converter.py from-fb01 work/sample.fb1 work/sample-from-fb01.syx
+          ./bin/fb01_converter --to-fb01 work/sample.tfi work/sample.fb1 tx81z
+          test "$(stat -c%s work/sample.fb1)" = "64"
+          ./bin/fb01_converter --from-fb01 work/sample.fb1 work/sample-from-fb01.syx tx81z
           test -s work/sample-from-fb01.syx
-          ./bin/MDX4OP_CLI --import-txconvert work/sample.tfi work/txconvert-import tx81z
-          find work/txconvert-import -name '*.syx' -type f -print -quit | grep -q .
+          ./bin/MDX4OP_CLI --import-fb01 work/sample.tfi work/native-fb01-import tx81z
+          find work/native-fb01-import -name '*.syx' -type f -print -quit | grep -q .
+          ./bin/MDX4OP_CLI --import-txconvert work/sample.tfi work/legacy-alias-import tx81z
+          find work/legacy-alias-import -name '*.syx' -type f -print -quit | grep -q .
       - name: Smoke-test supplied MidiQuest archives and SQZ modules
         run: |
           ./bin/MidiQuest_Extractor --help > work/help.txt
