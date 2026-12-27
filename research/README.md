@@ -12,7 +12,7 @@ Planned topics include MidiQuest container formats, instrument-specific file for
 - [Findings](DXCONVERT_FINDINGS.md) — source-verified FB-01 formats, SysEx structure, conversion paths, and licensing constraints.
 - [Source inventory script](inspect_dxconvert.py) — inventories both checked-in archives.
 - [Targeted source extractor](extract_dxconvert_paths.py) — extracts relevant FB-01 and TXconvert functions and format documentation.
-- [TXconvert importer review extractor](extract_txconvert_importers.py) — includes the complete TXconvert launcher plus targeted importer/conversion functions from both releases.
+- [TXconvert importer review extractor](extract_txconvert_importers.py) — extracts the complete TXconvert launcher plus targeted importer/conversion functions from both releases.
 - [Generated report workflow](../.github/workflows/dxconvert-research.yml) — publishes reports from the two archives.
 
 The ZIP archives are research fixtures. Do not treat generated inventories as compatibility tests or copy upstream code without first resolving its GPL-3 licensing against this repository's current LGPL-2-only terms.
