@@ -25,8 +25,9 @@ begin
   Result.HasACED := False;
   Result.HasACED2 := False;
   Result.HasACED3 := False;
-  // DELAY and EFEDS are separate Yamaha-family extension formats. They are
-  // deliberately not attached to TX81Z or DX11 (or inferred from byte count).
+  // DELAY and EFEDS are separate Yamaha-family extension formats. These
+  // flags describe profile-generated features only; they must never be used
+  // to discard source SysEx extensions discovered on an imported voice.
   Result.HasDelay := False;
   Result.HasEFEDS := False;
   case AModel of
