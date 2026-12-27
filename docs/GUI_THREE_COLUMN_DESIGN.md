@@ -125,8 +125,9 @@ relative to the 93-byte VCED payload.
 The VCED tree uses the field order in `T4OP_VCED_Params`. The final
 `OPERATOR_ON_OFF` member in the in-memory record is not part of the 93-byte
 VCED SysEx payload and is therefore not presented as a source byte. Associated
-ACED extension frames are listed in diagnostics; their fields are shown in the
-VMEM view when a VMEM record or bank is selected.
+ACED/ACED2 extension frames are listed in diagnostics. Their raw source frames
+are not yet separate inspector records; the GUI must not infer ACED fields from
+AMEM bytes in a VMEM record.
 
 The source of these offsets and names is the existing
 `T4OP_VMEM_Params`, `T4OP_AVMEM_Params` and
