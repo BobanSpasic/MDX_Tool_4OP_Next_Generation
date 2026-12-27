@@ -113,7 +113,7 @@ begin
     Check(Params.EFEDS.params[0] = 77, 'legacy Normalize does not alter EFEDS');
     Report.Clear;
     Voice.Model := ymDX11;
-    Check(not Voice.CheckMinMax(Report), 'legacy range checker refuses non-V50 model');
+    Check(Voice.CheckMinMax(Report), 'model-aware range checker accepts documented DX11-compatible voice');
     WriteLn('All Yamaha validation/profile tests passed.');
   finally
     Voice.Free;
