@@ -97,6 +97,25 @@ begin
     ValidationReport.Clear;
     Check(Voice.CheckMinMax(ValidationReport),
       'DX11 accepts documented PEG upper boundary');
+    Voice.HasACED := True;
+    Voice.HasACED2 := True;
+    P.ACED.params[0] := 2;
+    Check(Voice.Set_VCED_Params(P), 'set invalid DX11 ACED fixed-frequency switch');
+    ValidationReport.Clear;
+    Check(not Voice.CheckMinMax(ValidationReport),
+      'DX11 rejects ACED fixed-frequency switch above 1');
+    P.ACED.params[0] := 1;
+    P.ACED2.params[2] := 101;
+    Check(Voice.Set_VCED_Params(P), 'set invalid DX11 ACED2 aftertouch bias');
+    ValidationReport.Clear;
+    Check(not Voice.CheckMinMax(ValidationReport),
+      'DX11 rejects ACED2 aftertouch pitch bias above 100');
+    P.ACED2.params[2] := 100;
+    P.ACED2.params[4] := 127; // reserved: preserved, not semantically guessed
+    Check(Voice.Set_VCED_Params(P), 'set legal ACED2 value and arbitrary reserved byte');
+    ValidationReport.Clear;
+    Check(Voice.CheckMinMax(ValidationReport),
+      'DX11 preserves reserved ACED2 bytes without inventing a range');
     Voice.Model := ymDX21;
     P := Voice.Get_VCED_Params;
     P.VCED.params[3] := 0;
