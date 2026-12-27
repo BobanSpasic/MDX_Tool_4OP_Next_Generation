@@ -94,6 +94,8 @@ The utility is independent of Yamaha and any other manufacturer. It supports Sta
 
 This is a byte-preserving event extractor, not a MIDI player or manufacturer-specific decoder. It does not infer device identity, strip manufacturer bytes, rewrite checksums, or claim that an arbitrary F7 escape payload is a complete SysEx message.
 
+See [the standalone MIDI SysEx extractor documentation](apps/MIDI_SysEx_Extractor/README.md) for its exact output layout and F0/F7 handling.
+
 ## MidiQuest extractor usage
 
 ```text
