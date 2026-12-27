@@ -122,6 +122,7 @@ type
       AVoice: T4OPVoiceContainer): Boolean;
   public
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
   end;
 
 var
@@ -335,6 +336,12 @@ begin
   FHexBaseOffset := -1;
   FUpdatingSelection := False;
   RefreshFileList;
+end;
+
+destructor TMainForm.Destroy;
+begin
+  ClearParameterTree;
+  inherited Destroy;
 end;
 
 function TMainForm.SelectedModel: TYamaha4OPModel;
