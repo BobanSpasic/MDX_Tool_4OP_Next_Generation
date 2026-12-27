@@ -62,10 +62,12 @@ A file can pass transport and structural checks while some extension semantics r
 
 ## Remaining work
 
+1. Confirm the DX11 packed reserved-bit behavior against real DX11/V2 bank dumps when available; the code preserves the source bits but does not assign them undocumented semantics.
+
 1. Resolve the TX81Z ACED fixed-frequency-range table's apparent ambiguity: the manual's numeric range says 1–7 while its explanatory note identifies value 0 as 250 Hz. Current validation accepts 0–7 and does not reject a potentially valid documented encoding.
 2. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
 3. Check model-specific packed VMEM bitfields separately from unpacked VCED bytes.
-4. Make ACED2-to-VMEM bitfield mapping model-aware: the DX11 service manual calls ACED2 parameters 4–9 reserved, while the shared converter currently treats some of these bits as V50-style fixed-range-mode/level-scaling-sign data. Preserve raw VMEM reserved bits when editing unrelated parameters.
+4. **Implemented:** ACED2 packed-field decoding is now model-aware. DX11 ACED2 bytes 4–9 are exposed as reserved rather than decoded as V50 fields. When a DX11 voice is edited and repacked, the corresponding raw bit-6 values in VMEM/AMEM are retained. The model setter re-decodes the existing packed record under the selected model. V50 retains its original fixed-range-mode/level-sign interpretation. Regression tests cover preservation of all eight packed bit locations and the unchanged V50 interpretation.
 5. Add real fixture validation and byte-preserving round-trip tests for each model.
 
 Do not use TX7 PCED or MDX PCEDx performance tables as voice parameter range tables.
