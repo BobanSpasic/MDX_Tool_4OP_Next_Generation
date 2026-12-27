@@ -179,7 +179,8 @@ var
   Voices: TTXImportedVoices;
   Ext: string;
   S: TFileStream;
-  I, P, Count: SizeInt;
+  I, J, P, Count: SizeInt;
+  ExtNumber: Integer;
   Voice: T4OPVoiceContainer;
   Raw, OutStream: TMemoryStream;
   Policy: TYamaha4OPExtensionPolicy;
@@ -269,7 +270,7 @@ begin
         AddV50DiskVoice(Voices, Data, $3900 + $0C80 * I + 128 * J);
   end
   else if ((Copy(Ext, 1, 2) = '.i') or (Copy(Ext, 1, 2) = '.v')) and
-          TryStrToInt(Copy(Ext, 3, Length(Ext) - 2), P) and
+          TryStrToInt(Copy(Ext, 3, Length(Ext) - 2), ExtNumber) and
           ((Length(Data) = 17729) or (Length(Data) = 26624) or
            (Length(Data) > 50000)) then
   begin
