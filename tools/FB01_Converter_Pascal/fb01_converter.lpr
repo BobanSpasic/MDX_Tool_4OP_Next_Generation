@@ -13,7 +13,8 @@ procedure Usage;
 begin
   WriteLn('FB-01 Converter (native Free Pascal)');
   WriteLn('  fb01_converter --from-fb01 <input.fb1|input.syx> <output.vmm|output.syx> [tx81z|dx21|dx11|v50]');
-  WriteLn('  fb01_converter --to-fb01   <input.vmm|input.syx> <output.fb1|output.syx> [tx81z|dx21|dx11|v50]');
+  WriteLn('  fb01_converter --to-fb01   <input.tfi|input.vgi|input.vmm|input.syx> <output.fb1|output.syx> [tx81z|dx21|dx11|v50]');
+  WriteLn('  fb01_converter --to-4op     <input.tfi|input.vgi> <output.vmm|output.syx> [tx81z|dx21|dx11|v50]');
   WriteLn('  fb01_converter --help');
   WriteLn;
   WriteLn('Raw .fb1 files contain 64-byte voices; raw .vmm files contain 128-byte Yamaha 4OP records.');
@@ -143,6 +144,30 @@ begin
   end;
 end;
 
+function LoadTFIOrVGI(const FileName: string; out Voice: TFB01Voice;
+  out ErrorText: string): Boolean;
+var S: TMemoryStream; Data: TBytes;
+begin
+  Result := False;
+  ErrorText := '';
+  if not FileExists(FileName) then begin ErrorText := 'Input file not found'; Exit end;
+  S := TMemoryStream.Create;
+  try
+    S.LoadFromFile(FileName);
+    SetLength(Data, S.Size);
+    S.Position := 0;
+    if S.Size > 0 then S.ReadBuffer(Data[0], S.Size);
+    if SameText(ExtractFileExt(FileName), '.tfi') then
+      Result := FB01FromTFI(Data, FileName, Voice, ErrorText)
+    else if SameText(ExtractFileExt(FileName), '.vgi') then
+      Result := FB01FromVGI(Data, FileName, Voice, ErrorText)
+    else
+      ErrorText := 'Expected a .tfi or .vgi file';
+  finally
+    S.Free;
+  end;
+end;
+
 procedure AppendYamahaVoice(const V: TFB01VMEM; Model: TYamaha4OPModel;
   Output: TMemoryStream);
 var
@@ -245,21 +270,33 @@ var
   ErrorText: string;
   Report, VoiceReport: TStringList;
   Output: TMemoryStream;
+  ImportedVoice: TFB01Voice;
 begin
   Result := False;
-  if not Load4OPVMEM(InputName, Model, VMEMs, nil, ErrorText) then
-    raise Exception.Create(ErrorText);
-  SetLength(Voices, Length(VMEMs));
   Report := TStringList.Create;
   VoiceReport := TStringList.Create;
   Output := TMemoryStream.Create;
   try
-    for I := 0 to High(VMEMs) do
+    if SameText(ExtractFileExt(InputName), '.tfi') or SameText(ExtractFileExt(InputName), '.vgi') then
     begin
-      if not FourOPVMEMToFB01(VMEMs[I], TargetToConverterModel(Model), Voices[I], VoiceReport) then
-        raise Exception.Create('Yamaha 4OP to FB-01 conversion failed at voice ' + IntToStr(I + 1));
-      Report.Add('Yamaha 4OP voice ' + IntToStr(I + 1) + ':');
-      Report.AddStrings(VoiceReport);
+      if not LoadTFIOrVGI(InputName, ImportedVoice, ErrorText) then
+        raise Exception.Create(ErrorText);
+      SetLength(Voices, 1);
+      Voices[0] := ImportedVoice;
+      Report.Add('Imported native ' + UpperCase(Copy(ExtractFileExt(InputName), 2, 3)) + ' source.');
+    end
+    else
+    begin
+      if not Load4OPVMEM(InputName, Model, VMEMs, nil, ErrorText) then
+        raise Exception.Create(ErrorText);
+      SetLength(Voices, Length(VMEMs));
+      for I := 0 to High(VMEMs) do
+      begin
+        if not FourOPVMEMToFB01(VMEMs[I], TargetToConverterModel(Model), Voices[I], VoiceReport) then
+          raise Exception.Create('Yamaha 4OP to FB-01 conversion failed at voice ' + IntToStr(I + 1));
+        Report.Add('Yamaha 4OP voice ' + IntToStr(I + 1) + ':');
+        Report.AddStrings(VoiceReport);
+      end;
     end;
 
     if SameText(ExtractFileExt(OutputName), '.fb1') then
@@ -286,11 +323,42 @@ begin
 
     Output.SaveToFile(OutputName);
     for I := 0 to Report.Count - 1 do WriteLn(Report[I]);
-    WriteLn(Format('Converted %d Yamaha 4OP voice(s) to FB-01.', [Length(Voices)]));
+    WriteLn(Format('Converted %d source voice(s) to FB-01.', [Length(Voices)]));
     Result := True;
   finally
     Output.Free;
     VoiceReport.Free;
+    Report.Free;
+  end;
+end;
+
+function RunTo4OP(const InputName, OutputName: string; Model: TYamaha4OPModel): Boolean;
+var
+  Voice: TFB01Voice;
+  V: TFB01VMEM;
+  ErrorText: string;
+  Report: TStringList;
+  Output: TMemoryStream;
+begin
+  Result := False;
+  if not LoadTFIOrVGI(InputName, Voice, ErrorText) then raise Exception.Create(ErrorText);
+  Report := TStringList.Create;
+  Output := TMemoryStream.Create;
+  try
+    if not FB01To4OPVMEM(Voice, TargetToConverterModel(Model), V, Report) then
+      raise Exception.Create('TFI/VGI to Yamaha 4OP conversion failed');
+    if SameText(ExtractFileExt(OutputName), '.vmm') then
+      Output.WriteBuffer(V[0], SizeOf(V))
+    else if SameText(ExtractFileExt(OutputName), '.syx') then
+      AppendYamahaVoice(V, Model, Output)
+    else
+      raise Exception.Create('Output extension must be .vmm or .syx');
+    Output.SaveToFile(OutputName);
+    WriteLn(Report.Text);
+    WriteLn('Converted TFI/VGI voice to ' + ModelName(Model) + '.');
+    Result := True;
+  finally
+    Output.Free;
     Report.Free;
   end;
 end;
@@ -322,6 +390,7 @@ begin
   try
     if Command = '--from-fb01' then RunFromFB01(InputName, OutputName, Model)
     else if Command = '--to-fb01' then RunToFB01(InputName, OutputName, Model)
+    else if Command = '--to-4op' then RunTo4OP(InputName, OutputName, Model)
     else
     begin
       Usage;
