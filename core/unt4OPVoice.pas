@@ -420,7 +420,7 @@ type
     FModel: TYamaha4OPModel;
     procedure SetModel(AModel: TYamaha4OPModel);
   public
-    constructor Create; override;
+    constructor Create;
     //translation functions are here part of the class because of FHas... properties
     function VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
     function VMEMtoVCED(aPar: T4OP_V50_VMEM_Params): T4OP_V50_VCED_Params;
