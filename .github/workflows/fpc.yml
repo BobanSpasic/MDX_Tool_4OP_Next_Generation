@@ -47,6 +47,10 @@ jobs:
         run: |
           fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tests/test_fb01_reverse.lpr
           ./bin/test_fb01_reverse
+      - name: Test ACED-aware Yamaha 4OP to FB-01 conversion
+        run: |
+          fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tests/test_fb01_reverse_aced.lpr
+          ./bin/test_fb01_reverse_aced
       - name: Build and test native TFI/VGI FB-01 import adapters
         run: |
           fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tests/test_fb01_formats.lpr
