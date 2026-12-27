@@ -26,6 +26,27 @@ begin
   S.Position := 0;
 end;
 
+procedure BuildUnknownExtension(S: TMemoryStream; const AID: RawByteString);
+var
+  Data: array of Byte;
+  I: Integer;
+begin
+  SetLength(Data, 11);
+  for I := 0 to 9 do Data[I] := Ord(AID[I + 1]);
+  Data[10] := $35;
+  S.Clear;
+  S.WriteByte($F0);
+  S.WriteByte($43);
+  S.WriteByte($00);
+  S.WriteByte($7E);
+  S.WriteByte(0);
+  S.WriteByte(11);
+  S.WriteBuffer(Data[0], Length(Data));
+  S.WriteByte(YamahaChecksum(Data));
+  S.WriteByte($F7);
+  S.Position := 0;
+end;
+
 var
   S: TMemoryStream;
   Frames: TSysExFrames;
@@ -52,6 +73,24 @@ begin
     ScanSysEx(S, Frames, True);
     Check(ParseYamaha4OPFrame(S, Frames[0], Dump), 'length mismatch recognized');
     Check(Dump.Status = ypsMalformed, 'length mismatch rejected');
+
+    BuildVCED(S, 0);
+    S.Position := 10;
+    S.WriteByte($80); // MIDI data bytes must remain 7-bit
+    S.Position := 0;
+    ScanSysEx(S, Frames, True);
+    Check(ParseYamaha4OPFrame(S, Frames[0], Dump), 'high-bit payload recognized');
+    Check(Dump.Status = ypsInvalid7BitData,
+      'payload byte with status bit set is rejected');
+
+    BuildUnknownExtension(S, 'UNKNOWN001');
+    ScanSysEx(S, Frames, True);
+    Check((Length(Frames) = 1) and
+      ParseYamaha4OPFrame(S, Frames[0], Dump),
+      'unrecognized universal extension is retained by generic parser');
+    Check((Dump.Kind = ydkUniversalExtension) and
+      (Dump.ExtensionID = 'UNKNOWN001') and (Dump.Status = ypsValid),
+      'unknown extension identifier, payload and checksum remain inspectable');
 
     BuildVCED(S, 0);
     S.Size := S.Size - 1; // remove the F7 terminator
