@@ -38,6 +38,13 @@ def main():
                 for name in matches:
                     source = zf.read(name).decode("utf-8", errors="replace")
                     out += ["### File: " + name, "", extract_functions(source, wanted_funcs)]
+            # Full implementation modules are included in the temporary CI artifact
+            # so the Pascal port can inspect constants/tables as well as selected functions.
+            for wanted_file in ("fb01.py", "fourop.py", "dxcommon.py"):
+                matches = [n for n in names if n.endswith("/" + wanted_file)]
+                for name in matches:
+                    source = zf.read(name).decode("utf-8", errors="replace")
+                    out += ["### Full source: " + name, "", "~~~python", source, "~~~", ""]
             for name in names:
                 base = name.rsplit("/", 1)[-1].lower()
                 if base in ("license.txt", "formats.txt", "readme.txt", "changes.txt"):
