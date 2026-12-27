@@ -3,7 +3,7 @@ program test_voice_data;
 {$mode ObjFPC}{$H+}
 
 uses Classes, SysUtils, unt4OPVoice, untYamaha4OPProfiles, untSafeFileUtils, untSysExScanner,
-  untYamaha4OPSysEx;
+  untYamaha4OPSysEx, untYamaha4OPIdentify;
 
 procedure Check(ACondition: Boolean; const AMessage: string);
 begin
@@ -16,6 +16,7 @@ var
   Hash: string;
   B1, B2: array of Byte;
   P: T4OP_V50_VCED_Params;
+  ModelID: TYamaha4OPModelIdentification;
   Frames: TSysExFrames;
   Dumps: TYamaha4OPDumps;
   I: Integer;
@@ -75,6 +76,10 @@ begin
     Check(Dumps[2].ExtensionID = 'LM  8054DL', 'DS-55 DELAY retained regardless of selected target profile');
     Check(Dumps[2].DeclaredDataLength = 12, 'DS-55 DELAY payload length includes ID and two parameters');
     Check(Dumps[3].Kind = ydkVCED, 'TX81Z VCED follows all retained extension blocks');
+    IdentifyYamaha4OPModel(S2, Dumps, ModelID);
+    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymTX81Z),
+      'ACED-only voice is identified as TX81Z when PEG remains at initialization');
+    Check(ModelID.VoiceRecordCount = 1, 'single VCED voice record counted');
     S2.Position := 0;
     Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reloads serialized voice and Yamaha extensions');
     Check(Reloaded.HasEFEDS, 'YS EFEDS presence survives serialization and reload');
@@ -102,6 +107,20 @@ begin
     Check(Dumps[2].ExtensionID = 'LM  8036EF', 'DX11 output retains YS EFEDS');
     Check(Dumps[3].ExtensionID = 'LM  8054DL', 'DX11 output retains DS-55 DELAY');
     Check(Dumps[4].Kind = ydkVCED, 'DX11 VCED follows all extension records');
+    P := Voice.Get_VCED_Params;
+    P.VCED.params[87] := 10;
+    P.VCED.params[88] := 20;
+    P.VCED.params[89] := 30;
+    P.VCED.params[90] := 40;
+    P.VCED.params[91] := 50;
+    P.VCED.params[92] := 60;
+    Check(Voice.Set_VCED_Params(P), 'set non-default DX11 PEG values');
+    Voice.SysExVoiceToStream(1, S2);
+    ScanYamaha4OP(S2, Dumps, True);
+    IdentifyYamaha4OPModel(S2, Dumps, ModelID);
+    Check(ModelID.HasPEGData, 'non-default PEG bytes are detected');
+    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymDX11),
+      'ACED2 plus active PEG identifies DX11');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('DX11 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
@@ -120,6 +139,9 @@ begin
     Check(Dumps[3].ExtensionID = 'LM  8036EF', 'V50 output retains YS EFEDS');
     Check(Dumps[4].ExtensionID = 'LM  8054DL', 'V50 output retains DS-55 DELAY');
     Check(Dumps[5].Kind = ydkVCED, 'V50 VCED is transmitted last');
+    IdentifyYamaha4OPModel(S2, Dumps, ModelID);
+    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymV50),
+      'ACED3 identifies V50 even when earlier model extensions are also present');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('V50 frame %d format %.2x ID %s received %.2x expected %.2x: %s',
