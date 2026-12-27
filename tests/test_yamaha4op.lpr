@@ -52,6 +52,7 @@ var
   Frames: TSysExFrames;
   Dump: TYamaha4OPDump;
   Temp: TMemoryStream;
+  I: Integer;
 begin
   S := TMemoryStream.Create;
   Temp := TMemoryStream.Create;
