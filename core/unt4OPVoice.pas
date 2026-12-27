@@ -418,6 +418,7 @@ type
     FHasDELAY: boolean;
     FHasEFEDS: boolean;
     FModel: TYamaha4OPModel;
+    procedure SetModel(AModel: TYamaha4OPModel);
   public
     //translation functions are here part of the class because of FHas... properties
     function VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
@@ -468,10 +469,18 @@ type
     property HasACED3: boolean read FHasACED3 write FHasACED3;
     property HasDELAY: boolean read FHasDELAY write FHasDELAY;
     property HasEFEDS: boolean read FHasEFEDS write FHasEFEDS;
-    property Model: TYamaha4OPModel read FModel write FModel;
+    property Model: TYamaha4OPModel read FModel write SetModel;
   end;
 
 implementation
+
+procedure T4OPVoiceContainer.SetModel(AModel: TYamaha4OPModel);
+begin
+  FModel := AModel;
+  // Re-decode the preserved packed record using the selected model's semantics.
+  // DX11 ACED2 bytes 4..9 are reserved, unlike the V50 interpretation.
+  F4OP_V50_VCED_Params := VMEMtoVCED(F4OP_V50_VMEM_Params);
+end;
 
 function T4OPVoiceContainer.VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
 var
@@ -724,6 +733,30 @@ begin
   t.AMEM3.Reserved_126 := 0;
   t.AMEM3.Reserved_127 := 0;
 
+  // DX11 documents ACED2 parameters 4..9 as reserved. Their corresponding
+  // packed VMEM/AMEM bits must therefore survive unrelated VCED edits.
+  // Preserve those raw bits instead of interpreting/re-encoding them as V50
+  // fixed-range-mode and level-scaling-sign fields.
+  if FModel = ymDX11 then
+  begin
+    t.VMEM.OP4_LS2_KVS2_RS_DET := (t.VMEM.OP4_LS2_KVS2_RS_DET and $BF) or
+      (F4OP_V50_VMEM_Params.VMEM.OP4_LS2_KVS2_RS_DET and $40);
+    t.VMEM.OP3_LS2_KVS2_RS_DET := (t.VMEM.OP3_LS2_KVS2_RS_DET and $BF) or
+      (F4OP_V50_VMEM_Params.VMEM.OP3_LS2_KVS2_RS_DET and $40);
+    t.VMEM.OP2_LS2_KVS2_RS_DET := (t.VMEM.OP2_LS2_KVS2_RS_DET and $BF) or
+      (F4OP_V50_VMEM_Params.VMEM.OP2_LS2_KVS2_RS_DET and $40);
+    t.VMEM.OP1_LS2_KVS2_RS_DET := (t.VMEM.OP1_LS2_KVS2_RS_DET and $BF) or
+      (F4OP_V50_VMEM_Params.VMEM.OP1_LS2_KVS2_RS_DET and $40);
+    t.AMEM.OP4_FIXRM_EGSFT_FIX_FIXRG := (t.AMEM.OP4_FIXRM_EGSFT_FIX_FIXRG and $BF) or
+      (F4OP_V50_VMEM_Params.AMEM.OP4_FIXRM_EGSFT_FIX_FIXRG and $40);
+    t.AMEM.OP3_FIXRM_EGSFT_FIX_FIXRG := (t.AMEM.OP3_FIXRM_EGSFT_FIX_FIXRG and $BF) or
+      (F4OP_V50_VMEM_Params.AMEM.OP3_FIXRM_EGSFT_FIX_FIXRG and $40);
+    t.AMEM.OP2_FIXRM_EGSFT_FIX_FIXRG := (t.AMEM.OP2_FIXRM_EGSFT_FIX_FIXRG and $BF) or
+      (F4OP_V50_VMEM_Params.AMEM.OP2_FIXRM_EGSFT_FIX_FIXRG and $40);
+    t.AMEM.OP1_FIXRM_EGSFT_FIX_FIXRG := (t.AMEM.OP1_FIXRM_EGSFT_FIX_FIXRG and $BF) or
+      (F4OP_V50_VMEM_Params.AMEM.OP1_FIXRM_EGSFT_FIX_FIXRG and $40);
+  end;
+
   Result := t;
 end;
 
@@ -927,6 +960,16 @@ begin
   b3 := (aPar.VMEM.OP1_LS2_KVS2_RS_DET shr 3) and 8;
   t.ACED2.LS_Sign := b0 + b1 + b2 + b3;
   t.ACED2.Reserved := 0;
+
+  if FModel <> ymV50 then
+  begin
+    t.ACED2.OP4_Fix_Range_Mode := 0;
+    t.ACED2.OP2_Fix_Range_Mode := 0;
+    t.ACED2.OP3_Fix_Range_Mode := 0;
+    t.ACED2.OP1_Fix_Range_Mode := 0;
+    t.ACED2.LS_Sign := 0;
+    t.ACED2.Reserved := 0;
+  end;
 
   if (t.ACED2.AT_Pitch + t.ACED2.AT_Amplitude + t.ACED2.AT_Pitch_Bias +
     t.ACED2.AT_EG_Bias + t.ACED2.LS_Sign) <> 0 then
