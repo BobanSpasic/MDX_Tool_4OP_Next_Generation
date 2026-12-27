@@ -24,6 +24,7 @@ var
   Dumps: TYamaha4OPDumps;
   I: Integer;
   B1Byte, B2Byte: Byte;
+  ValidationReport: TStringList;
 begin
   Check(ModelName(ymDX11) = 'Yamaha DX11 / V2',
     'DX11 and V2 are presented as regional names for the same model');
@@ -51,6 +52,7 @@ begin
   Check(GetVCEDParameterRange(ymDX21, 87, B1Byte, B2Byte) and
     (B1Byte = 10) and (B2Byte = 99), 'DX21 PEG rate 1 has documented minimum 10');
 
+  ValidationReport := TStringList.Create;
   Voice := T4OPVoiceContainer.Create;
   Reloaded := T4OPVoiceContainer.Create;
   S := TMemoryStream.Create;
@@ -58,6 +60,37 @@ begin
   try
     Voice.InitVoice;
     P := Voice.Get_VCED_Params;
+    P.VCED.params[3] := 0;
+    Check(Voice.Set_VCED_Params(P), 'set DX21-compatible zero release rate');
+    Voice.Model := ymDX21;
+    Check(Voice.CheckMinMax(ValidationReport),
+      'DX21 accepts release-rate zero under its documented range');
+    Voice.Model := ymTX81Z;
+    ValidationReport.Clear;
+    Check(not Voice.CheckMinMax(ValidationReport),
+      'TX81Z rejects release-rate zero under its documented range');
+    Check(ValidationReport.Count > 0, 'TX81Z range violation is reported');
+    P := Voice.Get_VCED_Params;
+    P.VCED.params[3] := 1;
+    P.VCED.params[87] := 127;
+    Check(Voice.Set_VCED_Params(P), 'set legal TX81Z release rate and unused PEG byte');
+    Check(Voice.CheckMinMax(ValidationReport),
+      'TX81Z does not apply PEG semantic ranges to unused fields');
+    Voice.Model := ymDX11;
+    P.VCED.params[87] := 100;
+    Check(Voice.Set_VCED_Params(P), 'set out-of-range DX11 PEG value');
+    ValidationReport.Clear;
+    Check(not Voice.CheckMinMax(ValidationReport),
+      'DX11 rejects PEG value above documented 0..99');
+    P.VCED.params[87] := 99;
+    Check(Voice.Set_VCED_Params(P), 'restore legal DX11 PEG value');
+    ValidationReport.Clear;
+    Check(Voice.CheckMinMax(ValidationReport),
+      'DX11 accepts documented PEG upper boundary');
+    Voice.Model := ymDX21;
+    P := Voice.Get_VCED_Params;
+    P.VCED.params[3] := 0;
+    Check(Voice.Set_VCED_Params(P), 'restore DX21 release rate for following tests');
     P.DELAY.Delay_SW := 1;
     P.DELAY.Long_Short := 1;
     P.EFEDS.Preset := 7;
@@ -244,6 +277,7 @@ begin
   finally
     S2.Free;
     S.Free;
+    ValidationReport.Free;
     Reloaded.Free;
     Voice.Free;
   end;
