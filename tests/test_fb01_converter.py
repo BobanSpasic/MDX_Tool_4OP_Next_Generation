@@ -47,6 +47,18 @@ def main():
             raise RuntimeError(result.stdout + result.stderr)
         if "tx81z" not in result.stdout:
             raise AssertionError("reverse conversion did not select TX81Z target")
+
+        # Exercise the real bundled GPL engine in help mode. This verifies safe
+        # extraction, the top-level launcher path, and its Python dependencies.
+        cmd = [
+            sys.executable, str(WRAPPER), "to-fb01", str(source), str(output),
+            "--engine", "beta", "--engine-help",
+        ]
+        result = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+        if result.returncode != 0:
+            raise RuntimeError(result.stdout + result.stderr)
+        if "TXconvert" not in result.stdout + result.stderr:
+            raise AssertionError("bundled TXconvert engine did not launch")
     print("FB01_Converter wrapper regression passed")
 
 
