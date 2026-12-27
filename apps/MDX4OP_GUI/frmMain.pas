@@ -74,7 +74,8 @@ type
     FSelectedParamLength: Integer;
     FUpdatingSelection: Boolean;
 
-    procedure FormCreate(Sender: TObject);\n    procedure OpenClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure OpenClick(Sender: TObject);
     procedure BrowseDirectoryClick(Sender: TObject);
     procedure DirectoryEditingDone(Sender: TObject);
     procedure FileListClick(Sender: TObject);
