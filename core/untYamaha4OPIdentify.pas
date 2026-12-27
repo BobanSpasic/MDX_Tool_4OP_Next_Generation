@@ -98,7 +98,7 @@ var
   M, Best: TYamaha4OPModel;
   CandidateText: string;
 begin
-  FillChar(AResult, SizeOf(AResult), 0);
+  AResult := Default(TYamaha4OPModelIdentification);
   AResult.BestModel := ymDX21;
   AResult.Confidence := yicUnknown;
   InitPeg[0] := 99; InitPeg[1] := 99; InitPeg[2] := 99;
@@ -112,8 +112,8 @@ begin
     case D.Kind of
       ydkVCED:
       begin
-        CountVoiceName(ReadVoiceName(AStream, D.Offset + 6 + 77, 10,
-          NameText) and NameText <> '', AResult);
+        if ReadVoiceName(AStream, D.Offset + 6 + 77, 10, NameText) then
+          CountVoiceName(NameText, AResult);
         PegNonZero := False;
         for J := 0 to 5 do
           if ReadAt(AStream, D.Offset + 6 + 87 + J, B) then
