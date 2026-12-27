@@ -1577,6 +1577,7 @@ end;
 function T4OPVoiceContainer.CheckMinMax(var slReport: TStringList): boolean;
 var
   arMin, arMax: array of byte;
+  arMinByte, arMaxByte: Byte;
   i: integer;
 begin
   Result := True;
