@@ -22,8 +22,8 @@ begin
   WriteLn('  MDX4OP_CLI --import-tx <source-file> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --import-fb01 <input.tfi|input.vgi> <output-dir> [model]');
   WriteLn('  MDX4OP_CLI --import-txconvert <input.tfi|input.vgi> <output-dir> [model] (legacy alias)');
-  WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [model]');
-  WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [model]');
+  WriteLn('  MDX4OP_CLI --split <bank-file> <output-dir> [dx21|tx81z|dx11|v2|v50]');
+  WriteLn('  MDX4OP_CLI --join <input-dir> <output-file> [dx21|tx81z|dx11|v2|v50]');
   WriteLn('  MDX4OP_CLI --hash <voice-file> [level]');
   WriteLn('  MDX4OP_CLI --compare <voice1.syx> <voice2.syx> [level]');
   WriteLn('  MDX4OP_CLI --dupes <directory> [level]');
