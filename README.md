@@ -130,7 +130,7 @@ Newly written modules are covered by the repository's project license once final
 
 ## Lazarus GUI
 
-The three-column Lazarus GUI is implemented and builds in CI on Linux x86-64. The left and middle panes follow the Librarian-tab layout from [MiniDexedLibrarian](docs/GUI_MINIDEXED_LIBRARIAN_REFERENCE.md): folder/file selection on the left, voice/record list and diagnostic log in the middle. The right pane is MDX Tool's source-aware hex and parameter inspector.
+The three-column Lazarus GUI is implemented and builds in CI on Linux x86-64. See the [GUI quick guide](docs/GUI_USER_GUIDE.md) for operating instructions. The left and middle panes follow the Librarian-tab layout from [MiniDexedLibrarian](docs/GUI_MINIDEXED_LIBRARIAN_REFERENCE.md): folder/file selection on the left, voice/record list and diagnostic log in the middle. The right pane is MDX Tool's source-aware hex and parameter inspector.
 
 The inspector currently provides verified VMEM and VCED payload mappings, color-coded parameter groups, source offsets, and bidirectional parameter/byte highlighting. VMEM AMEM and AMEM3 fields are distinguished from separate ACED/ACED2 SysEx extension frames. The latter are reported by the parser but are not yet separate inspector records. Unverified packed bitfields remain raw bytes, unknown data stays visible, and large voice/diagnostic lists are capped to keep the UI responsive.
 
