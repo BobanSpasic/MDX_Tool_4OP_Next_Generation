@@ -23,6 +23,7 @@ var
   Frames: TSysExFrames;
   Dumps: TYamaha4OPDumps;
   I: Integer;
+  B1Byte, B2Byte: Byte;
 begin
   Check(ModelName(ymDX11) = 'Yamaha DX11 / V2',
     'DX11 and V2 are presented as regional names for the same model');
@@ -33,6 +34,23 @@ begin
   Check(SizeOf(T4OP_VMEM_Params) = 73, 'VMEM record layout');
   Check(SizeOf(T4OP_AVMEM_Params) = 11, 'AMEM record layout');
   Check(SizeOf(T4OP_AVMEM3_Params) = 44, 'AMEM3 record layout');
+
+  // Model-specific VCED limits come from the respective Yamaha manuals.
+  Check(GetVCEDParameterRange(ymDX21, 3, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 15), 'DX21 release rate permits 0..15');
+  Check(GetVCEDParameterRange(ymTX81Z, 3, B1Byte, B2Byte) and
+    (B1Byte = 1) and (B2Byte = 15), 'TX81Z release rate is 1..15');
+  Check(GetVCEDParameterRange(ymDX21, 12, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 7), 'DX21 detune is 0..7');
+  Check(GetVCEDParameterRange(ymTX81Z, 12, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 6), 'TX81Z detune is 0..6');
+  Check(not GetVCEDParameterRange(ymTX81Z, 87, B1Byte, B2Byte),
+    'TX81Z PEG fields are documented as unused');
+  Check(GetVCEDParameterRange(ymDX11, 87, B1Byte, B2Byte) and
+    (B1Byte = 0) and (B2Byte = 99), 'DX11 PEG fields are active');
+  Check(GetVCEDParameterRange(ymDX21, 87, B1Byte, B2Byte) and
+    (B1Byte = 10) and (B2Byte = 99), 'DX21 PEG rate 1 has documented minimum 10');
+
   Voice := T4OPVoiceContainer.Create;
   Reloaded := T4OPVoiceContainer.Create;
   S := TMemoryStream.Create;
