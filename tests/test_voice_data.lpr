@@ -118,6 +118,7 @@ begin
       'legacy voice loader locates VCED after librarian prefix');
     Check(Reloaded.GetVoiceName = OriginalVoiceName,
       'prefixed voice load preserves the original voice name');
+    S2.Clear; // Do not let the librarian wrapper contaminate later VMEM tests.
 
     // Raw VMEM release-rate zero is valid on DX21 and must not be silently
     // normalized to one while decoding. TX81Z must retain the raw value so
