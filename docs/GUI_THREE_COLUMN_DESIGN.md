@@ -105,6 +105,29 @@ the actual VMEM record layout, not a guessed TX81Z panel order:
 | 73–83 | ACED | Operator fixed-frequency/range/waveform/EG-shift fields and reverb data |
 | 84–127 | Extended | V50/DX11 extension, effect data and reserved fields; show exact labels only where the model-specific descriptor confirms them |
 
+### VCED source-frame mapping
+
+For a single-voice VCED SysEx file, the inspector shows the original SysEx
+frame rather than substituting a synthesized VMEM record. The frame's six-byte
+header and final checksum/footer are colored separately; parameter offsets are
+relative to the 93-byte VCED payload.
+
+| VCED payload range | Group |
+|---|---|
+| 0–12 | OP4 |
+| 13–25 | OP2 |
+| 26–38 | OP3 |
+| 39–51 | OP1 |
+| 52–76 | Global parameters |
+| 77–86 | Voice name |
+| 87–92 | Pitch EG |
+
+The VCED tree uses the field order in `T4OP_VCED_Params`. The final
+`OPERATOR_ON_OFF` member in the in-memory record is not part of the 93-byte
+VCED SysEx payload and is therefore not presented as a source byte. Associated
+ACED extension frames are listed in diagnostics; their fields are shown in the
+VMEM view when a VMEM record or bank is selected.
+
 The source of these offsets and names is the existing
 `T4OP_VMEM_Params`, `T4OP_AVMEM_Params` and
 `T4OP_AVMEM3_Params` declarations in `core/unt4OPVoice.pas`.
