@@ -155,8 +155,12 @@ begin
 
   for Op := 0 to 3 do
   begin
-    VMBase := (30,20,10,0)[Op];
-    FBBase := (40,32,24,16)[Op];
+    case Op of
+      0: begin VMBase := 30; FBBase := 40 end;
+      1: begin VMBase := 20; FBBase := 32 end;
+      2: begin VMBase := 10; FBBase := 24 end;
+    else begin VMBase := 0; FBBase := 16 end;
+    end;
     AVMEM[VMBase] := FB[FBBase + 4] and 31;
     AVMEM[VMBase + 1] := FB[FBBase + 5] and 31;
     AVMEM[VMBase + 2] := FB[FBBase + 6] and 31;
