@@ -45,6 +45,18 @@ begin
       'factory-default V50 voice validates');
     Check(Report.Count = 0, 'valid defaults produce no warnings');
 
+    // Reserved extension bytes are opaque: do not range-check or rewrite them.
+    ACED2[9] := 255;
+    ACED3[8] := 254;
+    ACED3[19] := 253;
+    Report.Clear;
+    Check(ValidateV50VoiceBlocks(VCED, ACED, ACED2, ACED3, True, True, True, Report),
+      'reserved V50 ACED2/ACED3 bytes are not semantically range-checked');
+    Check(Report.Count = 0, 'reserved V50 bytes produce no semantic warnings');
+    ACED2[9] := 0;
+    ACED3[8] := 0;
+    ACED3[19] := 0;
+
     S.WriteByte($F0); S.WriteByte($43); S.WriteByte($00);
     S.WriteByte($03); S.WriteByte($00); S.WriteByte($5D);
     S.WriteBuffer(VCED[0], Length(VCED));
@@ -81,6 +93,9 @@ begin
     Params.VCED.params[0] := 255;
     Params.VCED.params[93] := 250; // operator on/off is not in the 93-byte VCED dump
     Params.ACED.params[0] := 255;
+    Params.ACED2.params[9] := 255;
+    Params.ACED3.params[8] := 254;
+    Params.ACED3.params[19] := 253;
     Params.DELAY.params[0] := 99;
     Params.EFEDS.params[0] := 99;
     Check(Voice.Set_VCED_Params(Params), 'inject out-of-range V50 values');
@@ -89,6 +104,9 @@ begin
     Params := Voice.Get_VCED_Params;
     Check(Params.VCED.params[0] < 255, 'V50 VCED value is clamped');
     Check(Params.ACED.params[0] < 255, 'V50 ACED value is clamped');
+    Check(Params.ACED2.params[9] = 255, 'reserved ACED2 byte is preserved');
+    Check(Params.ACED3.params[8] = 254, 'reserved ACED3 byte 8 is preserved');
+    Check(Params.ACED3.params[19] = 253, 'reserved ACED3 final byte is preserved');
     Check(Params.VCED.params[93] = 250, 'non-transmitted operator switch is not clamped');
     Check(Params.DELAY.params[0] = 99, 'DELAY is left untouched');
     Check(Params.EFEDS.params[0] = 99, 'EFEDS is left untouched');
