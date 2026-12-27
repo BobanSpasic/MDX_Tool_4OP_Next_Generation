@@ -136,14 +136,25 @@ def main(argv: list[str] | None = None) -> int:
     print("Engine:", launcher)
     print("Direction:", args.direction)
     print("Command:", " ".join(command))
+    before = set(output.parent.iterdir()) if output.parent.exists() else set()
     completed = subprocess.run(command, cwd=str(launcher.parent), check=False)
     if completed.returncode != 0:
         return completed.returncode
-    if not args.engine_help and not output.exists():
-        print("TXconvert exited successfully but did not create the requested output.", file=sys.stderr)
-        return 3
     if not args.engine_help:
-        print("Output:", output)
+        if args.split:
+            created = [p for p in output.parent.iterdir()
+                       if p.is_file() and p.suffix.lower() == output.suffix.lower()
+                       and p not in before]
+            if not created and not output.exists():
+                print("TXconvert exited successfully but created no output patches.", file=sys.stderr)
+                return 3
+            for path in sorted(created):
+                print("Output:", path)
+        elif not output.exists():
+            print("TXconvert exited successfully but did not create the requested output.", file=sys.stderr)
+            return 3
+        else:
+            print("Output:", output)
     return 0
 
 
