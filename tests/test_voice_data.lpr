@@ -150,6 +150,7 @@ begin
     P.EFEDS.Time := 44;
     P.EFEDS.Balance := 55;
     Check(Voice.Set_VCED_Params(P), 'set explicit DS-55 and YS source values');
+    S.Clear;
     Check(Voice.Save_VMEM_ToStream(S), 'voice saves packed VMEM data');
     Check(S.Size = 128, 'combined packed voice record length');
     S.Position := 0;
