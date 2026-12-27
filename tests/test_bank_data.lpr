@@ -14,8 +14,9 @@ var
   Voice: T4OPVoiceContainer;
   P: T4OP_V50_VCED_Params;
   PackedParams: T4OP_V50_VMEM_Params;
-  Input, Output: TMemoryStream;
+  Input, Output, RoundTrip: TMemoryStream;
   Dumps: TYamaha4OPDumps;
+  OriginalBytes, RoundTripBytes: array of Byte;
   I: Integer;
   B: Byte;
 begin
@@ -23,6 +24,7 @@ begin
   Reloaded := T4OPBankContainer.Create;
   Input := TMemoryStream.Create;
   Output := TMemoryStream.Create;
+  RoundTrip := TMemoryStream.Create;
   Voice := T4OPVoiceContainer.Create;
   try
     for I := 1 to 4096 do Input.WriteByte(0);
@@ -94,9 +96,26 @@ begin
     Check((Length(Dumps) = 1) and (Dumps[0].Kind = ydkVMEM) and
       (Dumps[0].Status = ypsValid), 'serialized bank is a valid Yamaha VMEM dump');
     Check(Reloaded.TryLoadBankFromStream(Output, 6), 'serialized bank reloads from payload offset');
+
+    // Re-emit the reloaded bank and compare the complete SysEx frame, not
+    // merely the decoded voice fields. This covers header, all 4096 packed
+    // bytes, checksum and terminator in one byte-exact round trip.
+    Reloaded.SysExBankToStream(16, RoundTrip);
+    Check(RoundTrip.Size = Output.Size, 'bank SysEx round-trip preserves complete frame length');
+    SetLength(OriginalBytes, Output.Size);
+    SetLength(RoundTripBytes, RoundTrip.Size);
+    Output.Position := 0;
+    RoundTrip.Position := 0;
+    Output.ReadBuffer(OriginalBytes[0], Length(OriginalBytes));
+    RoundTrip.ReadBuffer(RoundTripBytes[0], Length(RoundTripBytes));
+    for I := 0 to High(OriginalBytes) do
+      Check(OriginalBytes[I] = RoundTripBytes[I],
+        Format('bank SysEx byte-exact round trip at offset %d', [I]));
+
     WriteLn('All Yamaha bank tests passed.');
   finally
     Voice.Free;
+    RoundTrip.Free;
     Output.Free;
     Input.Free;
     Reloaded.Free;
