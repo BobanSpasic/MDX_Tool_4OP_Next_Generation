@@ -27,13 +27,6 @@ jobs:
             work/midiquest12/
           if-no-files-found: error
           retention-days: 30
-      - name: Publish standalone native FB-01 converter
-        uses: actions/upload-artifact@v4
-        with:
-          name: fb01-converter-linux-x86_64
-          path: bin/fb01_converter
-          if-no-files-found: error
-          retention-days: 30
       - name: Prepare output directories
         run: mkdir -p bin lib
       - name: Build MidiQuest extractor
@@ -451,5 +444,12 @@ jobs:
             bin/MDX4OP_CLI
             bin/fb01_converter
             bin/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish standalone native FB-01 converter
+        uses: actions/upload-artifact@v4
+        with:
+          name: fb01-converter-linux-x86_64
+          path: bin/fb01_converter
           if-no-files-found: error
           retention-days: 30
