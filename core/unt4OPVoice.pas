@@ -475,11 +475,20 @@ type
 implementation
 
 procedure T4OPVoiceContainer.SetModel(AModel: TYamaha4OPModel);
+var
+  ReservedACED2: array[4..9] of Byte;
+  i: Integer;
 begin
+  // Keep the original extension bytes: they are independent of the packed
+  // VMEM representation and are reserved (not V50 controls) on DX11.
+  for i := 4 to 9 do
+    ReservedACED2[i] := F4OP_V50_VCED_Params.ACED2.params[i];
   FModel := AModel;
   // Re-decode the preserved packed record using the selected model's semantics.
-  // DX11 ACED2 bytes 4..9 are reserved, unlike the V50 interpretation.
   F4OP_V50_VCED_Params := VMEMtoVCED(F4OP_V50_VMEM_Params);
+  if AModel = ymDX11 then
+    for i := 4 to 9 do
+      F4OP_V50_VCED_Params.ACED2.params[i] := ReservedACED2[i];
 end;
 
 function T4OPVoiceContainer.VCEDtoVMEM(aPar: T4OP_V50_VCED_Params): T4OP_V50_VMEM_Params;
