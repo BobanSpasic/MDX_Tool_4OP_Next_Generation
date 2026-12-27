@@ -130,4 +130,4 @@ Newly written modules are covered by the repository's project license once final
 
 ## Lazarus GUI
 
-The three-column inspection workspace requirements are documented in [GUI_THREE_COLUMN_DESIGN.md](docs/GUI_THREE_COLUMN_DESIGN.md).
+The three-column inspection workspace requirements are documented in [GUI_THREE_COLUMN_DESIGN.md](docs/GUI_THREE_COLUMN_DESIGN.md). The left and middle panes follow the Librarian-tab layout from [MiniDexedLibrarian](docs/GUI_MINIDEXED_LIBRARIAN_REFERENCE.md); the right pane is MDX Tool's source-aware hex and parameter inspector.
