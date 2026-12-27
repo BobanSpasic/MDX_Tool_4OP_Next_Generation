@@ -47,6 +47,10 @@ jobs:
         run: |
           fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tests/test_fb01_reverse.lpr
           ./bin/test_fb01_reverse
+      - name: Build and test native TFI/VGI FB-01 import adapters
+        run: |
+          fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tests/test_fb01_formats.lpr
+          ./bin/test_fb01_formats
       - name: Build and smoke-test native FB-01 converter CLI
         run: |
           fpc -Fu./core -Fu./tools/FB01_Converter_Pascal -FE./bin -FU./lib tools/FB01_Converter_Pascal/fb01_converter.lpr
@@ -56,9 +60,17 @@ jobs:
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.vmm /tmp/fb01-one-back.fb1 tx81z
           ./bin/fb01_converter --to-fb01 /tmp/fb01-one.vmm /tmp/fb01-one.syx tx81z
           ./bin/fb01_converter --from-fb01 /tmp/fb01-one.syx /tmp/fb01-one-roundtrip.vmm tx81z
+          dd if=/dev/zero of=/tmp/fb01-one.tfi bs=42 count=1 status=none
+          dd if=/dev/zero of=/tmp/fb01-one.vgi bs=43 count=1 status=none
+          ./bin/fb01_converter --to-fb01 /tmp/fb01-one.tfi /tmp/fb01-tfi.fb1 tx81z
+          ./bin/fb01_converter --to-fb01 /tmp/fb01-one.vgi /tmp/fb01-vgi.fb1 tx81z
+          ./bin/fb01_converter --to-4op /tmp/fb01-one.tfi /tmp/fb01-tfi.vmm tx81z
           test "$(stat -c%s /tmp/fb01-one.vmm)" = "128"
           test "$(stat -c%s /tmp/fb01-one-back.fb1)" = "64"
           test "$(stat -c%s /tmp/fb01-one-roundtrip.vmm)" = "128"
+          test "$(stat -c%s /tmp/fb01-tfi.fb1)" = "64"
+          test "$(stat -c%s /tmp/fb01-vgi.fb1)" = "64"
+          test "$(stat -c%s /tmp/fb01-tfi.vmm)" = "128"
       - name: Build and test MDX4OP CLI import support
         run: |
           fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
