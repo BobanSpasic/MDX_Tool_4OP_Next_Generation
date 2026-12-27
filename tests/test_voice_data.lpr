@@ -190,8 +190,11 @@ begin
     Check(not ModelID.ModelIdentified,
       'ACED-only voice remains ambiguous because the extension is shared across later 4-OP models');
     Check(ModelID.VoiceRecordCount = 1, 'single VCED voice record counted');
+    Reloaded.Model := ymTX81Z;
     S2.Position := 0;
     Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reloads serialized voice and Yamaha extensions');
+    Check(Reloaded.Model = ymTX81Z,
+      'full SysEx load retains the caller-selected model profile');
     Check(Reloaded.HasEFEDS, 'YS EFEDS presence survives serialization and reload');
     Check(Reloaded.HasDELAY, 'DS-55 DELAY presence survives serialization and reload');
     P := Reloaded.Get_VCED_Params;
