@@ -142,7 +142,7 @@ begin
       if not ReadByteAt(AStream, P, B) then Break;
       Info.SystemNumber := B and $0F; Inc(P);
       if not ReadByteAt(AStream, P, Msg) then Break; Inc(P);
-      if Msg <= $07 then
+      if ((Msg <= $07) or ((Msg >= $28) and (Msg <= $2F))) then
       begin
         Info.Kind := fdkVoice; Info.Instrument := Msg and $07;
         if not ReadByteAt(AStream, P, Op1) or not ReadByteAt(AStream, P + 1, Op2) then Break;
@@ -156,7 +156,7 @@ begin
         end
         else Info.Detail := Err;
       end
-      else if Msg = $20 then
+      else if (Msg = $00) or (Msg = $20) then
       begin
         if not ReadByteAt(AStream, P, Op1) or not ReadByteAt(AStream, P + 1, BankNo) then Break;
         Inc(P, 2);
@@ -164,20 +164,27 @@ begin
         else
         begin
           Info.Kind := fdkBank; Info.BankNumber := BankNo;
-          if ParseChunk(AStream, P, 4096, Chunk1, Err) and
-             ParseChunk(AStream, P, 2112, Chunk2, Err) then
+          // TXconvert-compatible FB-01 bank: 32-byte identifier block,
+          // followed by 48 independently checksummed 64-byte voice records.
+          if ParseChunk(AStream, P, 64, Chunk1, Err) and (Length(Chunk1) = 32) then
           begin
-            SetLength(Data, Length(Chunk1) + Length(Chunk2));
-            if Length(Chunk1) > 0 then Move(Chunk1[0], Data[0], Length(Chunk1));
-            if Length(Chunk2) > 0 then Move(Chunk2[0], Data[Length(Chunk1)], Length(Chunk2));
-            if Length(Data) = 3104 then
+            Base := Length(AVoices);
+            for V := 0 to FB01_BANK_VOICES - 1 do
             begin
-              Base := Length(AVoices); SetLength(AVoices, Base + FB01_BANK_VOICES);
-              for V := 0 to FB01_BANK_VOICES - 1 do
-                Move(Data[32 + V * FB01_VOICE_SIZE], AVoices[Base + V].Data[0], FB01_VOICE_SIZE);
+              if not ParseChunk(AStream, P, 128, Data, Err) or
+                 (Length(Data) <> FB01_VOICE_SIZE) then Break;
+              SetLength(AVoices, Base + V + 1);
+              Move(Data[0], AVoices[Base + V].Data[0], FB01_VOICE_SIZE);
+            end;
+            if V = FB01_BANK_VOICES then
+            begin
               Info.ChecksumValid := True; Inc(ValidCount);
             end
-            else Info.Detail := 'Decoded FB-01 bank payload is not 3,104 bytes';
+            else
+            begin
+              SetLength(AVoices, Base);
+              Info.Detail := Err;
+            end;
           end
           else Info.Detail := Err;
         end;
@@ -249,7 +256,7 @@ begin
   if AStream = nil then begin AError := 'Output stream is nil'; Exit end;
   AStream.Size := 0; AStream.Position := 0;
   AStream.WriteByte($F0); AStream.WriteByte($43); AStream.WriteByte($75);
-  AStream.WriteByte(ASystem); AStream.WriteByte(AInstrument);
+  AStream.WriteByte(ASystem); AStream.WriteByte($28 or AInstrument);
   AStream.WriteByte(0); AStream.WriteByte(0);
   AStream.WriteByte(1); AStream.WriteByte(0); // 128 encoded nibble bytes
   for I := 0 to 63 do Data[I] := AVoice.Data[I];
@@ -262,20 +269,21 @@ end;
 
 function FB01WriteBank0SysEx(const AVoices: TFB01VoiceArray; AChannel: Byte;
   AStream: TStream; out AError: string): Boolean;
-var Data: TBytes; I, V: Integer; ZeroHeader: array[0..31] of Byte;
+var Header: array[0..31] of Byte; V, I: Integer;
+const HeaderText: AnsiString = 'YAMAHA FB-01 VOICEDATA          ';
 begin
   Result := False; AError := '';
   if Length(AVoices) <> FB01_BANK_VOICES then begin AError := 'A complete FB-01 bank must contain exactly 48 voices'; Exit end;
   if AChannel > 15 then begin AError := 'MIDI channel must be 0..15'; Exit end;
   if AStream = nil then begin AError := 'Output stream is nil'; Exit end;
-  SetLength(Data, 3104); FillChar(ZeroHeader, SizeOf(ZeroHeader), 0);
-  Move(ZeroHeader[0], Data[0], 32);
-  for V := 0 to 47 do Move(AVoices[V].Data[0], Data[32 + V * 64], 64);
+  FillChar(Header, SizeOf(Header), 0);
+  for I := 1 to Length(HeaderText) do Header[I - 1] := Ord(HeaderText[I]);
   AStream.Size := 0; AStream.Position := 0;
-  AStream.WriteByte($F0); AStream.WriteByte($43); AStream.WriteByte(AChannel); AStream.WriteByte($0C);
-  // Service manual specifies two independently checksummed blocks: 0x2000 and 0x1040.
-  if not WriteNibbleChunk(AStream, Copy(Data, 0, 2048), AError) then Exit;
-  if not WriteNibbleChunk(AStream, Copy(Data, 2048, 1056), AError) then Exit;
+  AStream.WriteByte($F0); AStream.WriteByte($43); AStream.WriteByte($75);
+  AStream.WriteByte(AChannel); AStream.WriteByte($00); AStream.WriteByte($00); AStream.WriteByte($00);
+  if not WriteNibbleChunk(AStream, Header, AError) then Exit;
+  for V := 0 to FB01_BANK_VOICES - 1 do
+    if not WriteNibbleChunk(AStream, AVoices[V].Data, AError) then Exit;
   AStream.WriteByte($F7);
   Result := True;
 end;
