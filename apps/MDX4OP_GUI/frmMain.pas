@@ -340,7 +340,7 @@ end;
 
 destructor TMainForm.Destroy;
 begin
-  ClearParameterTree;
+  if Assigned(FParamTree) then ClearParameterTree;
   inherited Destroy;
 end;
 
