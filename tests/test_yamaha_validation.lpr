@@ -18,6 +18,7 @@ var
   Voice: T4OPVoiceContainer;
   Params: T4OP_V50_VCED_Params;
   ParsedModel: TYamaha4OPModel;
+  RangeMin, RangeMax: Byte;
 begin
   Report := TStringList.Create;
   S := TMemoryStream.Create;
@@ -32,6 +33,33 @@ begin
     Check(TryParseModelName('dx11/v2', ParsedModel), 'combined DX11/V2 alias parses');
     Check(ParsedModel = ymDX11, 'combined alias maps to DX11');
     Check(not TryParseModelName('V2X', ParsedModel), 'unknown near-match is not accepted');
+
+    // Guard the model-profile API itself, independently of voice normalization.
+    Check(GetVCEDParameterRange(ymDX21, 3, RangeMin, RangeMax) and
+      (RangeMin = 0) and (RangeMax = 15), 'DX21 release-rate range includes zero');
+    Check(GetVCEDParameterRange(ymTX81Z, 3, RangeMin, RangeMax) and
+      (RangeMin = 1) and (RangeMax = 15), 'TX81Z release-rate range excludes zero');
+    Check(GetVCEDParameterRange(ymDX11, 75, RangeMin, RangeMax) and
+      (RangeMin = 0) and (RangeMax = 100), 'DX11 BC pitch-bias range reaches 100');
+    Check(not GetVCEDParameterRange(ymTX81Z, 87, RangeMin, RangeMax),
+      'TX81Z PEG parameters are not applicable');
+    Check(GetVCEDParameterRange(ymDX11, 87, RangeMin, RangeMax),
+      'DX11 PEG parameters are active');
+    Check(not GetVCEDParameterRange(ymDX11, 93, RangeMin, RangeMax),
+      'parameter-change-only operator switch is outside bulk VCED');
+    Check(not GetVCEDParameterRange(ymDX11, -1, RangeMin, RangeMax) and
+      not GetVCEDParameterRange(ymDX11, 94, RangeMin, RangeMax),
+      'VCED range API rejects indexes outside the bulk payload');
+    Check(GetACEDParameterRange(ymTX81Z, 1, RangeMin, RangeMax) and
+      (RangeMin = 0) and (RangeMax = 7),
+      'TX81Z fixed-frequency range retains documented ambiguity without clamping zero');
+    Check(not GetACEDParameterRange(ymV50, 0, RangeMin, RangeMax),
+      'V50 ACED uses its dedicated parameter table');
+    Check(GetACED2ParameterRange(ymDX11, 3, RangeMin, RangeMax) and
+      (RangeMin = 0) and (RangeMax = 99),
+      'DX11 ACED2 semantic range is exposed');
+    Check(not GetACED2ParameterRange(ymDX11, 4, RangeMin, RangeMax),
+      'DX11 ACED2 reserved fields have no invented semantic range');
 
     SetLength(VCED, 93);
     SetLength(ACED, 23);
