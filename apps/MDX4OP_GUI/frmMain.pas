@@ -8,7 +8,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ComCtrls,
   ExtCtrls, Grids, TypInfo, untSysExScanner, untYamaha4OPSysEx,
   untYamaha4OPValidation, untYamaha4OPProfiles, unt4OPVoice, unt4OPBank,
-  untSafeFileUtils, untYamaha4OPRepair;
+  untSafeFileUtils, untYamaha4OPRepair, untYamaha4OPIdentify;
 
 type
   TParameterFormat = (pfVMEM, pfVCED);
@@ -307,6 +307,7 @@ var
   Dumps: TYamaha4OPDumps;
   Frames: TSysExFrames;
   D: TYamaha4OPDump;
+  ModelID: TYamaha4OPModelIdentification;
   FrameBytes, HexBytes, Data: TBytes;
   I, BankDumpIndex, VoiceCount, Count, TotalCount, InvalidFrames,
     InvalidDumps, UnsupportedDumps: Integer;
@@ -365,7 +366,21 @@ begin
       else FLog.Lines.Add(Format('SysEx framing: %d frame(s) incomplete or non-7-bit.', [InvalidFrames]));
 
     ScanYamaha4OP(S, Dumps, True);
+    IdentifyYamaha4OPModel(S, Dumps, ModelID);
     FLog.Lines.Add('Yamaha 4-OP structures: ' + IntToStr(Length(Dumps)));
+    if ModelID.ModelIdentified then
+      FLog.Lines.Add(Format('Detected source model: %s (%s confidence)',
+        [ModelName(ModelID.BestModel),
+         GetEnumName(TypeInfo(TYamaha4OPIdentificationConfidence),
+           Ord(ModelID.Confidence))]))
+    else
+      FLog.Lines.Add('Detected source model: inconclusive — inspect evidence below.');
+    if ModelID.VoiceRecordCount > 0 then
+      FLog.Lines.Add(Format('Voice count: %d total; %d non-INIT; %d INIT.',
+        [ModelID.VoiceRecordCount, ModelID.NonInitVoiceCount,
+         ModelID.InitVoiceCount]));
+    FLog.Lines.Add('Identification evidence: ' + ModelID.Evidence);
+    FLog.Lines.Add('Candidate scores: ' + ModelID.CandidateSummary);
     InvalidDumps := 0;
     UnsupportedDumps := 0;
     for I := 0 to High(Dumps) do
