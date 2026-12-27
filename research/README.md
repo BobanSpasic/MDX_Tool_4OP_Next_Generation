@@ -10,6 +10,10 @@ Planned topics include MidiQuest container formats, instrument-specific file for
 
 - [4OP HQ recovery and compatibility evidence](4OP_HQ_RECOVERY_AND_COMPATIBILITY.md) — surviving 4OP HQ/archive leads, 4OP Librarian references, documented DX21/27/100-to-TX81Z compatibility differences, TX81Z SysEx structures, and conservative identification implications.
 
+## Yamaha 4-operator parameter validation
+
+- [Parameter-range audit](YAMAHA_PARAMETER_RANGE_AUDIT.md) — current V50-only range validation, table-category pitfalls, and evidence required before adding TX81Z/DX11/DX21 limits.
+
 ## DXconvert / TXconvert
 
 - [Research plan](DXCONVERT_RESEARCH_PLAN.md) — prioritized TXconvert import and FB-01 conversion work.
