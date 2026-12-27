@@ -83,10 +83,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="Convert Yamaha FB-01 voices/banks to or from Yamaha 4OP formats."
     )
-    p.add_argument("direction", choices=("to-fb01", "from-fb01"),
-                   help="to-fb01: 4OP/source formats -> FB-01; from-fb01: FB-01 -> TX81Z 4OP")
+    p.add_argument("direction", choices=("to-fb01", "from-fb01", "to-4op"),
+                   help="to-fb01: source formats -> FB-01; from-fb01: FB-01 -> 4OP; to-4op: source formats -> 4OP")
     p.add_argument("input", help="Input patch, bank, SysEx, MIDI or supported librarian file")
     p.add_argument("output", help="Output file (.fb1 for raw FB-01, .syx for SysEx, etc.)")
+    p.add_argument("--target-model", choices=("tx81z", "dx21", "dx11", "v50"),
+                   default="tx81z", help="4OP target model for from-fb01/to-4op")
     p.add_argument("--engine", choices=("stable", "beta"), default="beta",
                    help="TXconvert engine version (default: beta 3.2.5)")
     p.add_argument("--engine-path", help="Use an existing txconvert.py instead of extracting the bundled archive")
@@ -121,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FB01_Converter: {exc}", file=sys.stderr)
         return 2
 
-    model = "fb01" if args.direction == "to-fb01" else "tx81z"
+    model = "fb01" if args.direction == "to-fb01" else args.target_model
     command = [sys.executable, str(launcher), "-y", model,
                "-c", str(args.channel), "-o", args.offset]
     if args.check:
