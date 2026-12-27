@@ -148,6 +148,16 @@ begin
           [I, Dumps[I].FormatByte, Dumps[I].ExtensionID, Dumps[I].Checksum,
            Dumps[I].CalculatedChecksum, Dumps[I].Detail]);
 
+    // Return PEG to its initialized values: DS-55/YS blocks alone must not
+    // cause the four-operator detector to claim one of the four models.
+    P := Voice.Get_VCED_Params;
+    P.VCED.params[87] := 99;
+    P.VCED.params[88] := 99;
+    P.VCED.params[89] := 99;
+    P.VCED.params[90] := 50;
+    P.VCED.params[91] := 50;
+    P.VCED.params[92] := 50;
+    Check(Voice.Set_VCED_Params(P), 'reset PEG values before ambiguity test');
     Voice.Model := ymDX21;
     Voice.SysExVoiceToStream(1, S2);
     ScanSysEx(S2, Frames);
@@ -156,6 +166,9 @@ begin
     Check((Length(Dumps) = 3) and (Dumps[0].ExtensionID = 'LM  8036EF') and
       (Dumps[1].ExtensionID = 'LM  8054DL') and (Dumps[2].Kind = ydkVCED),
       'DS-55 and YS blocks are not dropped when selected model is DX21');
+    IdentifyYamaha4OPModel(S2, Dumps, ModelID);
+    Check(not ModelID.ModelIdentified,
+      'VCED with only DS-55/YS extension blocks is not misidentified as a 4-OP model');
     WriteLn('All Yamaha voice record and model serialization tests passed.');
   finally
     S2.Free;
