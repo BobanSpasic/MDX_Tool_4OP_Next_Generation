@@ -38,6 +38,8 @@ The Yamaha DX11 service manual, Table 1-1, pages 47–48, documents:
 
 Source: https://analogpolyphonic.com/public/files/yamaha-dx11-service-manual.pdf#page=41
 
+The V50 manual separately confirms that ACED2 adds parameters to the TX81Z/DX11 generation and ACED3 adds parameters to the DX11 generation for V50: https://manualzz.com/doc/22289400/yamaha-v50-digital-synthesizer-product-manual
+
 ## Implementation
 
 GetVCEDParameterRange in core/untYamaha4OPProfiles.pas provides model-aware ranges for all applicable bulk VCED data bytes for DX21, TX81Z and DX11/V2:
@@ -63,6 +65,7 @@ A file can pass transport and structural checks while some extension semantics r
 1. Resolve the TX81Z ACED fixed-frequency-range table's apparent ambiguity: the manual's numeric range says 1–7 while its explanatory note identifies value 0 as 250 Hz. Current validation accepts 0–7 and does not reject a potentially valid documented encoding.
 2. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
 3. Check model-specific packed VMEM bitfields separately from unpacked VCED bytes.
-4. Add real fixture validation and byte-preserving round-trip tests for each model.
+4. Make ACED2-to-VMEM bitfield mapping model-aware: the DX11 service manual calls ACED2 parameters 4–9 reserved, while the shared converter currently treats some of these bits as V50-style fixed-range-mode/level-scaling-sign data. Preserve raw VMEM reserved bits when editing unrelated parameters.
+5. Add real fixture validation and byte-preserving round-trip tests for each model.
 
 Do not use TX7 PCED or MDX PCEDx performance tables as voice parameter range tables.
