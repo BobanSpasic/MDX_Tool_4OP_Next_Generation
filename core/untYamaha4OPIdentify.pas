@@ -205,8 +205,8 @@ begin
     if (AResult.VoiceRecordCount = 100) and
        (AResult.NonInitVoiceCount >= 80) then
     begin
-      Inc(AResult.Scores[ymV50], 12);
-      AddEvidence(AResult.Evidence, '100-record voice collection is consistent with a V50 memory export (weak clue)');
+      Inc(AResult.Scores[ymV50], 40);
+      AddEvidence(AResult.Evidence, '100 non-INIT-capable voice records are consistent with the V50 100-voice memory (weak clue; bank provenance still matters)');
     end
     else if (AResult.VoiceRecordCount = 32) then
       AddEvidence(AResult.Evidence, '32-record bank geometry is shared by several 4-OP models; not model-exclusive');
