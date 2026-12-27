@@ -1,17 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
-  <ProjectOptions><Version Value="12"/><General><Title Value="MDX4OP_GUI"/></General>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <General>
+      <Title Value="MDX4OP_GUI"/>
+    </General>
     <RequiredPackages Count="1">
       <Item1>
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <CompilerOptions><SearchPaths><OtherUnitFiles Value="$(ProjPath)/../../core;$(ProjPath)/../../apps/MDX4OP_GUI"/></SearchPaths>
-      <Target><Filename Value="$(ProjPath)/../../bin/MDX4OP_GUI"/></Target></CompilerOptions>
     <Units>
-      <Unit><Filename Value="../../apps/MDX4OP_GUI/MDX4OP_GUI.lpr"/><IsPartOfProject Value="True"/></Unit>
-      <Unit><Filename Value="../../apps/MDX4OP_GUI/frmMain.pas"/><IsPartOfProject Value="True"/></Unit>
-      <Unit><Filename Value="../../apps/MDX4OP_GUI/frmMain.lfm"/><IsPartOfProject Value="True"/></Unit>
+      <Unit>
+        <Filename Value="../../apps/MDX4OP_GUI/MDX4OP_GUI.lpr"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../../apps/MDX4OP_GUI/frmMain.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../../apps/MDX4OP_GUI/frmMain.lfm"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <SearchPaths>
+      <OtherUnitFiles Value="../../core;../../apps/MDX4OP_GUI"/>
+    </SearchPaths>
+    <Target>
+      <Filename Value="../../bin/MDX4OP_GUI"/>
+    </Target>
+  </CompilerOptions>
 </CONFIG>
