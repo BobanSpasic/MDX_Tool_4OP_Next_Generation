@@ -45,16 +45,19 @@ begin
     DeleteFile(OutDir + '/manifest.txt');
     DeleteFile(OutDir + '/sysex_000001_track_0001.syx');
     DeleteFile(OutDir + '/sysex_000002_track_0002.syx');
+    DeleteFile(OutDir + '/sysex_000003_track_0003.partial.syx');
     DeleteFile(OutDir + '/events/event_000001_track_0001_f0.bin');
     DeleteFile(OutDir + '/events/event_000002_track_0001_f7.bin');
     DeleteFile(OutDir + '/events/event_000003_track_0001_f7.bin');
     DeleteFile(OutDir + '/events/event_000004_track_0002_f0.bin');
+    DeleteFile(OutDir + '/events/event_000005_track_0003_f0.bin');
     RemoveDir(OutDir + '/events');
     RemoveDir(OutDir);
 
-    // SMF format 1, two tracks:
+    // SMF format 1, three tracks:
     // Track 1: F0 start, F7 continuation completing it, standalone F7 escape, EOT.
     // Track 2: independent complete F0 SysEx, EOT.
+    // Track 3: unterminated F0 message, EOT.
     PutBytes(Source, [$4D,$54,$68,$64, $00,$00,$00,$06, $00,$01,$00,$03,$00,$60]);
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$13]);
     PutBytes(Source, [$00,$F0,$02,$43,$01]);
