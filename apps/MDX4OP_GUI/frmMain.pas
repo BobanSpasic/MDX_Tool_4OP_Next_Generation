@@ -720,6 +720,18 @@ begin
   else Result := HG_OTHER;
 end;
 
+function TMainForm.GroupForVCEDByte(AOffset: Integer): Integer;
+begin
+  if (AOffset >= 0) and (AOffset < 13) then Result := HG_OP4
+  else if AOffset < 26 then Result := HG_OP2
+  else if AOffset < 39 then Result := HG_OP3
+  else if AOffset < 52 then Result := HG_OP1
+  else if AOffset < 77 then Result := HG_GLOBAL
+  else if AOffset < 87 then Result := HG_NAME
+  else if AOffset < 93 then Result := HG_PEG
+  else Result := HG_OTHER;
+end;
+
 function TMainForm.GroupColor(AGroup: Integer): TColor;
 begin
   case AGroup of
@@ -766,12 +778,24 @@ begin
       else if I = Length(FHexBytes) - 2 then FByteGroups[I] := HG_CHECKSUM
       else if I = Length(FHexBytes) - 1 then FByteGroups[I] := HG_FOOTER
       else if (FHexBaseOffset >= 0) and
-              (I >= FHexBaseOffset) and (I < FHexBaseOffset + 128) then
-        FByteGroups[I] := GroupForVMEMByte(I - FHexBaseOffset);
+              (I >= FHexBaseOffset) and
+              (I < FHexBaseOffset + Length(FCurrentParamData)) then
+      begin
+        if FCurrentParamFormat = pfVMEM then
+          FByteGroups[I] := GroupForVMEMByte(I - FHexBaseOffset)
+        else
+          FByteGroups[I] := GroupForVCEDByte(I - FHexBaseOffset);
+      end;
     end
     else if (FHexBaseOffset >= 0) and
-            (I >= FHexBaseOffset) and (I < FHexBaseOffset + 128) then
-      FByteGroups[I] := GroupForVMEMByte(I - FHexBaseOffset);
+            (I >= FHexBaseOffset) and
+            (I < FHexBaseOffset + Length(FCurrentParamData)) then
+    begin
+      if FCurrentParamFormat = pfVMEM then
+        FByteGroups[I] := GroupForVMEMByte(I - FHexBaseOffset)
+      else
+        FByteGroups[I] := GroupForVCEDByte(I - FHexBaseOffset);
+    end;
   end;
 
   RowCount := (Length(FHexBytes) + 15) div 16;
