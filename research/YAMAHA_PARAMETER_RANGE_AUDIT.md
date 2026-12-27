@@ -50,7 +50,15 @@ GetVCEDParameterRange in core/untYamaha4OPProfiles.pas provides model-aware rang
 - V50 continues using its existing V50-specific tables and normalization.
 - DS-55 DELAY and YS EFEDS data remain preserved; they are not folded into these VCED range profiles.
 
-T4OPVoiceContainer.CheckMinMax now uses these ranges for DX21, TX81Z and DX11/V2. It also validates TX81Z ACED and DX11 ACED/ACED2 fields where the manuals give numeric limits. DX11 ACED2 bytes 4..9 are documented as reserved, so they are preserved but not range-clamped. The new tests cover boundary distinctions and model-specific rejection/acceptance.
+T4OPVoiceContainer.CheckMinMax now uses these ranges for DX21, TX81Z and DX11/V2. It also validates TX81Z ACED and DX11 ACED/ACED2 fields where the manuals give numeric limits. DX11 ACED2 bytes 4..9 are documented as reserved, so they are preserved but not range-clamped.
+
+The packed VMEM decoder preserves raw release-rate values, including zero. This matters because DX21 allows 0..15 while TX81Z/DX11 require 1..15: decoding must not silently normalize an invalid TX81Z value or destroy a valid DX21 value. Model-aware validation reports the correct result.
+
+`T4OPBankContainer.Model` controls packed VMEM interpretation for all 32 voices. The selected model is applied before bank decoding and propagated when retrieving or setting a voice. `T4OPVoiceContainer.InitVoice` resets patch data without discarding the caller-selected model, allowing full SysEx imports to be loaded under the selected profile.
+
+## DX11/V50 packed-field distinction
+
+ACED2 packed-field decoding is model-aware. DX11 ACED2 bytes 4–9 are exposed as reserved rather than decoded as V50 fields. When a DX11 voice is edited and repacked, the corresponding raw bit-6 values in VMEM/AMEM are retained. The model setter re-decodes the existing packed record under the selected model while retaining the original extension bytes. V50 retains its fixed-range-mode/level-sign interpretation. Regression tests cover all eight packed bit locations and the V50 interpretation.
 
 ## Important validation layers
 
@@ -62,12 +70,9 @@ A file can pass transport and structural checks while some extension semantics r
 
 ## Remaining work
 
-1. Confirm the DX11 packed reserved-bit behavior against real DX11/V2 bank dumps when available; the code preserves the source bits but does not assign them undocumented semantics.
-
-1. Resolve the TX81Z ACED fixed-frequency-range table's apparent ambiguity: the manual's numeric range says 1–7 while its explanatory note identifies value 0 as 250 Hz. Current validation accepts 0–7 and does not reject a potentially valid documented encoding.
-2. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
-3. Check model-specific packed VMEM bitfields separately from unpacked VCED bytes.
-4. **Implemented:** ACED2 packed-field decoding is now model-aware. DX11 ACED2 bytes 4–9 are exposed as reserved rather than decoded as V50 fields. When a DX11 voice is edited and repacked, the corresponding raw bit-6 values in VMEM/AMEM are retained. The model setter re-decodes the existing packed record under the selected model. V50 retains its original fixed-range-mode/level-sign interpretation. Regression tests cover preservation of all eight packed bit locations and the unchanged V50 interpretation.
-5. Add real fixture validation and byte-preserving round-trip tests for each model.
+1. Confirm DX11 packed reserved-bit behavior against real DX11/V2 bank dumps when available; the code preserves source bits but does not assign undocumented semantics.
+2. Resolve the TX81Z ACED fixed-frequency-range ambiguity: the manual's numeric range says 1–7 while its explanatory note identifies value 0 as 250 Hz. Current validation accepts 0–7 pending stronger evidence.
+3. Audit V50 range-table provenance against the V50 manual and test all table boundaries.
+4. Add real fixture validation and byte-preserving round-trip tests for each model.
 
 Do not use TX7 PCED or MDX PCEDx performance tables as voice parameter range tables.
