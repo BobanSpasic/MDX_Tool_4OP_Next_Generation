@@ -17,6 +17,9 @@ var
   B1, B2: array of Byte;
   P: T4OP_V50_VCED_Params;
   ModelID: TYamaha4OPModelIdentification;
+  BankPayload, VoicePayload: TBytes;
+  VoiceName: string;
+  J: Integer;
   Frames: TSysExFrames;
   Dumps: TYamaha4OPDumps;
   I: Integer;
@@ -169,6 +172,53 @@ begin
     IdentifyYamaha4OPModel(S2, Dumps, ModelID);
     Check(not ModelID.ModelIdentified,
       'VCED with only DS-55/YS extension blocks is not misidentified as a 4-OP model');
+
+    // A 32-slot bank reports INIT/non-INIT counts but is shared by several
+    // Yamaha 4-OP models, so count alone must not force a model.
+    SetLength(BankPayload, 4096);
+    FillChar(BankPayload[0], Length(BankPayload), 0);
+    for I := 0 to 31 do
+    begin
+      if I < 8 then VoiceName := 'INIT VOICE'
+      else VoiceName := Format('PATCH%.4d ', [I]);
+      for J := 1 to 10 do
+        BankPayload[I * 128 + 56 + J] := Ord(VoiceName[J]);
+    end;
+    S2.Clear;
+    S2.WriteByte($F0); S2.WriteByte($43); S2.WriteByte($00);
+    S2.WriteByte($04); S2.WriteByte($20); S2.WriteByte($00);
+    S2.WriteBuffer(BankPayload[0], Length(BankPayload));
+    S2.WriteByte(YamahaChecksum(BankPayload)); S2.WriteByte($F7);
+    ScanYamaha4OP(S2, Dumps, True);
+    IdentifyYamaha4OPModel(S2, Dumps, ModelID);
+    Check((ModelID.VoiceRecordCount = 32) and
+      (ModelID.NonInitVoiceCount = 24) and (ModelID.InitVoiceCount = 8),
+      '32-voice VMEM bank reports its INIT and non-INIT voice counts');
+    Check(not ModelID.ModelIdentified,
+      '32-slot voice count alone remains ambiguous across 4-OP models');
+
+    // A complete 100-voice collection is a weak V50 memory-size clue.
+    S2.Clear;
+    SetLength(VoicePayload, 93);
+    for I := 0 to 99 do
+    begin
+      FillChar(VoicePayload[0], Length(VoicePayload), 0);
+      if I < 20 then VoiceName := 'INIT VOICE'
+      else VoiceName := Format('PATCH%.4d ', [I]);
+      for J := 1 to 10 do
+        VoicePayload[76 + J] := Ord(VoiceName[J]);
+      S2.WriteByte($F0); S2.WriteByte($43); S2.WriteByte($00);
+      S2.WriteByte($03); S2.WriteByte($00); S2.WriteByte($5D);
+      S2.WriteBuffer(VoicePayload[0], Length(VoicePayload));
+      S2.WriteByte(YamahaChecksum(VoicePayload)); S2.WriteByte($F7);
+    end;
+    ScanYamaha4OP(S2, Dumps, True);
+    IdentifyYamaha4OPModel(S2, Dumps, ModelID);
+    Check((ModelID.VoiceRecordCount = 100) and
+      (ModelID.NonInitVoiceCount = 80) and (ModelID.InitVoiceCount = 20),
+      '100-voice collection reports INIT/non-INIT totals');
+    Check(ModelID.ModelIdentified and (ModelID.BestModel = ymV50),
+      '100-voice memory size provides a weak V50 source-model clue');
     WriteLn('All Yamaha voice record and model serialization tests passed.');
   finally
     S2.Free;
