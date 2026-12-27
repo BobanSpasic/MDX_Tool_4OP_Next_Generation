@@ -263,9 +263,9 @@ begin
   case AssignCtrl of
     0: AVMEM[43] := NearestByteIndex(FB[10] and $7F, PMD);
     1: AVMEM[84] := NearestByteIndex(FB[10] and $7F, PMD);
-    2: AVMEM[51] := NearestIndex(FB[10] and $7F, PMD);
-    3: AVMEM[53] := NearestIndex(FB[10] and $7F, PMD);
-    4: AVMEM[82] := NearestIndex(FB[10] and $7F, PMD);
+    2: AVMEM[51] := NearestByteIndex(FB[10] and $7F, PMD);
+    3: AVMEM[53] := NearestByteIndex(FB[10] and $7F, PMD);
+    4: AVMEM[82] := NearestByteIndex(FB[10] and $7F, PMD);
   else
     if AReport <> nil then AReport.Add(Format('Unrecognized FB-01 pitch modulation controller assignment %d; modulation depth was not routed.', [AssignCtrl]));
   end;
