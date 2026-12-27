@@ -52,7 +52,7 @@ begin
   case AModel of
     ymDX21: Result := 'Yamaha DX21';
     ymTX81Z: Result := 'Yamaha TX81Z';
-    ymDX11: Result := 'Yamaha DX11';
+    ymDX11: Result := 'Yamaha DX11 / V2';
     ymV50: Result := 'Yamaha V50';
   end;
 end;
