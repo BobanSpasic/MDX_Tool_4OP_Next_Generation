@@ -71,6 +71,11 @@ begin
       ((PackedParams.AMEM.params[6] and $40) <> 0),
       'DX11 bank voice edits preserve reserved packed bits');
     Bank.Model := ymV50;
+    Input.Clear;
+    for I := 1 to 4096 do Input.WriteByte(0);
+    Input.Position := 0;
+    Check(Bank.TryLoadBankFromStream(Input, 0),
+      'restore zero-valued bank for checksum baseline');
 
     Bank.SysExBankToStream(16, Output);
     Check(Output.Size = 4104, 'bulk VMEM SysEx size');
