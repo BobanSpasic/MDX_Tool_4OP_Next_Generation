@@ -142,7 +142,7 @@ begin
       if not ReadByteAt(AStream, P, B) then Break;
       Info.SystemNumber := B and $0F; Inc(P);
       if not ReadByteAt(AStream, P, Msg) then Break; Inc(P);
-      if (Msg >= $28) and (Msg <= $2F) then
+      if Msg <= $07 then
       begin
         Info.Kind := fdkVoice; Info.Instrument := Msg and $07;
         if not ReadByteAt(AStream, P, Op1) or not ReadByteAt(AStream, P + 1, Op2) then Break;
@@ -249,9 +249,9 @@ begin
   if AStream = nil then begin AError := 'Output stream is nil'; Exit end;
   AStream.Size := 0; AStream.Position := 0;
   AStream.WriteByte($F0); AStream.WriteByte($43); AStream.WriteByte($75);
-  AStream.WriteByte(ASystem); AStream.WriteByte($28 or AInstrument);
+  AStream.WriteByte(ASystem); AStream.WriteByte(AInstrument);
   AStream.WriteByte(0); AStream.WriteByte(0);
-  AStream.WriteByte(2); AStream.WriteByte(0); // 128 encoded nibble bytes
+  AStream.WriteByte(1); AStream.WriteByte(0); // 128 encoded nibble bytes
   for I := 0 to 63 do Data[I] := AVoice.Data[I];
   // Header count is already written; only the encoded payload and checksum follow.
   for I := 0 to 63 do begin AStream.WriteByte(Data[I] and $0F); AStream.WriteByte(Data[I] shr 4) end;
