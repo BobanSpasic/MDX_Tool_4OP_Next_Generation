@@ -11,7 +11,7 @@ This repository is a clean successor to [MDX_Tool_4OP](https://github.com/BobanS
 | `MDX4OP_CLI` | Command-line SysEx inspection and, as the Yamaha modules mature, validation, repair, conversion and batch processing. |
 | `MDX4OP_GUI` | Lazarus desktop front end. It is intended to call the same core units as the CLI. |
 | `MidiQuest_Extractor` | Standalone, instrument-independent MidiQuest container inspector and extractor. |
-| `tools/FB01_Converter` | Separate FB-01 conversion front-end around the unmodified GPL-3 TXconvert engine; not linked into MDX4OP. |
+| `tools/FB01_Converter_Pascal` | Native Free Pascal FB-01 converter (separate GPL-3-or-later executable), including raw/SysEx, TFI/VGI and Yamaha 4OP conversion. |
 
 ## Important design decisions
 
@@ -39,7 +39,7 @@ Implemented and under regression testing:
 * Separate, instrument-independent `MidiQuest_Extractor` for ZIP/SQZ packages, generic IFF/RIFF chunk inventories, raw and SMF SysEx extraction, SQLB libraries, standalone FORM BANK records, payload profiling/comparison, directory-tree comparison, and multi-model instrument INI comparison.
 * Archive extraction rejects traversal paths, symbolic links and duplicate normalized entry paths; recursive directory scans skip symbolic links. CI exercises these rejection paths and publishes the tested Linux x86-64 CLI binaries.
 
-See the [format support matrix](docs/FORMAT_MATRIX.md) and [TXconvert import coverage](docs/TXCONVERT_IMPORTS.md) for the exact current coverage. FB-01 conversion is intentionally a separate tool: see [FB01_Converter](tools/FB01_Converter/README.md). This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
+See the [format support matrix](docs/FORMAT_MATRIX.md) and [TXconvert import coverage](docs/TXCONVERT_IMPORTS.md) for the exact current coverage. FB-01 conversion is intentionally a separate native Pascal tool: see [FB01_Converter_Pascal](tools/FB01_Converter_Pascal/README.md). This is not yet a claim that every historical MidiQuest container version has been reverse-engineered. The current generic parser recognizes common chunk structures and Standard MIDI Files; proprietary legacy layouts still need real samples and verified format handlers. Unknown data is preserved rather than guessed.
  
 ## Build
 
