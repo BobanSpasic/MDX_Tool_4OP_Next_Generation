@@ -1409,11 +1409,36 @@ begin
   aStream.WriteByte($00);
   aStream.WriteByte($5D);
   Add_VCED_ToStream(aStream);
+  // DS-55 DELAY and YS EFEDS are independent Yamaha extension records.
+  // Their presence is determined by the source voice, not by the selected
+  // target profile. Never silently drop either block during SysEx export.
+  if FHasEFEDS then
+  begin
+    aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($0D);
+    WriteRawASCII(aStream, 'LM  8036EF');
+    Add_EFEDS_ToStream(aStream);
+    aStream.WriteByte(GetEFEDSChecksum); aStream.WriteByte($F7);
+  end;
+
+  if FHasDELAY then
+  begin
+    aStream.WriteByte($F0); aStream.WriteByte($43); aStream.WriteByte(FCh);
+    aStream.WriteByte($7E); aStream.WriteByte($00); aStream.WriteByte($0C);
+    WriteRawASCII(aStream, 'LM  8054DL');
+    Add_DELAY_ToStream(aStream);
+    aStream.WriteByte(GetDELAYChecksum); aStream.WriteByte($F7);
+  end;
+
+  aStream.WriteByte($F0);
+  aStream.WriteByte($43);
+  aStream.WriteByte(FCh);
+  aStream.WriteByte($03);
+  aStream.WriteByte($00);
+  aStream.WriteByte($5D);
+  Add_VCED_ToStream(aStream);
   aStream.WriteByte(GetVCEDChecksum);
   aStream.WriteByte($F7);
-
-  // DELAY and EFEDS are separate Yamaha-family records, not these
-  // TX81Z/DX11/V50 voice-edit extension blocks.
 end;
 
 function StreamChecksum(AStream: TStream): Byte;
