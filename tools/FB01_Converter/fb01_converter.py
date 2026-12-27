@@ -126,7 +126,9 @@ def main(argv: list[str] | None = None) -> int:
                "-c", str(args.channel), "-o", args.offset]
     if args.check:
         command.append("-C")
-    if not args.split:
+    if args.split:
+        command.append("-sp")
+    else:
         command.append("-n")
     if args.engine_help:
         command.append("--help")
