@@ -565,7 +565,8 @@ begin
     Exit;
   end;
 
-  if (Command = '--import-txconvert') and (ParamCount >= 3) and (ParamCount <= 4) then
+  if ((Command = '--import-txconvert') or (Command = '--import-fb01')) and
+     (ParamCount >= 3) and (ParamCount <= 4) then
   begin
     Model := ymTX81Z;
     if (ParamCount = 4) and not ParseModel(ParamStr(4), Model) then
