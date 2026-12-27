@@ -6,4 +6,200 @@ object MainForm: TMainForm
   Caption = 'MDX Tool 4OP - Next Generation'
   ClientHeight = 900
   ClientWidth = 1500
+  Constraints.MinHeight = 650
+  Constraints.MinWidth = 1000
+  OnCreate = FormCreate
+  Position = poScreenCenter
+  object FTopPanel: TPanel
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 44
+    TabOrder = 0
+    object FAnalyze: TButton
+      Left = 8
+      Height = 30
+      Top = 7
+      Width = 88
+      Caption = 'Analyze'
+      OnClick = AnalyzeClick
+      TabOrder = 0
+    end
+    object FListBank: TButton
+      Left = 102
+      Height = 30
+      Top = 7
+      Width = 88
+      Caption = 'Reload'
+      OnClick = ListBankClick
+      TabOrder = 1
+    end
+    object FSplitBank: TButton
+      Left = 196
+      Height = 30
+      Top = 7
+      Width = 112
+      Caption = 'Split bank...'
+      OnClick = SplitBankClick
+      TabOrder = 2
+    end
+    object FJoinBank: TButton
+      Left = 314
+      Height = 30
+      Top = 7
+      Width = 112
+      Caption = 'Join voices...'
+      OnClick = JoinBankClick
+      TabOrder = 3
+    end
+    object FRepair: TButton
+      Left = 432
+      Height = 30
+      Top = 7
+      Width = 145
+      Caption = 'Repair checksums...'
+      OnClick = RepairClick
+      TabOrder = 4
+    end
+    object FNormalize: TButton
+      Left = 583
+      Height = 30
+      Top = 7
+      Width = 140
+      Caption = 'Normalize V50...'
+      OnClick = NormalizeClick
+      TabOrder = 5
+    end
+    object FModel: TComboBox
+      AnchorSideRight.Control = FTopPanel
+      AnchorSideRight.Side = asrBottom
+      Anchors = [akTop, akRight]
+      Left = 1310
+      Height = 30
+      Top = 7
+      Width = 178
+      ItemHeight = 0
+      Items.Strings = (
+        'DX21'
+        'TX81Z'
+        'DX11'
+        'V50'
+      )
+      Style = csDropDownList
+      ItemIndex = 3
+      TabOrder = 6
+    end
+  end
+  object FMainPanel: TPanel
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 856
+    ClientWidth = 1500
+    TabOrder = 1
+    object FFilePanel: TPanel
+      Align = alLeft
+      BevelOuter = bvNone
+      ClientHeight = 856
+      ClientWidth = 280
+      TabOrder = 0
+      object FDirectoryPanel: TPanel
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 36
+        TabOrder = 0
+        object FOpen: TButton
+          Align = alRight
+          Caption = 'Browse...'
+          OnClick = OpenClick
+          TabOrder = 0
+          Width = 76
+        end
+        object FDirPath: TEdit
+          Align = alClient
+          OnEditingDone = DirectoryEditingDone
+          TabOrder = 1
+          Text = '.'
+        end
+      end
+      object FFileList: TListBox
+        Align = alClient
+        Sorted = True
+        OnClick = FileListClick
+        TabOrder = 1
+      end
+    end
+    object FSplitterFileVoice: TSplitter
+      Align = alLeft
+      ResizeAnchor = akLeft
+      Width = 8
+    end
+    object FVoicePanel: TPanel
+      Align = alLeft
+      BevelOuter = bvNone
+      ClientHeight = 856
+      ClientWidth = 384
+      TabOrder = 2
+      object FLog: TMemo
+        Align = alBottom
+        Height = 180
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 1
+        WordWrap = False
+      end
+      object FVoiceList: TListBox
+        Align = alClient
+        OnClick = VoiceListClick
+        TabOrder = 0
+      end
+    end
+    object FSplitterVoiceInspector: TSplitter
+      Align = alLeft
+      ResizeAnchor = akLeft
+      Width = 8
+    end
+    object FInspectorPanel: TPanel
+      Align = alClient
+      BevelOuter = bvNone
+      ClientHeight = 856
+      ClientWidth = 820
+      TabOrder = 4
+      object FInspectorHeader: TLabel
+        Align = alTop
+        Caption = 'Hex inspector — select a file and voice'
+        Layout = tlCenter
+        Height = 26
+      end
+      object FHexLegend: TLabel
+        Align = alTop
+        Caption = 'Legend: Header / OP4 / OP2 / OP3 / OP1 / Global / Name / Pitch EG / AMEM / Extended / Reserved / Checksum / Footer'
+        Font.Height = -11
+        Height = 22
+      end
+      object FParamTree: TTreeView
+        Align = alBottom
+        Height = 235
+        ReadOnly = True
+        OnChange = ParamTreeChange
+        TabOrder = 2
+      end
+      object FSplitterHexTree: TSplitter
+        Align = alBottom
+        Height = 8
+      end
+      object FHexGrid: TStringGrid
+        Align = alClient
+        ColCount = 18
+        DefaultColWidth = 34
+        DefaultDrawing = False
+        DefaultRowHeight = 22
+        FixedCols = 1
+        FixedRows = 1
+        OnDrawCell = HexDrawCell
+        OnSelectCell = HexSelectCell
+        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing]
+        RowCount = 2
+        TabOrder = 0
+      end
+    end
+  end
 end
