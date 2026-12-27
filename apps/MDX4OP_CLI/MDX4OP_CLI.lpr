@@ -114,15 +114,8 @@ begin
 end;
 
 function ParseModel(const AText: string; out AModel: TYamaha4OPModel): Boolean;
-var S: string;
 begin
-  S := LowerCase(Trim(AText));
-  Result := True;
-  if S = 'dx21' then AModel := ymDX21
-  else if S = 'tx81z' then AModel := ymTX81Z
-  else if S = 'dx11' then AModel := ymDX11
-  else if S = 'v50' then AModel := ymV50
-  else Result := False;
+  Result := TryParseModelName(AText, AModel);
 end;
 
 function LoadBank(AStream: TMemoryStream; ABank: T4OPBankContainer): Boolean;
