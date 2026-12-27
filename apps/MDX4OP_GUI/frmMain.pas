@@ -330,6 +330,8 @@ begin
   Bank := T4OPBankContainer.Create;
   Voice := T4OPVoiceContainer.Create;
   try
+    Bank.Model := SelectedModel;
+    Voice.Model := SelectedModel;
     S.LoadFromFile(FSelectedFile);
     Ext := LowerCase(ExtractFileExt(FSelectedFile));
     FLog.Lines.Add('File: ' + ExpandFileName(FSelectedFile));
@@ -1070,6 +1072,7 @@ var
   I: Integer;
 begin
   Result := False;
+  ABank.Model := SelectedModel;
   ScanYamaha4OP(AStream, Dumps, True);
   for I := 0 to High(Dumps) do
     if (Dumps[I].Kind = ydkVMEM) and (Dumps[I].Status = ypsValid) then
@@ -1099,6 +1102,7 @@ begin
             (Dumps[I].ExtensionID = 'LM  8073AE')) then Exit;
   end;
   if not HasVCED then Exit;
+  AVoice.Model := SelectedModel;
   Result := AVoice.Load_Voice_FromStream(AStream, 0);
 end;
 
