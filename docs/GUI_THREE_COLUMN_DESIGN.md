@@ -138,7 +138,7 @@ names.
 
 Each parameter descriptor contains a stable ID, display name, group, byte
 offset, byte length and, where applicable, bit offset/length and decoded value.
-Packed fields highlight the containing byte and identify the bit range.
+Packed fields highlight the containing byte and identify the bit range only when that layout is verified. Otherwise, keep the field as one raw-byte node.
 
 ## 4. Shared data model
 
