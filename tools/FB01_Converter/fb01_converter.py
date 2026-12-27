@@ -64,10 +64,10 @@ def get_engine(version: str, override: str | None = None) -> Path:
         raise FileNotFoundError(f"DXconvert reference archive not found: {archive}")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     destination = CACHE / f"{version}-{digest[:12]}"
-    launcher = destination / "txconvert.py"
-    if launcher.is_file():
-        return launcher
     if destination.exists():
+        candidates = list(destination.rglob("txconvert.py"))
+        if candidates:
+            return min(candidates, key=lambda p: len(p.parts))
         shutil.rmtree(destination)
     return safe_extract(archive, destination)
 
@@ -87,8 +87,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="MIDI channel written into SysEx output (1-16)")
     p.add_argument("--check", action="store_true",
                    help="Validate incoming Yamaha SysEx checksums")
-    p.add_argument("--no-split", action="store_true",
-                   help="Keep the converted voices in one output file")
+    p.add_argument("--split", action="store_true",
+                   help="Write individual patch files instead of one combined output")
     p.add_argument("--offset", default="0",
                    help="Ignore first/last offset bytes as supported by TXconvert")
     p.add_argument("--engine-help", action="store_true",
@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
                "-c", str(args.channel), "-o", args.offset]
     if args.check:
         command.append("-C")
-    if args.no_split:
+    if not args.split:
         command.append("-n")
     if args.engine_help:
         command.append("--help")
