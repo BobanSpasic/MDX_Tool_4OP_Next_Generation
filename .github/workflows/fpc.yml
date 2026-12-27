@@ -31,6 +31,10 @@ jobs:
         run: mkdir -p bin lib
       - name: Build MidiQuest extractor
         run: fpc -Fu./core -FE./bin -FU./lib apps/MidiQuest_Extractor/MidiQuest_Extractor.lpr
+      - name: Build and test native FB-01 Pascal data layer
+        run: |
+          fpc -Fu./core -FE./bin -FU./lib tests/test_fb01_data.lpr
+          ./bin/test_fb01_data
       - name: Build and test MDX4OP CLI import support
         run: |
           fpc -Fu./core -FE./bin -FU./lib apps/MDX4OP_CLI/MDX4OP_CLI.lpr
