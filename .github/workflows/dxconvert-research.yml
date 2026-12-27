@@ -19,6 +19,7 @@ jobs:
         run: |
           mkdir -p work
           python3 research/inspect_dxconvert.py > work/dxconvert-source-inventory-console.txt
+          python3 research/extract_dxconvert_paths.py > work/dxconvert-targeted-source-console.txt
       - name: Publish source inventory
         uses: actions/upload-artifact@v4
         with:
@@ -26,5 +27,7 @@ jobs:
           path: |
             work/dxconvert-source-inventory.md
             work/dxconvert-source-inventory-console.txt
+            work/dxconvert-targeted-source.md
+            work/dxconvert-targeted-source-console.txt
           if-no-files-found: error
           retention-days: 30
