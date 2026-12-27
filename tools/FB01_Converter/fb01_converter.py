@@ -26,16 +26,23 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "mdx-fb
 def safe_extract(archive: Path, destination: Path) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
+    seen: set[str] = set()
     with zipfile.ZipFile(archive, "r") as zf:
         for info in zf.infolist():
-            name = info.filename.replace("\\", "/")
-            parts = Path(name).parts
-            if name.startswith("/") or any(p in ("", ".", "..") for p in parts):
+            name = info.filename.replace("\\\\", "/")
+            raw_parts = name.split("/")
+            if info.is_dir() and raw_parts and raw_parts[-1] == "":
+                raw_parts.pop()
+            if name.startswith("/") or any(p in ("", ".", "..") for p in raw_parts):
                 raise ValueError(f"Unsafe archive member path: {info.filename}")
+            normalized = "/".join(raw_parts).casefold()
+            if normalized in seen:
+                raise ValueError(f"Duplicate archive member path: {info.filename}")
+            seen.add(normalized)
             mode = (info.external_attr >> 16) & 0xFFFF
             if mode and (mode & 0o170000) == 0o120000:
                 raise ValueError(f"Symbolic link in archive rejected: {info.filename}")
-            target = (root / Path(*parts)).resolve()
+            target = (root / Path(*raw_parts)).resolve()
             if root not in target.parents and target != root:
                 raise ValueError(f"Archive member escapes destination: {info.filename}")
             if info.is_dir():
