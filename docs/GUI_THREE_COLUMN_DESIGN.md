@@ -1,128 +1,158 @@
-# Lazarus GUI: three-column inspection workspace
+# Three-column Lazarus GUI design
 
-## Purpose
+The main GUI follows the *Librarian* tab layout in the user's
+`BobanSpasic/MiniDexedLibrarian` project. Reuse the proportions and interaction
+pattern of its file manager and voice manager; the right-hand bank/performance
+workspace is replaced by MDX Tool's structured hex and parameter inspector.
 
-The GUI is a file-oriented librarian and binary-inspection workspace. The selected file is the source of truth: the left pane selects it, the middle pane lists records/voices/performances found inside it, and the right pane explains the bytes for the selected item.
+Reference layout:
 
-The existing command-line tools remain available. The GUI must call shared parser/import/validation units rather than implement a second copy of each file format.
+- File manager: approximately 280 px.
+- Voice manager and diagnostics: approximately 384 px.
+- Right inspector: takes the remaining width (approximately 811 px at the
+  reference project's original window size).
+- Resizable vertical splitters between all three columns.
+- A horizontal splitter separates the voice list from the diagnostic log and
+  another separates the hex view from the parameter tree.
 
-## Main window layout
+The exact dimensions are initial values, not fixed constraints. The left and
+middle columns should behave like the reference Librarian tab when the window
+is resized.
 
-Use a top command strip and three resizable columns below it. The three columns occupy the full remaining client area.
+## 1. File manager — left column
 
-```text
-+------------------------------------------------------------------------------------------+
-| Target model | Analyze | Import | Export | Split | Join | Repair | Normalize | ...        |
-+----------------------+----------------------------+--------------------------------------+
-| LEFT: source browser | MIDDLE: contents           | RIGHT: selected item                  |
-| Drive selector       | Voices / performances list | Structured hexadecimal view          |
-| Folder tree/list     |                            | [offset] [00..0F]                      |
-|                      |                            |                                      |
-| -------------------  |                            |                                      |
-| Files in folder      |                            |                                      |
-|                      |                            |                                      |
-|                      |----------------------------|--------------------------------------|
-|                      | File findings / validation | Parameter tree                        |
-|                      | format, counts, warnings   | click parameter -> highlight bytes    |
-+----------------------+----------------------------+--------------------------------------+
-```
+Reproduce the reference project's simple folder/file workflow:
 
-- Use nested `TPanel` controls and `TSplitter` controls. The left and middle columns have adjustable widths; the right column takes the remaining width.
-- The left and middle columns each have an independently draggable horizontal splitter.
-- Persist sensible default widths and splitter positions in GUI settings later.
-- Minimum widths should keep the file names, voice names, and hexadecimal columns usable.
+- Top row: editable directory path with a browse button.
+- Lower area: file list for the selected directory.
+- Single-click selection loads/inspects the file; double-click may open it.
+- File list should show supported and unknown files, not hide unknown formats.
+- Preserve the selected path and current file when the user changes the middle
+  or right pane.
 
-## Left column: source browser
+For the first implementation, use standard LCL controls (`TEdit`,
+`TButton`, `TListBox`) rather than the reference project's custom
+`TECEditBtn` component. This avoids introducing an unrelated package
+dependency while preserving the same layout and behaviour.
 
-Upper section:
-- Drive selector (`TDriveComboBox` or platform-appropriate equivalent).
-- Folder navigation (`TDirectoryListBox`, tree view, or equivalent).
-- Changing the drive/folder refreshes the file list and clears stale analysis/selection state.
+## 2. Voice manager and diagnostics — middle column
 
-Lower section:
-- File list (`TFileListBox` or `TListView`) for the selected folder.
-- Show filename, extension and optionally file size/date in details mode.
-- Single click selects and analyzes a file. Double click may open a dedicated editor later; it must not be required for inspection.
-- Provide an all-files filter by default, with optional format filters.
-- Never modify a source file merely by selecting it.
+Follow the reference voice manager:
 
-## Middle column: file contents and findings
+- Upper area: list of voices, performances, banks, parts or records found in
+  the selected file.
+- Lower area: read-only diagnostic memo, separated by a horizontal splitter.
+- The voice list displays a stable ordinal, type, slot and name when known.
+- Selecting a voice updates the right inspector.
+- If names cannot be decoded, use a neutral label such as `Voice 01`; do not
+  fabricate a patch name.
+- If a format is only partially understood, show the recognized records and
+  the unparsed remainder in the diagnostic log.
 
-Upper section:
-- List all detected voices, performances, banks, parts, or other independently selectable records.
-- Display a stable ordinal, record type, name when known, and any useful slot/bank number.
-- For a bank, list each voice separately. For a performance/library container, list its performances/entries separately.
-- Selecting a row updates the right-hand inspector.
-- If a format has no understood internal record structure, show one clearly labelled raw-file entry rather than inventing voice boundaries.
+The diagnostic log should report:
 
-Lower section:
-- Read-only findings/log panel.
-- Report detected format and confidence/evidence, file size, number and type of contained records, offsets and lengths, model identification when known, checksum/7-bit validation, truncation, malformed structures, unsupported chunks and unknown data.
-- Distinguish **invalid/damaged**, **valid**, **partially understood**, and **unknown**. A format that is merely unsupported must not be called damaged.
-- Preserve parser diagnostics and make the log selectable/copyable.
-- Keep the file-level findings visible when the user changes the selected voice; append or separate item-specific findings rather than erasing the analysis.
+- Detected format and confidence/evidence.
+- File size and record count.
+- Model identification, when supported.
+- Header/footer and record offsets and lengths.
+- Checksum and 7-bit validation results.
+- Truncation, malformed lengths, unsupported chunks and unknown data.
+- A clear status: valid, damaged, partially understood, or unknown.
 
-## Right column: structured hexadecimal inspector
+Unsupported data is not automatically damaged. A file can be structurally
+valid while containing chunks the current application does not interpret.
 
-Upper section:
-- Show the selected record as a 16-byte-per-row hexadecimal grid with relative offsets.
-- Include a printable ASCII column where appropriate, without treating arbitrary binary bytes as text.
-- The view is read-only initially. Editing can be a later explicit mode with validation and undo.
-- Keep the original file offset visible in addition to the record-relative offset.
-- For a SysEx record, identify framing bytes, manufacturer/model/command header, payload, checksum and terminator separately.
-- For raw voice records, identify the known parameter regions and retain all unclassified bytes.
+## 3. Hex inspector and parameter tree — right column
 
-Color scheme (consistent across formats):
-- Header and footer/framing: one neutral distinct color.
-- Each known parameter group: its own stable color.
-- Checksum and length fields: separate accent where useful.
-- Unknown/reserved bytes: neutral grey.
-- Active parameter selection: strong highlight drawn over the group color.
-- Add a small legend; do not rely on color alone. Each group also has a textual label.
+The right column replaces the reference Librarian's bank/performance slot
+workspace.
 
-## Parameter tree and byte mapping
+### Hex view
 
-Lower section of the right column:
-- Hierarchical `TTreeView` grouped by format and parameter family.
-- For Yamaha 4OP VMEM, start with four operator groups (OP4, OP2, OP3, OP1), global voice parameters, and model-specific/extension bytes.
-- Expand known packed fields into named bit fields only when the mapping is verified. For example, a packed byte such as AME/EBS/KVS should show its bit ranges and decoded values, not pretend that it is one scalar parameter.
-- Selecting a parameter highlights its exact byte or byte range in the hex view and scrolls it into view.
-- Selecting a byte/group in the hex view should select the corresponding parameter tree node when a mapping exists.
-- A parameter entry should carry a format-aware byte offset, length, bit offset and bit length. Do not use display text as the source of the mapping.
-- For SysEx, parameter offsets must include the frame/payload displacement so the highlighted range maps to the actual source file.
-- If the same logical parameter is stored differently by another model or file format, use a format-specific mapping adapter.
+- Read-only, 16 bytes per row.
+- Columns: source offset, 16 hexadecimal byte cells, printable ASCII.
+- Scrollable for large bank/SysEx frames.
+- Distinguish SysEx header, length/count fields, payload, checksum and footer.
+- Within a Yamaha 4OP VMEM payload, use one stable color per parameter group:
+  OP4, OP2, OP3, OP1, global, voice name, pitch EG, ACED and extended/reserved
+  data.
+- Keep a visible legend. Color is supplementary; group names and byte offsets
+  remain visible.
+- Selecting a parameter highlights its exact byte range and scrolls the hex
+  view to it.
+- Selecting a byte also selects the corresponding parameter-tree node when a
+  verified mapping exists.
 
-## Data model / architecture
+For a raw 128-byte VMEM record there is no SysEx header or footer; do not invent
+one. When inspecting a VMEM bank SysEx frame, the frame header, count, checksum
+and footer can be shown alongside the selected voice's 128-byte range.
 
-Keep UI code thin. Introduce shared inspection records, e.g.:
+### Parameter tree and verified VMEM layout
 
-- File inspection: detected format, confidence, file size, diagnostics, and record collection.
-- Record: kind (voice/performance/bank/part/raw), name, model, source offset, byte length, framing segments, checksum status and parser status.
-- Parameter descriptor: stable ID, display name, group ID, source-relative offset, byte length, bit offset/length, raw value and optional decoded value.
-- Byte segment: source-relative offset, length, semantic role (header, payload group, checksum, footer, unknown) and color/group key.
+The canonical Yamaha 4OP VMEM record is 128 bytes. The operator order follows
+the actual VMEM record layout, not a guessed TX81Z panel order:
 
-Format adapters should produce these records for SysEx, raw VMM/VMEM, TXconvert-native imports, MidiQuest containers, V50 files and later formats. The GUI should not infer proprietary boundaries from file extensions alone.
+| Byte range | Group | Verified fields |
+|---|---|---|
+| 0–9 | OP4 | AR, D1R, D2R, RR, D1L, LS, AME/EBS/KVS, output level, frequency, LS2/RS/DET |
+| 10–19 | OP2 | Same 10-byte operator structure |
+| 20–29 | OP3 | Same 10-byte operator structure |
+| 30–39 | OP1 | Same 10-byte operator structure |
+| 40–56 | Global | SY/FBL/ALG, LFO speed/delay, PMD/AMD, PMS/AMS/LFW, transpose, pitch bend, controller and portamento fields |
+| 57–66 | Voice name | 10 name bytes |
+| 67–72 | Pitch EG | Six pitch-envelope fields |
+| 73–83 | ACED | Operator fixed-frequency/range/waveform/EG-shift fields and reverb data |
+| 84–127 | Extended | V50/DX11 extension, effect data and reserved fields; show exact labels only where the model-specific descriptor confirms them |
 
-## Error handling and safety
+The source of these offsets and names is the existing
+`T4OP_VMEM_Params`, `T4OP_AVMEM_Params` and
+`T4OP_AVMEM3_Params` declarations in `core/unt4OPVoice.pas`.
+The tree must use format/model-specific descriptors. Unknown or reserved
+bytes remain visible as raw bytes and must not be assigned invented parameter
+names.
 
-- File selection and inspection are read-only.
-- Check all offsets and lengths against the file size before reading or displaying bytes.
-- Limit the amount of data loaded into the hex grid for very large files; support paging/windowing.
-- Do not allocate one GUI row per byte for arbitrarily large containers.
-- Preserve original source bytes and unknown sections.
-- Clearly report partial parsing and unsupported formats.
-- Conversion, repair, normalization and export remain explicit commands with separate output paths and confirmation where overwriting is possible.
+Each parameter descriptor contains a stable ID, display name, group, byte
+offset, byte length and, where applicable, bit offset/length and decoded value.
+Packed fields highlight the containing byte and identify the bit range.
 
-## Implementation order
+## 4. Shared data model
 
-1. Replace the current single-log form with the resizable three-column shell and source browser.
-2. Connect file selection to existing SysEx/Yamaha 4OP scanners and show file-level findings.
-3. Populate voice rows for validated VCED and VMEM structures; add raw-file fallback.
-4. Add the structured hex grid and verified VMEM parameter groups.
-5. Add exact parameter-to-byte highlighting and reverse byte-to-tree selection.
-6. Add format adapters incrementally for TXconvert import formats, MidiQuest containers, V50 disk/performance data and other supported formats.
-7. Add performance/part editors only after their record layouts and parameter maps are validated.
+Keep the GUI thin. File readers and format adapters provide a common inspection
+result:
 
-## Current scope boundary
+- File inspection: format, model, validity, source size and diagnostics.
+- Record: stable index, record kind, name, source offset, source length and
+  canonical parameter data when decoding succeeds.
+- Parameter descriptor: format-specific byte/bit mapping.
+- Byte segment: header, length/count, payload group, checksum, footer or
+  unknown/reserved.
 
-The initial GUI milestone should not claim universal support for every TXconvert or MidiQuest format. It should display known formats accurately, preserve unknown bytes, and label unsupported or ambiguous records honestly. The parameter tree must only name fields whose byte/bit mapping is grounded in the corresponding format adapter.
+Adapters should cover raw VMEM/VMM, Yamaha 4OP VCED/VMEM SysEx and the existing
+native import formats. Add other formats incrementally; do not duplicate
+format parsing in form event handlers.
+
+## 5. Implementation sequence
+
+1. Replace the current button-and-log form with the three-column shell and
+   reference-style splitters.
+2. Add directory selection and file list in the left column.
+3. Connect the existing Yamaha parsers and populate the middle voice list.
+4. Move format diagnostics into the middle-column memo.
+5. Add the read-only hex grid and source offsets.
+6. Add verified VMEM parameter descriptors and the parameter tree.
+7. Implement parameter-to-byte and byte-to-parameter selection.
+8. Add other format adapters only after their record boundaries and mappings
+   are tested.
+
+The first GUI milestone must be usable for raw VMEM and Yamaha 4OP SysEx files.
+It does not imply universal MidiQuest/TXconvert or FB-01 editor support.
+
+## 6. Safety and data integrity
+
+- Selecting files and voices is read-only.
+- No conversion, repair or normalization occurs as a side effect of selection.
+- All source offsets and lengths are bounds-checked.
+- Large files are not copied into unbounded UI strings; the hex view uses
+  scrollable byte data and a visible range.
+- Conversion, repair and export remain explicit user actions.
+- Unknown bytes and unparsed chunks are preserved when exporting raw data.
