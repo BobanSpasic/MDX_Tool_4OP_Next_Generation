@@ -50,7 +50,7 @@ end;
 var
   S: TMemoryStream;
   Frames: TSysExFrames;
-  Dump: TYamaha4OPDump;
+  Dump: TYamaha4OPDump;\n  Temp: TMemoryStream;
 begin
   S := TMemoryStream.Create;
   try
@@ -99,6 +99,32 @@ begin
     Check(Length(Frames) = 1, 'unterminated Yamaha frame retained by scanner');
     Check(ParseYamaha4OPFrame(S, Frames[0], Dump), 'truncated Yamaha frame recognized');
     Check(Dump.Status = ypsMalformed, 'truncated Yamaha frame reported malformed');
+
+    // A fresh F0 must resynchronize the scanner even if the previous frame
+    // never received F7. The second complete dump must not be swallowed.
+    BuildVCED(S, 0);
+    S.Size := S.Size - 1;
+    S.Position := 0;
+    BuildVCED(S, 0);
+    // Recreate an unterminated first frame followed immediately by a valid one.
+    S.Size := 0;
+    S.WriteByte($F0);
+    S.WriteByte($43);
+    S.WriteByte($00);
+    S.WriteByte($03);
+    S.WriteByte($00);
+    S.WriteByte($5D);
+    for I := 1 to 93 do S.WriteByte(0);
+    S.WriteByte(0); // checksum, but deliberately omit the first F7
+    BuildVCED(Temp, 0);
+    S.CopyFrom(Temp, Temp.Size);
+    S.Position := 0;
+    ScanSysEx(S, Frames, True);
+    Check(Length(Frames) = 2, 'scanner resynchronizes at a nested F0');
+    Check(not Frames[0].Terminated and Frames[1].Terminated,
+      'resynchronized frame termination flags');
+    Check(ParseYamaha4OPFrame(S, Frames[1], Dump) and
+      (Dump.Status = ypsValid), 'valid frame after truncation remains parseable');
 
     WriteLn('All Yamaha 4OP parser tests passed.');
   finally
