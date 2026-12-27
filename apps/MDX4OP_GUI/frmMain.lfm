@@ -1,9 +1,9 @@
 object MainForm: TMainForm
-  Left = 300
-  Height = 620
-  Top = 180
-  Width = 900
+  Left = 120
+  Height = 900
+  Top = 80
+  Width = 1500
   Caption = 'MDX Tool 4OP - Next Generation'
-  ClientHeight = 620
-  ClientWidth = 900
+  ClientHeight = 900
+  ClientWidth = 1500
 end
