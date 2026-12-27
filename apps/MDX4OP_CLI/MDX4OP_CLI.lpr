@@ -4,6 +4,7 @@ program MDX4OP_CLI;
 
 uses Classes, SysUtils, TypInfo, Process, untSysExScanner, untSafeFileUtils,
   untYamaha4OPSysEx, untYamaha4OPValidation, untYamaha4OPProfiles,
+  untYamaha4OPIdentify,
   unt4OPVoice, unt4OPBank, untYamaha4OPRepair, untTXImport;
 
 procedure Help;
@@ -43,6 +44,7 @@ var
   Stream: TFileStream;
   Frames: TSysExFrames;
   Dumps: TYamaha4OPDumps;
+  ModelID: TYamaha4OPModelIdentification;
   Report: TStringList;
   I, J: Integer;
   Status: string;
@@ -70,7 +72,21 @@ begin
     end;
 
     ScanYamaha4OP(Stream, Dumps, True);
+    IdentifyYamaha4OPModel(Stream, Dumps, ModelID);
     WriteLn('Recognized Yamaha 4-OP / extension structures: ', Length(Dumps));
+    if ModelID.ModelIdentified then
+      WriteLn(Format('Most likely source model: %s (%s confidence)',
+        [ModelName(ModelID.BestModel),
+         GetEnumName(TypeInfo(TYamaha4OPIdentificationConfidence),
+           Ord(ModelID.Confidence))]))
+    else
+      WriteLn('Most likely source model: inconclusive');
+    if ModelID.VoiceRecordCount > 0 then
+      WriteLn(Format('Voice count: %d total; %d non-INIT; %d INIT',
+        [ModelID.VoiceRecordCount, ModelID.NonInitVoiceCount,
+         ModelID.InitVoiceCount]));
+    WriteLn('Identification evidence: ', ModelID.Evidence);
+    WriteLn('Candidate scores: ', ModelID.CandidateSummary);
     for I := 0 to High(Dumps) do
     begin
       WriteLn(Format('  offset=%d format=$%.2x channel=%d declared=%d actual=%d status=%s; %s',
