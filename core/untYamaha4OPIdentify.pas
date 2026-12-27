@@ -166,9 +166,9 @@ begin
   end;
   if AResult.HasACED2 then
   begin
-    Inc(AResult.Scores[ymDX11], 65);
+    Inc(AResult.Scores[ymDX11], 35);
     Inc(AResult.Scores[ymV50], 35);
-    AddEvidence(AResult.Evidence, 'ACED2 (LM  8023AE) indicates DX11-or-later voice data');
+    AddEvidence(AResult.Evidence, 'ACED2 (LM  8023AE) indicates DX11/V50-generation voice data; it does not distinguish those models');
   end;
   if AResult.HasACED then
   begin
@@ -189,9 +189,9 @@ begin
   end;
   if AResult.HasPEGData then
   begin
-    Inc(AResult.Scores[ymDX11], 35);
+    Inc(AResult.Scores[ymDX11], 25);
     Inc(AResult.Scores[ymV50], 25);
-    AddEvidence(AResult.Evidence, 'VCED pitch-envelope-generator bytes are populated (TX81Z has no PEG)');
+    AddEvidence(AResult.Evidence, 'VCED pitch-envelope-generator bytes are populated (consistent with DX11/V50 generation, not unique to either model)');
   end;
 
   if AResult.HasDS55Delay then
