@@ -15,6 +15,7 @@ var
   S, S2: TMemoryStream;
   Hash: string;
   B1, B2: array of Byte;
+  P: T4OP_V50_VCED_Params;
   Frames: TSysExFrames;
   Dumps: TYamaha4OPDumps;
   I: Integer;
@@ -32,6 +33,13 @@ begin
   S2 := TMemoryStream.Create;
   try
     Voice.InitVoice;
+    P := Voice.Get_VCED_Params;
+    P.DELAY.Delay_SW := 1;
+    P.DELAY.Long_Short := 1;
+    P.EFEDS.Preset := 7;
+    P.EFEDS.Time := 44;
+    P.EFEDS.Balance := 55;
+    Check(Voice.Set_VCED_Params(P), 'set explicit DS-55 and YS source values');
     Check(Voice.Save_VMEM_ToStream(S), 'voice saves packed VMEM data');
     Check(S.Size = 128, 'combined packed voice record length');
     S.Position := 0;
@@ -71,6 +79,11 @@ begin
     Check(Reloaded.Load_Voice_FromStream(S2, 0), 'reloads serialized voice and Yamaha extensions');
     Check(Reloaded.HasEFEDS, 'YS EFEDS presence survives serialization and reload');
     Check(Reloaded.HasDELAY, 'DS-55 DELAY presence survives serialization and reload');
+    P := Reloaded.Get_VCED_Params;
+    Check((P.EFEDS.Preset = 7) and (P.EFEDS.Time = 44) and
+      (P.EFEDS.Balance = 55), 'YS EFEDS parameter values survive SysEx round-trip');
+    Check((P.DELAY.Delay_SW = 1) and (P.DELAY.Long_Short = 1),
+      'DS-55 DELAY parameter values survive SysEx round-trip');
     for I := 0 to High(Dumps) do
       if Dumps[I].Status <> ypsValid then
         raise Exception.CreateFmt('TX81Z frame %d format %.2x ID %s received %.2x expected %.2x: %s',
