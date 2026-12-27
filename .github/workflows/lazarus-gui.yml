@@ -16,4 +16,5 @@ jobs:
           sudo apt-get install -y lazarus-ide-gtk2
       - name: Build MDX4OP Lazarus GUI
         run: |
+          mkdir -p bin
           lazbuild --ws=gtk2 projects/MDX4OP_GUI/MDX4OP_GUI.lpi
