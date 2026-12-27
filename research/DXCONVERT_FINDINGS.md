@@ -80,12 +80,12 @@ The source paths confirm these direct or indirect FB-01 routes:
 |---|---|---|
 | Native FB-01 SysEx banks and single voices | `TXC.read2` FB-01 message scanners | Direct native import |
 | Raw `.fb1` | 64-byte fallback and `write_fb` | Direct raw voice records |
-| Voyetra Patchmaster FB-01 | Documented importer and TXC format dispatch | FB-01 or 4OP target |
-| Caged Artist FB-01 | Explicit import branch | FB-01 or 4OP target |
-| Dr.T FB-01 / raw data | Explicit import branch | FB-01 or 4OP target |
-| Synthworks FB-01 | Explicit import branch | FB-01 or 4OP target |
-| Frederic Meslin FB-01 editor | Explicit import branch | FB-01 or 4OP target |
-| VOPM `.opm` | VOPM parser followed by `vopm2fb01` | Direct FB-01 voice conversion |
+| Voyetra Patchmaster FB-01 | `.b16` parser; extracts two 48-voice banks | Direct FB-01 import |
+| Caged Artist FB-01 | Special `.fb1` parser for a 2-bank container | Direct FB-01 import |
+| Dr.T FB-01 / raw data | Headerless `.fb1` parser, 64-byte voice records | Direct FB-01 import |
+| Synthworks FB-01 | `.fbd` parser reconstructs 49 voice records | Direct FB-01 import |
+| Frederic Meslin FB-01 editor | `.fbv` branch is currently a TODO stub (`pass`) | Not implemented in inspected source |
+| VOPM `.opm` | VOPM parser followed by `vopm2fb01` | Direct FB-01 voice conversion |\n| Voyetra Patchmaster `.b16` | Two banks of 48 voices extracted from its container | Direct FB-01 import |\n| CX5M `.vog` | 48 raw 64-byte voice records copied from the file payload | Direct FB-01 import |
 | TFM Music Maker `.tfi` | `tfi2fb` | Direct FB-01 voice conversion |
 | VGM Music Maker `.vgi` | `vgi2fb` | Direct FB-01 voice conversion |
 | Inphonik RYM2612 XML | `rym2fb` | Direct FB-01 voice conversion |
