@@ -389,16 +389,18 @@ begin
   try
     FFileList.Items.Clear;
     FSelectedFile := '';
-    if not DirectoryExists(FDirPath.Text) then Exit;
-    SearchPath := IncludeTrailingPathDelimiter(FDirPath.Text) + '*';
-    if FindFirst(SearchPath, faAnyFile, SR) = 0 then
+    if DirectoryExists(FDirPath.Text) then
     begin
-      repeat
-        if ((SR.Attr and faDirectory) = 0) and
-           (SR.Name <> '.') and (SR.Name <> '..') then
-          FFileList.Items.Add(SR.Name);
-      until FindNext(SR) <> 0;
-      FindClose(SR);
+      SearchPath := IncludeTrailingPathDelimiter(FDirPath.Text) + '*';
+      if FindFirst(SearchPath, faAnyFile, SR) = 0 then
+      begin
+        repeat
+          if ((SR.Attr and faDirectory) = 0) and
+             (SR.Name <> '.') and (SR.Name <> '..') then
+            FFileList.Items.Add(SR.Name);
+        until FindNext(SR) <> 0;
+        FindClose(SR);
+      end;
     end;
   finally
     FFileList.Items.EndUpdate;
@@ -632,7 +634,10 @@ begin
         BundleStart := Integer(Dumps[I].Offset + Dumps[I].FrameLength);
       end;
       if VoiceCount > 0 then
+      begin
         FLog.Lines.Add(Format('Decoded VCED voice records: %d', [VoiceCount]));
+        FLog.Lines.Add('Source model: not reliably identifiable from VCED alone.');
+      end;
     end;
 
     if Length(FVoiceRecords) = 0 then
@@ -759,7 +764,7 @@ end;
 
 procedure TMainForm.PopulateHexGrid;
 var
-  I, RowIndex, ColIndex, ByteIndex, LocalOffset, RowCount: Integer;
+  I, RowIndex, ColIndex, ByteIndex, RowCount: Integer;
   AsciiText: string;
   B: Byte;
 begin
