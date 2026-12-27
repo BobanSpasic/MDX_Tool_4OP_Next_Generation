@@ -26,6 +26,8 @@ begin
   VMEM[47] := 5;
   VMEM[48] := 4;
   VMEM[49] := 30;
+  VMEM[79] := 1;  // OP1 fixed-frequency extension data
+  VMEM[80] := 2;  // OP1 fine-frequency extension data
   for I := 0 to 9 do
     if I < 9 then VMEM[57 + I] := Ord('T') + (I mod 10)
     else VMEM[57 + I] := 32;
@@ -43,6 +45,8 @@ begin
       raise Exception.Create('Operator enable flags were not initialized');
     if Pos('Converted 128-byte', Report.Text) = 0 then
       raise Exception.Create('Conversion report missing');
+    if Pos('Fixed/fine frequency', Report.Text) = 0 then
+      raise Exception.Create('Fixed/fine frequency loss was not reported');
   finally Report.Free end;
   WriteLn('Yamaha 4OP to FB-01 conversion tests passed');
 end.
