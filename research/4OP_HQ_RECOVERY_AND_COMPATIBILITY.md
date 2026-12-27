@@ -118,9 +118,9 @@ The material recovered here supports the following conservative rules:
 
 1. A generic VCED voice is not enough to distinguish DX21/DX27/DX100 from a
    TX81Z-family instrument; the common voice format is intentionally compatible.
-2. ACED is useful evidence of TX81Z-family extended voice data, but a file may
-   contain voices converted from another model. Treat it as evidence, not
-   infallible provenance.
+2. ACED is evidence of Yamaha 4-OP extended voice data, but it is not a unique
+   TX81Z signature: later models can carry earlier extension blocks as part of
+   their compatibility data. Treat ACED alone as ambiguous model evidence.
 3. Presence of active PEG data is evidence against a plain DX21/DX27/DX100
    voice profile and is consistent with TX81Z/DX11/V50-era capabilities. The
    manual says TX81Z itself does not provide PEG, so PEG must not be attributed
@@ -129,9 +129,14 @@ The material recovered here supports the following conservative rules:
    be treated as a unique TX81Z signature; banks can be assembled or converted.
 5. Performance, effect, system and microtuning identifiers are stronger
    structural clues than voice count, provided the exact identifier is
-   documented for the source model.
+   documented for the source model. A 100-record collection may resemble a
+   V50-sized memory, but librarians and user-assembled banks can contain any
+   number of voices; count must never identify V50 on its own.
 6. DS-55 DELAY and YS EFEDS data should remain separate from TX81Z/DX11/V50
    model claims. Preserve unknown or out-of-profile extension frames.
+
+The detector therefore treats ACED-only files and 100-record collections as
+ambiguous; model identification requires stronger, model-specific evidence.
 
 These notes do not validate every current detector score or identifier mapping.
 The model-identification implementation must continue to be checked against
