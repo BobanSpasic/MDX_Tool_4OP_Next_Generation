@@ -467,6 +467,7 @@ var
   Bank: T4OPBankContainer;
   Voice: T4OPVoiceContainer;
   Dumps: TYamaha4OPDumps;
+  Frames: TSysExFrames;
   D: TYamaha4OPDump;
   FrameBytes, HexBytes, Data: TBytes;
   I, J, BankDumpIndex, VoiceCount, Count: Integer;
@@ -493,6 +494,14 @@ begin
     Ext := LowerCase(ExtractFileExt(FSelectedFile));
     FLog.Lines.Add('File: ' + ExpandFileName(FSelectedFile));
     FLog.Lines.Add('Size: ' + IntToStr(S.Size) + ' bytes');
+
+    ScanSysEx(S, Frames, True);
+    FLog.Lines.Add('SysEx frames: ' + IntToStr(Length(Frames)));
+    for I := 0 to High(Frames) do
+      if (not Frames[I].Terminated) or (not Frames[I].SevenBitData) then
+        FLog.Lines.Add(Format('  Frame %d warning: terminated=%s seven-bit=%s',
+          [I + 1, BoolToStr(Frames[I].Terminated, True),
+           BoolToStr(Frames[I].SevenBitData, True)]));
 
     ScanYamaha4OP(S, Dumps, True);
     FLog.Lines.Add('Yamaha 4-OP structures: ' + IntToStr(Length(Dumps)));
@@ -584,6 +593,8 @@ begin
 
     if Length(FVoiceRecords) = 0 then
     begin
+      if ((Ext = '.vmm') or (Ext = '.bin')) and ((S.Size mod 128) <> 0) then
+        FLog.Lines.Add('Raw VMEM length is not a multiple of 128 bytes; the file may be truncated or damaged.');
       FLog.Lines.Add('No supported Yamaha 4-OP voice records were detected.');
       FLog.Lines.Add('The file may be a valid but currently unsupported format.');
       if S.Size > 4096 then Count := 4096 else Count := Integer(S.Size);
