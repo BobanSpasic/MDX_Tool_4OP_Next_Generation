@@ -147,6 +147,7 @@ const
   HG_OTHER = 11;
   HG_CHECKSUM = 12;
   HG_FOOTER = 13;
+  MAX_RAW_VMEM_RECORDS = 1024;
 
 constructor TMainForm.Create(AOwner: TComponent);
 var
@@ -475,8 +476,8 @@ var
   Frames: TSysExFrames;
   D: TYamaha4OPDump;
   FrameBytes, HexBytes, Data: TBytes;
-  I, BankDumpIndex, VoiceCount, Count, InvalidFrames, InvalidDumps,
-    UnsupportedDumps: Integer;
+  I, BankDumpIndex, VoiceCount, Count, TotalCount, InvalidFrames,
+    InvalidDumps, UnsupportedDumps: Integer;
   BundleStart: Integer;
   NameText, Ext: string;
   IsBankFrame: Boolean;
@@ -600,7 +601,14 @@ begin
     else if ((Ext = '.vmm') or (Ext = '.bin')) and
             (S.Size >= 128) and ((S.Size mod 128) = 0) then
     begin
-      Count := S.Size div 128;
+      TotalCount := S.Size div 128;
+      Count := TotalCount;
+      if Count > MAX_RAW_VMEM_RECORDS then
+      begin
+        Count := MAX_RAW_VMEM_RECORDS;
+        FLog.Lines.Add(Format('Large raw VMEM file: showing the first %d of %d records.',
+          [Count, TotalCount]));
+      end;
       for I := 0 to Count - 1 do
       begin
         Data := ReadBytesAt(S, Int64(I) * 128, 128);
@@ -613,7 +621,8 @@ begin
           NameText := '';
         AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, pfVMEM);
       end;
-      FLog.Lines.Add(Format('Detected raw VMEM records: %d', [Count]));
+      FLog.Lines.Add(Format('Detected raw VMEM records: %d (displaying %d)',
+        [TotalCount, Count]));
       FLog.Lines.Add('Source model: generic VMEM bytes do not identify the instrument reliably.');
       FLog.Lines.Add('Integrity: file length matches complete 128-byte record boundaries.');
     end
