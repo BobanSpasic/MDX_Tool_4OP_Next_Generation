@@ -147,7 +147,7 @@ const
   HG_OTHER = 11;
   HG_CHECKSUM = 12;
   HG_FOOTER = 13;
-  MAX_RAW_VMEM_RECORDS = 1024;
+  MAX_VOICE_RECORDS = 1024;
 
 constructor TMainForm.Create(AOwner: TComponent);
 begin
@@ -434,9 +434,9 @@ begin
     begin
       TotalCount := S.Size div 128;
       Count := TotalCount;
-      if Count > MAX_RAW_VMEM_RECORDS then
+      if Count > MAX_VOICE_RECORDS then
       begin
-        Count := MAX_RAW_VMEM_RECORDS;
+        Count := MAX_VOICE_RECORDS;
         FLog.Lines.Add(Format('Large raw VMEM file: showing the first %d of %d records.',
           [Count, TotalCount]));
       end;
@@ -463,10 +463,10 @@ begin
       VoiceCount := 0;
       for I := 0 to High(Dumps) do
       begin
-        if VoiceCount >= MAX_RAW_VMEM_RECORDS then
+        if VoiceCount >= MAX_VOICE_RECORDS then
         begin
           FLog.Lines.Add(Format('Voice listing capped at %d records to keep the GUI responsive.',
-            [MAX_RAW_VMEM_RECORDS]));
+            [MAX_VOICE_RECORDS]));
           Break;
         end;
         if (Dumps[I].Kind <> ydkVCED) or (Dumps[I].Status <> ypsValid) then Continue;
