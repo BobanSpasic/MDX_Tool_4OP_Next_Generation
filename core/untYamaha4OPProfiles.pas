@@ -18,6 +18,8 @@ type
 function GetExtensionPolicy(AModel: TYamaha4OPModel): TYamaha4OPExtensionPolicy;
 function ModelName(AModel: TYamaha4OPModel): string;
 function TryParseModelName(const AText: string; out AModel: TYamaha4OPModel): Boolean;
+function GetVCEDParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
+  out AMin, AMax: Byte): Boolean;
 
 implementation
 
@@ -76,6 +78,84 @@ begin
   else if S = 'v50' then AModel := ymV50
   else
     Result := False;
+end;
+
+function GetVCEDParameterRange(AModel: TYamaha4OPModel; AIndex: Integer;
+  out AMin, AMax: Byte): Boolean;
+var
+  OperatorParameter: Integer;
+begin
+  Result := False;
+  AMin := 0;
+  AMax := 0;
+  if (AIndex < 0) or (AIndex > 92) then Exit;
+
+  // The four operator blocks each contain the same 13 VCED parameters.
+  if AIndex <= 51 then
+  begin
+    OperatorParameter := AIndex mod 13;
+    case OperatorParameter of
+      0, 1, 2: AMax := 31;                    // AR, D1R, D2R
+      3:
+        begin
+          AMax := 15;
+          if AModel <> ymDX21 then AMin := 1; // DX21 manual explicitly allows 0
+        end;
+      4: AMax := 15;                          // D1L
+      5: AMax := 99;                          // level scaling
+      6: AMax := 3;                           // rate scaling
+      7: AMax := 7;                           // EG bias sensitivity
+      8: AMax := 1;                           // AM enable
+      9: AMax := 7;                           // key velocity sensitivity
+      10: AMax := 99;                         // output level
+      11: AMax := 63;                         // oscillator frequency
+      12:
+        begin
+          AMax := 6;
+          if AModel = ymDX21 then AMax := 7;  // DX21 detune is 0..7
+        end;
+    end;
+    Result := True;
+    Exit;
+  end;
+
+  case AIndex of
+    52, 53: AMax := 7;                        // algorithm, feedback
+    54, 55, 56, 57: AMax := 99;              // LFO speed/delay/depth
+    58: AMax := 1;                            // LFO sync
+    59: AMax := 3;                            // LFO waveform
+    60: AMax := 7;                            // pitch modulation sensitivity
+    61:
+      begin
+        AMax := 3;
+        if AModel = ymDX21 then AMax := 7;    // DX21 uses the older 0..7 AMS range
+      end;
+    62: AMax := 48;                           // transpose
+    63: AMax := 1;                            // poly/mono
+    64: AMax := 12;                           // pitch bend range
+    65: AMax := 1;                            // portamento mode
+    66, 67: AMax := 99;                       // portamento time, foot volume
+    68, 69, 70: AMax := 1;                    // switches
+    71, 72, 73, 74, 76: AMax := 99;          // controller depths
+    75:
+      begin
+        AMax := 99;
+        if AModel = ymDX11 then AMax := 100;  // DX11 service table: 0..100
+      end;
+    77..86:
+      begin
+        AMin := 32;
+        AMax := 127;                          // voice name characters
+      end;
+    87..92:
+      begin
+        if AModel = ymTX81Z then Exit;        // explicitly unused on TX81Z
+        AMax := 99;
+        if (AModel = ymDX21) and (AIndex = 87) then
+          AMin := 10;                         // DX21 PEG rate 1 minimum
+      end;
+  end;
+  Result := True;
 end;
 
 end.
