@@ -108,7 +108,7 @@ var
   Active: Boolean;
   E: TSMFSysExEvent;
   EventDir: string;
-  EventStatus: string;
+  EventStatus, RawEventName: string;
 begin
   Result := False;
   AResult.EventCount := 0;
@@ -166,6 +166,16 @@ begin
       begin
         E := Events[I];
         if E.TrackIndex <> Track then Continue;
+        if E.StatusByte = $F0 then
+        begin
+          EventStatus := 'F0';
+          RawEventName := Format('events/event_%.6d_track_%.4d_f0.bin', [I + 1, E.TrackIndex]);
+        end
+        else
+        begin
+          EventStatus := 'F7';
+          RawEventName := Format('events/event_%.6d_track_%.4d_f7.bin', [I + 1, E.TrackIndex]);
+        end;
         SaveEvent(AInput, AOutputDir, E, I + 1);
         if E.StatusByte = $F0 then
         begin
@@ -211,10 +221,9 @@ begin
           AReport.Add(Format('F7_ESCAPE event=%d track=%d payload_bytes=%d',
             [I + 1, Track, E.DataLength]));
         end;
-        if E.StatusByte = $F0 then EventStatus := 'F0' else EventStatus := 'F7';
-        AReport.Add(Format('EVENT index=%d track=%d status=%s offset=%d payload_bytes=%d terminated=%s seven_bit=%s',
+        AReport.Add(Format('EVENT index=%d track=%d status=%s offset=%d payload_bytes=%d terminated=%s seven_bit=%s raw_file=%s',
           [I + 1, Track, EventStatus, E.Offset, E.DataLength,
-           BoolToStr(E.Terminated, True), BoolToStr(E.SevenBitData, True)]));
+           BoolToStr(E.Terminated, True), BoolToStr(E.SevenBitData, True), RawEventName]));
       end;
       if Active then
       begin
