@@ -101,8 +101,12 @@ begin
     DeleteFile(OutDir + '/manifest.txt');
     DeleteFile(OutDir + '/sysex_000001_track_0001.syx');
     DeleteFile(OutDir + '/sysex_000002_track_0002.syx');
+    DeleteFile(OutDir + '/sysex_000003_track_0003.partial.syx');
     DeleteFile(OutDir + '/events/event_000001_track_0001_f0.bin');
-    DeleteFile(OutDir + '/events/event_000002_track_0002_f0.bin');
+    DeleteFile(OutDir + '/events/event_000002_track_0001_f7.bin');
+    DeleteFile(OutDir + '/events/event_000003_track_0001_f7.bin');
+    DeleteFile(OutDir + '/events/event_000004_track_0002_f0.bin');
+    DeleteFile(OutDir + '/events/event_000005_track_0003_f0.bin');
     RemoveDir(OutDir + '/events');
     RemoveDir(OutDir);
     Source.Clear;
