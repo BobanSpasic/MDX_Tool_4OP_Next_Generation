@@ -65,7 +65,7 @@ begin
     PutBytes(Source, [$00,$F7,$02,$7E,$7F]);
     PutBytes(Source, [$00,$FF,$2F,$00]);
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$0A]);
-    PutBytes(Source, [$00,$F0,$03,$43,$00,$F7]);
+    PutBytes(Source, [$00,$F0,$03,$7E,$00,$F7]);
     PutBytes(Source, [$00,$FF,$2F,$00]);
     // Track 3: unterminated message retained as a partial file.
     PutBytes(Source, [$4D,$54,$72,$6B, $00,$00,$00,$09]);
@@ -87,7 +87,7 @@ begin
       (B[2] = $01) and (B[3] = $02) and (B[4] = $F7),
       'F0 and F7 continuation are reassembled byte-for-byte');
     B := LoadBytes(OutDir + '/sysex_000002_track_0002.syx');
-    Check((Length(B) = 4) and (B[0] = $F0) and (B[3] = $F7),
+    Check((Length(B) = 4) and (B[0] = $F0) and (B[1] = $7E) and (B[3] = $F7),
       'independent track SysEx is extracted');
     B := LoadBytes(OutDir + '/events/event_000003_track_0001_f7.bin');
     Check((Length(B) = 3) and (B[0] = $F7) and (B[1] = $7E) and (B[2] = $7F),
