@@ -9,6 +9,18 @@ uses
 type
   TVMEMArray = array of TFB01VMEM;
 
+procedure EnsureSafeOutput(const InputName, OutputName: string);
+var
+  InPath, OutPath: string;
+begin
+  InPath := ExpandFileName(InputName);
+  OutPath := ExpandFileName(OutputName);
+  if CompareText(InPath, OutPath) = 0 then
+    raise Exception.Create('Input and output paths must be different; refusing to overwrite the source file.');
+  if FileExists(OutPath) then
+    raise Exception.Create('Output file already exists; refusing to overwrite it: ' + OutPath);
+end;
+
 procedure Usage;
 begin
   WriteLn('FB-01 Converter (native Free Pascal)');
@@ -467,6 +479,7 @@ begin
     Halt(2);
   end;
   try
+    EnsureSafeOutput(InputName, OutputName);
     if Command = '--from-fb01' then RunFromFB01(InputName, OutputName, Model)
     else if Command = '--to-fb01' then RunToFB01(InputName, OutputName, Model)
     else if Command = '--to-4op' then RunTo4OP(InputName, OutputName, Model)
