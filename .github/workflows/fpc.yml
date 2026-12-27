@@ -44,6 +44,7 @@ jobs:
           python3 tools/FB01_Converter/fb01_converter.py --help > work/fb01-converter-help.txt
           grep -q 'to-fb01' work/fb01-converter-help.txt
           grep -q 'from-fb01' work/fb01-converter-help.txt
+          grep -q 'to-4op' work/fb01-converter-help.txt
           python3 - <<'PY'
           from pathlib import Path
           Path('work/sample.tfi').write_bytes(bytes(42))
