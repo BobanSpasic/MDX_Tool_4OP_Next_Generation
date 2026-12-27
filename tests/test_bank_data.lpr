@@ -62,13 +62,13 @@ begin
     Check(Voice.Set_VCED_Params(P), 'edit unrelated DX11 bank voice parameter');
     PackedParams := Voice.Get_VMEM_Params;
     Check(((PackedParams.VMEM.params[9] and $40) <> 0) and
-      ((Packed.VMEM.params[19] and $40) <> 0) and
-      ((Packed.VMEM.params[29] and $40) <> 0) and
-      ((Packed.VMEM.params[39] and $40) <> 0) and
+      ((PackedParams.VMEM.params[19] and $40) <> 0) and
+      ((PackedParams.VMEM.params[29] and $40) <> 0) and
+      ((PackedParams.VMEM.params[39] and $40) <> 0) and
       ((PackedParams.AMEM.params[0] and $40) <> 0) and
-      ((Packed.AMEM.params[2] and $40) <> 0) and
-      ((Packed.AMEM.params[4] and $40) <> 0) and
-      ((Packed.AMEM.params[6] and $40) <> 0),
+      ((PackedParams.AMEM.params[2] and $40) <> 0) and
+      ((PackedParams.AMEM.params[4] and $40) <> 0) and
+      ((PackedParams.AMEM.params[6] and $40) <> 0),
       'DX11 bank voice edits preserve reserved packed bits');
     Bank.Model := ymV50;
 
