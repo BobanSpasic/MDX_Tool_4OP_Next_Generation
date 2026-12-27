@@ -80,9 +80,13 @@ These are independent confirmations of the broad instrument family and
 librarian workflows, not a recovered copy of 4OP HQ's original comparison
 tables. The Info-Mac announcement is particularly useful because it records
 the original application's intended SysEx workflow and 32-voice file model.
-The Vector and Ctrlr pages also add V2 and DS55 to the list of instruments
-handled by later editors. Editor support alone does not prove identical
-parameter maps or byte-compatible SysEx.
+The Vector and Ctrlr pages list V2 and DX11 in separate catalogues. The user
+has confirmed that Yamaha V2 and Yamaha DX11 are regional names for the same
+instrument, not separate models. Treat V2 as an alias of DX11 throughout model
+profiles, identification, conversion and UI; do not create a separate V2 model
+enum or compatibility profile. The Ctrlr page also adds DS55 to the list of
+instruments handled by later editors. Editor support alone does not prove
+identical parameter maps or byte-compatible SysEx.
 
 ## 3. Confirmed compatibility facts from Yamaha documentation
 
