@@ -302,6 +302,54 @@ begin
       '100-voice collection reports INIT/non-INIT totals');
     Check(not ModelID.ModelIdentified,
       '100-voice collection size is reported but never identifies V50 on its own');
+    // DX11 ACED2 bytes 4..9 are reserved. Preserve their packed source
+    // bit positions when an unrelated VCED field is edited and re-serialized.
+    S.Clear;
+    for I := 0 to 127 do S.WriteByte(0);
+    S.Position := 9;  S.WriteByte($40);
+    S.Position := 19; S.WriteByte($40);
+    S.Position := 29; S.WriteByte($40);
+    S.Position := 39; S.WriteByte($40);
+    S.Position := 73; S.WriteByte($40);
+    S.Position := 75; S.WriteByte($40);
+    S.Position := 77; S.WriteByte($40);
+    S.Position := 79; S.WriteByte($40);
+    S.Position := 0;
+    Voice.InitVoice;
+    Voice.Model := ymDX11;
+    Check(Voice.Load_VMEM_FromStream(S, 0),
+      'DX11 packed VMEM fixture loads under DX11 model semantics');
+    P := Voice.Get_VCED_Params;
+    Check((P.ACED2.params[4] = 0) and (P.ACED2.params[5] = 0) and
+      (P.ACED2.params[6] = 0) and (P.ACED2.params[7] = 0) and
+      (P.ACED2.params[8] = 0) and (P.ACED2.params[9] = 0),
+      'DX11 exposes ACED2 bytes 4..9 as reserved, not V50 parameters');
+    P.VCED.params[77] := Ord('X');
+    Check(Voice.Set_VCED_Params(P), 'edit unrelated DX11 voice-name parameter');
+    S2.Clear;
+    Check(Voice.Save_VMEM_ToStream(S2), 'save edited DX11 packed VMEM');
+    SetLength(B1, S2.Size);
+    S2.Position := 0;
+    S2.ReadBuffer(B1[0], Length(B1));
+    Check(((B1[9] and $40) <> 0) and ((B1[19] and $40) <> 0) and
+      ((B1[29] and $40) <> 0) and ((B1[39] and $40) <> 0) and
+      ((B1[73] and $40) <> 0) and ((B1[75] and $40) <> 0) and
+      ((B1[77] and $40) <> 0) and ((B1[79] and $40) <> 0),
+      'DX11 unrelated VCED edit preserves all reserved packed bit-6 values');
+
+    // V50 continues to decode the same packed fields as its documented
+    // fixed-range-mode and level-scaling-sign extension.
+    Reloaded.InitVoice;
+    S.Position := 0;
+    Check(Reloaded.Load_VMEM_FromStream(S, 0),
+      'V50 packed VMEM fixture loads');
+    P := Reloaded.Get_VCED_Params;
+    Check((P.ACED2.OP4_Fix_Range_Mode = 1) and
+      (P.ACED2.OP2_Fix_Range_Mode = 1) and
+      (P.ACED2.OP3_Fix_Range_Mode = 1) and
+      (P.ACED2.OP1_Fix_Range_Mode = 1) and (P.ACED2.LS_Sign = 15),
+      'V50 retains its packed fixed-range-mode and level-sign interpretation');
+
     WriteLn('All Yamaha voice record and model serialization tests passed.');
   finally
     S2.Free;
