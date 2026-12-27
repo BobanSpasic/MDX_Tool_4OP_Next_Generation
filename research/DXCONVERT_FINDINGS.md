@@ -123,3 +123,17 @@ The immediate plan is to use the archive as a documented format and behavior ref
 - Dedicated GitHub Actions workflow: generates a downloadable report from both checked-in archives.
 
 The generated inventory is a navigation aid. The format and conversion claims above were checked against the actual source paths in both archives, but MDX Tool compatibility is not yet implemented or validated.
+
+## FB-01 fixture gap
+
+The existing `BobanSpasic/4OP_SysEX` repository was checked as a possible validation corpus. Its current 243-file tree contains DX11, DX21, DX100, and V50 material, but no FB-01-named fixtures. It can validate the 4OP side of a conversion, but it does not replace native FB-01 input/output fixtures.
+
+Before claiming FB-01 compatibility, add at least:
+- one single-voice FB-01 parameter SysEx dump;
+- one 48-voice FB-01 bank dump;
+- one alternate bank-0 dump if available;
+- one instrument 1-8 message if available;
+- one raw `.fb1` bank or voice file;
+- examples containing non-default operator scaling, AME, detune, frequency mode, controller assignment, and transpose values.
+
+For robust round-trip validation, retain original dumps and record their source/device/firmware where known. The parser can be developed with synthetic fixtures first, but real-hardware dumps are required before claiming full correctness.
