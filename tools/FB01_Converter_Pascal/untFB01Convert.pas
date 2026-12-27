@@ -17,6 +17,9 @@ type
 
 function FB01To4OPVMEM(const AVoice: TFB01Voice; ATarget: TFB01TargetModel;
   out AVMEM: TFB01VMEM; AReport: TStrings): Boolean;
+function FourOPParamsToFB01(const AParams: T4OP_V50_VCED_Params;
+  AHasACED, AHasACED2: Boolean; ATarget: TFB01TargetModel;
+  out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 function FourOPVMEMToFB01(const AVMEM: TFB01VMEM; ATarget: TFB01TargetModel;
   out AVoice: TFB01Voice; AReport: TStrings): Boolean;
 var
