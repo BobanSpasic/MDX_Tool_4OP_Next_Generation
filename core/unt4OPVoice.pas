@@ -1600,6 +1600,30 @@ begin
         end;
       end;
     end;
+
+    if FHasACED then
+      for i := 0 to 22 do
+        if GetACEDParameterRange(FModel, i, arMinByte, arMaxByte) then
+          if (F4OP_V50_VCED_Params.ACED.params[i] < arMinByte) or
+             (F4OP_V50_VCED_Params.ACED.params[i] > arMaxByte) then
+          begin
+            Result := False;
+            if Assigned(slReport) then
+              slReport.Add(Format('ACED parameter %d has value %d. Allowed range is [%d,%d]',
+                [i, F4OP_V50_VCED_Params.ACED.params[i], arMinByte, arMaxByte]));
+          end;
+
+    if FHasACED2 then
+      for i := 0 to 9 do
+        if GetACED2ParameterRange(FModel, i, arMinByte, arMaxByte) then
+          if (F4OP_V50_VCED_Params.ACED2.params[i] < arMinByte) or
+             (F4OP_V50_VCED_Params.ACED2.params[i] > arMaxByte) then
+          begin
+            Result := False;
+            if Assigned(slReport) then
+              slReport.Add(Format('ACED2 parameter %d has value %d. Allowed range is [%d,%d]',
+                [i, F4OP_V50_VCED_Params.ACED2.params[i], arMinByte, arMaxByte]));
+          end;
     Exit;
   end;
 
