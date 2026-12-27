@@ -325,7 +325,7 @@ var
   FreqIndex, CRSTableIndex, MUL, DT1, DT2, CTRL, I: Integer;
   TransposeValue, PortTime: Integer;
   Freq: Double;
-  VoiceName: string;
+  VoiceName, OpName: string;
   NameChars: array[0..6] of Char;
   HasFineOrFixed: Boolean;
   MaxCtrl: array[0..4] of Integer;
@@ -410,7 +410,19 @@ begin
         FixedIndex := ACED_FIXED_MAP[Op];
         FineIndex := ACED_FINE_MAP[Op];
         if (ACED[FixedIndex] <> 0) or (ACED[FineIndex] <> 0) then
+        begin
           HasFineOrFixed := True;
+          case Op of
+            0: OpName := 'OP1';
+            1: OpName := 'OP2';
+            2: OpName := 'OP3';
+          else
+            OpName := 'OP4';
+          end;
+          if AReport <> nil then
+            AReport.Add(Format('%s fixed/fine extension: ACED[%d]=$%.2x, ACED[%d]=$%.2x; nearest FB-01 ratio selected.',
+              [OpName, FixedIndex, ACED[FixedIndex], FineIndex, ACED[FineIndex]]));
+        end;
 
         TL := OUT_4OP_CX5[VCD[10 + VCAD] mod 100];
         if (Alg = 5) and (Op = 3) then Inc(TL, FBL);
