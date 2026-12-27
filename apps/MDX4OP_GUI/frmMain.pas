@@ -450,7 +450,8 @@ var
   Frames: TSysExFrames;
   D: TYamaha4OPDump;
   FrameBytes, HexBytes, Data: TBytes;
-  I, BankDumpIndex, VoiceCount, Count: Integer;
+  I, BankDumpIndex, VoiceCount, Count, InvalidFrames, InvalidDumps,
+    UnsupportedDumps: Integer;
   BundleStart: Integer;
   NameText, Ext: string;
   IsBankFrame: Boolean;
@@ -491,20 +492,44 @@ begin
 
     ScanSysEx(S, Frames, True);
     FLog.Lines.Add('SysEx frames: ' + IntToStr(Length(Frames)));
+    InvalidFrames := 0;
     for I := 0 to High(Frames) do
       if (not Frames[I].Terminated) or (not Frames[I].SevenBitData) then
+      begin
+        Inc(InvalidFrames);
         FLog.Lines.Add(Format('  Frame %d warning: terminated=%s seven-bit=%s',
           [I + 1, BoolToStr(Frames[I].Terminated, True),
            BoolToStr(Frames[I].SevenBitData, True)]));
+      end;
+    if Length(Frames) > 0 then
+      if InvalidFrames = 0 then FLog.Lines.Add('SysEx framing: valid.')
+      else FLog.Lines.Add(Format('SysEx framing: %d frame(s) incomplete or non-7-bit.', [InvalidFrames]));
 
     ScanYamaha4OP(S, Dumps, True);
     FLog.Lines.Add('Yamaha 4-OP structures: ' + IntToStr(Length(Dumps)));
+    InvalidDumps := 0;
+    UnsupportedDumps := 0;
     for I := 0 to High(Dumps) do
+    begin
+      case Dumps[I].Status of
+        ypsMalformed, ypsChecksumMismatch, ypsInvalid7BitData: Inc(InvalidDumps);
+        ypsUnsupported, ypsNotYamaha: Inc(UnsupportedDumps);
+      end;
       FLog.Lines.Add(Format('  offset=%d length=%d kind=%s status=%s: %s',
         [Dumps[I].Offset, Dumps[I].FrameLength,
          GetEnumName(TypeInfo(TYamaha4OPDumpKind), Ord(Dumps[I].Kind)),
          GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
          Dumps[I].Detail]));
+    end;
+    if Length(Dumps) > 0 then
+    begin
+      if InvalidDumps > 0 then
+        FLog.Lines.Add(Format('Yamaha integrity: %d malformed/checksum-invalid structure(s).', [InvalidDumps]))
+      else if UnsupportedDumps > 0 then
+        FLog.Lines.Add(Format('Yamaha integrity: no recognized damage; %d structure(s) are unsupported or non-Yamaha.', [UnsupportedDumps]))
+      else
+        FLog.Lines.Add('Yamaha integrity: all recognized structures valid.');
+    end;
 
     if TryLoadBank(S, Bank) then
     begin
@@ -526,6 +551,7 @@ begin
       begin
         FrameBytes := ReadBytesAt(S, 0, Integer(S.Size));
         FLog.Lines.Add('Detected raw Yamaha 4-OP VMEM bank.');
+        FLog.Lines.Add('Integrity: 32 complete 128-byte VMEM records.');
       end;
 
       for I := 1 to 32 do
@@ -560,6 +586,7 @@ begin
         AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, False);
       end;
       FLog.Lines.Add(Format('Detected raw VMEM records: %d', [Count]));
+      FLog.Lines.Add('Integrity: file length matches complete 128-byte record boundaries.');
     end
     else
     begin
