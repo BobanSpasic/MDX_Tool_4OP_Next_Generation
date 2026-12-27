@@ -494,6 +494,7 @@ begin
     Ext := LowerCase(ExtractFileExt(FSelectedFile));
     FLog.Lines.Add('File: ' + ExpandFileName(FSelectedFile));
     FLog.Lines.Add('Size: ' + IntToStr(S.Size) + ' bytes');
+    FLog.Lines.Add('Selected conversion/profile model: ' + FModel.Text);
 
     if Ext = '.mid' then
     begin
@@ -534,11 +535,11 @@ begin
         ypsMalformed, ypsChecksumMismatch, ypsInvalid7BitData: Inc(InvalidDumps);
         ypsUnsupported, ypsNotYamaha: Inc(UnsupportedDumps);
       end;
-      FLog.Lines.Add(Format('  offset=%d length=%d kind=%s status=%s: %s',
+      FLog.Lines.Add(Format('  offset=%d length=%d kind=%s status=%s extension="%s": %s',
         [Dumps[I].Offset, Dumps[I].FrameLength,
          GetEnumName(TypeInfo(TYamaha4OPDumpKind), Ord(Dumps[I].Kind)),
          GetEnumName(TypeInfo(TYamaha4OPParseStatus), Ord(Dumps[I].Status)),
-         Dumps[I].Detail]));
+         Dumps[I].ExtensionID, Dumps[I].Detail]));
     end;
     if Length(Dumps) > 0 then
     begin
@@ -565,11 +566,13 @@ begin
         D := Dumps[BankDumpIndex];
         FrameBytes := ReadBytesAt(S, D.Offset, Integer(D.FrameLength));
         FLog.Lines.Add('Detected Yamaha 4-OP VMEM SysEx bank.');
+      FLog.Lines.Add('Source model: generic VMEM bytes do not identify the instrument reliably.');
       end
       else
       begin
         FrameBytes := ReadBytesAt(S, 0, Integer(S.Size));
         FLog.Lines.Add('Detected raw Yamaha 4-OP VMEM bank.');
+        FLog.Lines.Add('Source model: generic VMEM bytes do not identify the instrument reliably.');
         FLog.Lines.Add('Integrity: 32 complete 128-byte VMEM records.');
       end;
 
@@ -605,6 +608,7 @@ begin
         AddVoiceRecord(NameText, Data, Data, 0, Int64(I) * 128, False, False, pfVMEM);
       end;
       FLog.Lines.Add(Format('Detected raw VMEM records: %d', [Count]));
+      FLog.Lines.Add('Source model: generic VMEM bytes do not identify the instrument reliably.');
       FLog.Lines.Add('Integrity: file length matches complete 128-byte record boundaries.');
     end
     else
