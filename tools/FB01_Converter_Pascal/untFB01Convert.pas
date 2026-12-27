@@ -92,6 +92,18 @@ begin
   end;
 end;
 
+function NearestByteIndex(AValue: Byte; const ATable: array of Byte): Integer;
+var I: Integer; D, Best: Integer;
+begin
+  Result := 0;
+  Best := MaxInt;
+  for I := 0 to High(ATable) do
+  begin
+    D := Abs(Integer(AValue) - Integer(ATable[I]));
+    if D < Best then begin Best := D; Result := I end;
+  end;
+end;
+
 function Carrier(AAlgorithm, AOperator: Integer): Boolean;
 const
   C: array[0..7,0..3] of Byte = (
@@ -200,10 +212,10 @@ begin
 
   AVMEM[40] := (Feedback shl 3) + Alg;
   if ((FB[14] shr 5) and 3) = 3 then
-    AVMEM[41] := NearestIndex(FB[8], LFSH)
+    AVMEM[41] := NearestByteIndex(FB[8], LFSH)
   else
-    AVMEM[41] := NearestIndex(FB[8], LFS);
-  AVMEM[44] := NearestIndex(FB[9] and $7F, AMD);
+    AVMEM[41] := NearestByteIndex(FB[8], LFS);
+  AVMEM[44] := NearestByteIndex(FB[9] and $7F, AMD);
   AVMEM[45] := (((FB[13] shr 4) and 7) shl 4) +
                ((FB[13] and 3) shl 2) + ((FB[14] shr 5) and 3);
 
@@ -221,7 +233,7 @@ begin
 
   AssignCtrl := FB[$3B] shr 4;
   case AssignCtrl of
-    0: AVMEM[43] := NearestIndex(FB[10] and $7F, PMD);
+    0: AVMEM[43] := NearestByteIndex(FB[10] and $7F, PMD);
     1: AVMEM[84] := NearestIndex(FB[10] and $7F, PMD);
     2: AVMEM[51] := NearestIndex(FB[10] and $7F, PMD);
     3: AVMEM[53] := NearestIndex(FB[10] and $7F, PMD);
