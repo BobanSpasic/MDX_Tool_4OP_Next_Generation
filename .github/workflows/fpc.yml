@@ -413,6 +413,8 @@ jobs:
           ./bin/test_mqdriver_formats
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha4op.lpr
           ./bin/test_yamaha4op
+          fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha4op_identify.lpr
+          ./bin/test_yamaha4op_identify
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha_validation.lpr
           ./bin/test_yamaha_validation
           fpc -Fu./core -FE./bin -FU./lib tests/test_yamaha_repair.lpr
