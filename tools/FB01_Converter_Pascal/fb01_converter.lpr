@@ -1,0 +1,348 @@
+program fb01_converter;
+
+{$mode ObjFPC}{$H+}
+
+uses
+  Classes, SysUtils, untFB01Data, untFB01SysEx, untFB01Convert,
+  unt4OPVoice, untYamaha4OPProfiles, untYamaha4OPSysEx;
+
+type
+  TVMEMArray = array of TFB01VMEM;
+
+procedure Usage;
+begin
+  WriteLn('FB-01 Converter (native Free Pascal)');
+  WriteLn('  fb01_converter --from-fb01 <input.fb1|input.syx> <output.vmm|output.syx> [tx81z|dx21|dx11|v50]');
+  WriteLn('  fb01_converter --to-fb01   <input.vmm|input.syx> <output.fb1|output.syx> [tx81z|dx21|dx11|v50]');
+  WriteLn('  fb01_converter --help');
+  WriteLn;
+  WriteLn('Raw .fb1 files contain 64-byte voices; raw .vmm files contain 128-byte Yamaha 4OP records.');
+  WriteLn('A SysEx FB-01 bank contains 48 voices. FB-01 SysEx output supports one voice or a complete 48-voice bank.');
+end;
+
+function ParseTarget(const S: string; out Model: TYamaha4OPModel): Boolean;
+begin
+  Result := True;
+  if SameText(S, 'dx21') then Model := ymDX21
+  else if SameText(S, 'dx11') then Model := ymDX11
+  else if SameText(S, 'v50') then Model := ymV50
+  else if SameText(S, 'tx81z') or (S = '') then Model := ymTX81Z
+  else Result := False;
+end;
+
+function TargetToConverterModel(Model: TYamaha4OPModel): TFB01TargetModel;
+begin
+  case Model of
+    ymDX21: Result := ftmDX21;
+    ymDX11: Result := ftmDX11;
+    ymV50: Result := ftmV50;
+  else
+    Result := ftmTX81Z;
+  end;
+end;
+
+procedure AddVMEM(var Items: TVMEMArray; const V: TFB01VMEM);
+var N: Integer;
+begin
+  N := Length(Items);
+  SetLength(Items, N + 1);
+  Items[N] := V;
+end;
+
+procedure AddFBVoice(var Items: TFB01VoiceArray; const V: TFB01Voice);
+var N: Integer;
+begin
+  N := Length(Items);
+  SetLength(Items, N + 1);
+  Items[N] := V;
+end;
+
+procedure ParamsToVMEM(const P: T4OP_V50_VMEM_Params; out V: TFB01VMEM);
+var I: Integer;
+begin
+  for I := 0 to 72 do V[I] := P.VMEM.params[I];
+  for I := 0 to 10 do V[73 + I] := P.AMEM.params[I];
+  for I := 0 to 43 do V[84 + I] := P.AMEM3.params[I];
+end;
+
+function LoadFB01Voices(const FileName: string; out Voices: TFB01VoiceArray;
+  out ErrorText: string): Boolean;
+var S: TMemoryStream;
+begin
+  SetLength(Voices, 0);
+  ErrorText := '';
+  if not FileExists(FileName) then begin ErrorText := 'Input file not found'; Exit(False) end;
+  if SameText(ExtractFileExt(FileName), '.syx') then
+  begin
+    S := TMemoryStream.Create;
+    try
+      S.LoadFromFile(FileName);
+      Result := FB01ParseSysEx(S, Voices, {out} DummyInfos, ErrorText);
+    finally
+      S.Free;
+    end;
+  end
+  else
+    Result := FB01LoadRaw(FileName, Voices, ErrorText);
+end;
+
+function Load4OPVMEM(const FileName: string; Model: TYamaha4OPModel;
+  out Items: TVMEMArray; Report: TStrings; out ErrorText: string): Boolean;
+var
+  S: TMemoryStream;
+  Dumps: TYamaha4OPDumps;
+  D: TYamaha4OPDump;
+  I, J: Integer;
+  V: TFB01VMEM;
+  C: T4OPVoiceContainer;
+  P: T4OP_V50_VMEM_Params;
+  BundleStart: Int64;
+begin
+  Result := False;
+  ErrorText := '';
+  SetLength(Items, 0);
+  if not FileExists(FileName) then begin ErrorText := 'Input file not found'; Exit end;
+  S := TMemoryStream.Create;
+  try
+    S.LoadFromFile(FileName);
+    if SameText(ExtractFileExt(FileName), '.syx') then
+    begin
+      ScanYamaha4OP(S, Dumps, True);
+      BundleStart := 0;
+      for I := 0 to High(Dumps) do
+      begin
+        D := Dumps[I];
+        if D.Status <> ypsValid then Continue;
+        if D.Kind = ydkVMEM then
+        begin
+          for J := 0 to 31 do
+          begin
+            S.Position := D.Offset + 6 + J * 128;
+            S.ReadBuffer(V[0], SizeOf(V));
+            AddVMEM(Items, V);
+          end;
+        end
+        else if D.Kind = ydkVCED then
+        begin
+          C := T4OPVoiceContainer.Create;
+          try
+            C.Model := Model;
+            if C.Load_Voice_FromStream(S, BundleStart) then
+            begin
+              P := C.Get_VMEM_Params;
+              ParamsToVMEM(P, V);
+              AddVMEM(Items, V);
+            end
+            else if Report <> nil then
+              Report.Add(Format('Could not decode VCED voice at source offset %d', [D.Offset]));
+          finally
+            C.Free;
+          end;
+          BundleStart := D.Offset + D.FrameLength;
+        end;
+      end;
+      if Length(Items) = 0 then
+        ErrorText := 'No valid Yamaha 4OP VCED or VMEM records found';
+    end
+    else
+    begin
+      if (S.Size = 0) or ((S.Size mod 128) <> 0) then
+      begin
+        ErrorText := Format('Raw Yamaha 4OP VMEM file must be a non-empty multiple of 128 bytes; size=%d', [S.Size]);
+        Exit;
+      end;
+      S.Position := 0;
+      while S.Position < S.Size do
+      begin
+        S.ReadBuffer(V[0], SizeOf(V));
+        AddVMEM(Items, V);
+      end;
+    end;
+    Result := Length(Items) > 0;
+  finally
+    S.Free;
+  end;
+end;
+
+procedure AppendYamahaVoice(const V: TFB01VMEM; Model: TYamaha4OPModel;
+  Output: TMemoryStream);
+var
+  S, Frame: TMemoryStream;
+  C: T4OPVoiceContainer;
+  Policy: TYamaha4OPExtensionPolicy;
+begin
+  S := TMemoryStream.Create;
+  Frame := TMemoryStream.Create;
+  C := T4OPVoiceContainer.Create;
+  try
+    S.WriteBuffer(V[0], SizeOf(V));
+    S.Position := 0;
+    if not C.Load_VMEM_FromStream(S, 0) then
+      raise Exception.Create('Could not load converted Yamaha 4OP VMEM voice');
+    C.Model := Model;
+    Policy := GetExtensionPolicy(Model);
+    C.HasACED := Policy.HasACED;
+    C.HasACED2 := Policy.HasACED2;
+    C.HasACED3 := Policy.HasACED3;
+    C.SysExVoiceToStream(1, Frame);
+    Frame.Position := 0;
+    Output.CopyFrom(Frame, 0);
+  finally
+    C.Free;
+    Frame.Free;
+    S.Free;
+  end;
+end;
+
+function RunFromFB01(const InputName, OutputName: string; Model: TYamaha4OPModel): Boolean;
+var
+  Voices: TFB01VoiceArray;
+  Infos: TFB01DumpInfos;
+  V: TFB01VMEM;
+  I: Integer;
+  ErrorText: string;
+  Input: TMemoryStream;
+  Output: TMemoryStream;
+  Report: TStringList;
+begin
+  Result := False;
+  if SameText(ExtractFileExt(InputName), '.syx') then
+  begin
+    Input := TMemoryStream.Create;
+    try
+      Input.LoadFromFile(InputName);
+      if not FB01ParseSysEx(Input, Voices, Infos, ErrorText) then
+        raise Exception.Create(ErrorText);
+    finally Input.Free end;
+  end
+  else if not FB01LoadRaw(InputName, Voices, ErrorText) then
+    raise Exception.Create(ErrorText);
+
+  if Length(Voices) = 0 then raise Exception.Create('No FB-01 voices found');
+  Output := TMemoryStream.Create;
+  Report := TStringList.Create;
+  try
+    if SameText(ExtractFileExt(OutputName), '.vmm') then
+    begin
+      for I := 0 to High(Voices) do
+      begin
+        if not FB01To4OPVMEM(Voices[I], TargetToConverterModel(Model), V, Report) then
+          raise Exception.Create('FB-01 to 4OP conversion failed');
+        Output.WriteBuffer(V[0], SizeOf(V));
+      end;
+    end
+    else if SameText(ExtractFileExt(OutputName), '.syx') then
+    begin
+      for I := 0 to High(Voices) do
+      begin
+        if not FB01To4OPVMEM(Voices[I], TargetToConverterModel(Model), V, Report) then
+          raise Exception.Create('FB-01 to 4OP conversion failed');
+        AppendYamahaVoice(V, Model, Output);
+      end;
+    end
+    else
+      raise Exception.Create('Output extension must be .vmm or .syx');
+    Output.SaveToFile(OutputName);
+    for I := 0 to Report.Count - 1 do WriteLn(Report[I]);
+    WriteLn(Format('Converted %d FB-01 voice(s) to %s.', [Length(Voices), ModelName(Model)]));
+    Result := True;
+  finally
+    Report.Free;
+    Output.Free;
+  end;
+end;
+
+function RunToFB01(const InputName, OutputName: string; Model: TYamaha4OPModel): Boolean;
+var
+  VMEMs: TVMEMArray;
+  Voices: TFB01VoiceArray;
+  I: Integer;
+  ErrorText: string;
+  Report: TStringList;
+  Output: TMemoryStream;
+begin
+  Result := False;
+  if not Load4OPVMEM(InputName, Model, VMEMs, nil, ErrorText) then
+    raise Exception.Create(ErrorText);
+  SetLength(Voices, Length(VMEMs));
+  Report := TStringList.Create;
+  Output := TMemoryStream.Create;
+  try
+    for I := 0 to High(VMEMs) do
+    begin
+      if not FourOPVMEMToFB01(VMEMs[I], TargetToConverterModel(Model), Voices[I], Report) then
+        raise Exception.Create('Yamaha 4OP to FB-01 conversion failed at voice ' + IntToStr(I + 1));
+    end;
+
+    if SameText(ExtractFileExt(OutputName), '.fb1') then
+    begin
+      for I := 0 to High(Voices) do Output.WriteBuffer(Voices[I].Data[0], FB01_VOICE_SIZE);
+    end
+    else if SameText(ExtractFileExt(OutputName), '.syx') then
+    begin
+      if Length(Voices) = FB01_BANK_VOICES then
+      begin
+        if not FB01WriteBank0SysEx(Voices, 0, Output, ErrorText) then
+          raise Exception.Create(ErrorText);
+      end
+      else if Length(Voices) = 1 then
+      begin
+        if not FB01WriteVoiceSysEx(Voices[0], 0, 0, Output, ErrorText) then
+          raise Exception.Create(ErrorText);
+      end
+      else
+        raise Exception.Create('FB-01 SysEx output requires exactly one voice or a complete 48-voice bank; use .fb1 for other counts');
+    end
+    else
+      raise Exception.Create('Output extension must be .fb1 or .syx');
+
+    Output.SaveToFile(OutputName);
+    for I := 0 to Report.Count - 1 do WriteLn(Report[I]);
+    WriteLn(Format('Converted %d Yamaha 4OP voice(s) to FB-01.', [Length(Voices)]));
+    Result := True;
+  finally
+    Output.Free;
+    Report.Free;
+  end;
+end;
+
+var
+  Command, InputName, OutputName, ModelArg: string;
+  Model: TYamaha4OPModel;
+begin
+  if (ParamCount = 0) or (ParamStr(1) = '--help') or (ParamStr(1) = '-h') then
+  begin
+    Usage;
+    Halt(0);
+  end;
+  if ParamCount < 3 then
+  begin
+    Usage;
+    Halt(2);
+  end;
+  Command := ParamStr(1);
+  InputName := ParamStr(2);
+  OutputName := ParamStr(3);
+  ModelArg := '';
+  if ParamCount >= 4 then ModelArg := ParamStr(4);
+  if not ParseTarget(ModelArg, Model) then
+  begin
+    WriteLn(StdErr, 'Unknown target model: ', ModelArg);
+    Halt(2);
+  end;
+  try
+    if Command = '--from-fb01' then RunFromFB01(InputName, OutputName, Model)
+    else if Command = '--to-fb01' then RunToFB01(InputName, OutputName, Model)
+    else
+    begin
+      Usage;
+      Halt(2);
+    end;
+  except
+    on E: Exception do
+    begin
+      WriteLn(StdErr, E.Message);
+      Halt(1);
+    end;
+  end;
+end.
